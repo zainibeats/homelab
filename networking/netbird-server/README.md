@@ -82,6 +82,7 @@ Because the tags here are pinned, also do the following:
 - `NETBIRD_DOMAIN` - Public hostname of the NetBird server (A record → instance public IP, DNS only).
 - `ACME_EMAIL` - Let's Encrypt account email for both Traefik resolvers.
 - `SERVICES_SUBNET`, `SERVICES_GATEWAY` - The routed `services` network owned by this stack. Must be private and must not overlap any NetBird client's local or Docker networks.
+- `SERVICES_IP_RANGE` - Pool for dynamic addresses on `services` (default `10.110.2.128/25`). Give static IPs from below it. `netbird` likewise keeps dynamic addresses in `172.30.0.128/25`, clear of Traefik's `172.30.0.10`.
 - `TRAEFIK_SERVICES_IP` - Traefik's address on `services` (default `10.110.2.20`); NetBird-only hostnames point here.
 
 `dashboard.env` (installer defaults; change only the domain):
