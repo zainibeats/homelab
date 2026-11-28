@@ -12,6 +12,7 @@ secrets.yaml
 **/ddclient/config/
 .agents/settings.local.json
 /.mcp.json
+agent-context/**/.mcp.json
 **/letsencrypt/acme.json
 
 # Logs and Cache
@@ -37,8 +38,8 @@ terraform.tfvars
 **/gitea/**/app.ini
 /networking/traefik/config/traefik.yml
 /networking/traefik/config/dynamic/*.yml
-!/networking/traefik/config/dynamic/*.example.yml
 /monitoring/monitoring-home/docker-compose.yml
+**/syncthing/docker-compose.yml
 **/monitoring-oci/grafana-admin-password
 
 # Data and Storage
