@@ -1,0 +1,23 @@
+name: terraform-validation
+on:
+  push:
+    paths:
+      - '**/terraform.tfvars.example'
+      - '**/**.tf'
+  pull_request:
+    paths:
+      - '**/terraform.tfvars.example'
+      - '**/**.tf'
+  workflow_dispatch:
+
+jobs:
+  find-terraform-files:
+    runs-on: ubuntu-slim
+    outputs:
+      terraform_files: ${{ steps.list.outputs.terraform_files }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: List Terraform files
+        id: list
+        run: echo "terraform_files=$(git ls-files | grep 'tf$')"
