@@ -40,7 +40,7 @@ services:
     volumes:
       - ./qbittorrent:/config
       - /mnt/nfs/jellyfin:/data
-      - /mnt/WD-ExtHDD/Jellyfin:/external
+      - /mnt/nfs/games/_downloads:/games
     depends_on:
       gluetun:
         condition: service_healthy
