@@ -25,6 +25,18 @@ search:
     - json
 ```
 
+Alternatively, you can use this command to start the container and automatically append the configuration. The end result should match the [settings.example.yml](./core-config/settings.example.yml):
+
+```bash
+docker compose up -d && \
+sudo chown -R $USER /path/to/core-config && \
+sudo echo "
+search:
+  formats:
+    - html
+    - json" >> /path/to/core-config/settings.yml
+```
+
 Then point Open WebUI's `SEARXNG_QUERY_URL` at `http://searxng-core:8080/search?q=<query>` (see the [AI stack](../../automation/ai-stack/README.md) configuration).
 
 ## Configuration
