@@ -34,7 +34,7 @@ qBittorrent and Prowlarr share Gluetun's network namespace, so all their traffic
   For SMB instead, add a CIFS line such as `//192.168.1.100/JellyfinData /mnt/truenas_data/jellyfin_data cifs credentials=/etc/smb_credentials,uid=1000,gid=1000,iocharset=utf8,nofail 0 0` with a `/etc/smb_credentials` file holding `username=` and `password=`.
 
   Single machine without a NAS: create the same tree under a local directory (e.g. `/data`) and replace the `/mnt/nfs/jellyfin` host paths in `docker-compose.yml`.
-- qBittorrent also mounts `/mnt/WD-ExtHDD/Jellyfin` as `/external`; remove that line if the drive isn't attached.
+- qBittorrent also mounts the games share's `_downloads` folder (`/mnt/nfs/games/_downloads`) as `/games`.
 
 ## Setup
 
@@ -75,6 +75,7 @@ Then configure each app:
 ## Data & Backups
 
 - `/mnt/nfs/jellyfin` → `/data` - Media library and downloads.
+- `/mnt/nfs/games/_downloads` → `/games` - Game downloads (qBittorrent only).
 - `/mnt/nfs/apps/arr/{gluetun,sonarr,radarr,bazarr,seerr}` - App configs (NFS). Back these up.
 - `./qbittorrent`, `./prowlarr` - qBittorrent and Prowlarr configs next to the compose file (gitignored). Back these up.
 
