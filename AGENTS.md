@@ -2,7 +2,7 @@
 
 ## Rules to Follow
 - **Conciseness:** Be brief and direct unless asked for detail.
-- **Verification:** Always verify the success of a command/tool before proceeding.
+- **Verification:** Verify every command's success before proceeding; always run `git diff` after modifying tracked files.
 - **Context First:** Prioritize project files, the External Knowledge & Resources section, and `agentmemory` over general knowledge.
 - **Ambiguity:** Ask for clarification immediately if user intent is unclear.
 - **Safety:** Do not perform destructive operations (deleting files, overwriting large configs) without confirming the current state first.
@@ -19,7 +19,7 @@
 4. **Verify:** After each major step, run a command (lint, test, or grep) to confirm the change worked as expected.
 
 ## External Knowledge & Resources
-*Symlinked; only on machines that have it and ignored by Git*
+*Symlinked; only on machines that have it. Ignored by Git*
 - **Obsidian Vault:** Located at `obsidian-vault/`
   - Contains personal notes, work-in-progress information, intended changes, and writing style preferences.
   - Key areas include:
