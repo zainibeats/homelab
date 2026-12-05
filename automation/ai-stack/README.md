@@ -1,8 +1,6 @@
 # Ollama + Open WebUI
 
-Run large language models locally with Ollama and use them through Open WebUI. The two services are separate stacks (`ollama/` and `open-webui/`), so either side can be swapped (e.g. LM Studio, a custom Ollama setup, or an API-key service) without changing the other.
-
-**Runs on:** a host with an NVIDIA GPU (GPU Compute Node, Desktop)
+Run large language models locally with Ollama and use them through Open WebUI. The two services are separate stacks (`ollama/` and `open-webui/`), so either side can be swapped (e.g. LM Studio, a custom Ollama setup, or an API-key service) without changing the other. I run this stack, or slight variations of it, on machines with an NVIDIA GPU.
 
 ## Prerequisites
 
