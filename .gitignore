@@ -41,6 +41,7 @@ terraform.tfvars
 /monitoring/monitoring-home/docker-compose.yml
 **/syncthing/docker-compose.yml
 **/monitoring-oci/grafana-admin-password
+**/searxng/core-config/settings.yml
 
 # Data and Storage
 */*/netbird/
