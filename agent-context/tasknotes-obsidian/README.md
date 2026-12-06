@@ -25,7 +25,7 @@ The inbox is the handoff: Agent A leaves a capture in `0-Inbox/`, and Agent B la
   - **[`skills/vault-tagging/`](skills/vault-tagging/SKILL.md)** — adds and audits topic tags so notes cluster in Graph View.
   - **[`skills/vault-task-cleanup/`](skills/vault-task-cleanup/SKILL.md)** — audits tasks (missing statuses, empty tasks, done tasks not yet archived, tasks with no tags or project links) and proposes Update Status / Archive / Delete / Ignore for each issue.
   - **[`skills/inbox-processing/`](skills/inbox-processing/SKILL.md)** — turns quick captures in the vault's `0-Inbox/` into tasks and notes. It looks for an existing task or note to append to first, and never writes without confirmation.
-- **`.mcp.example.json`** — template for the TaskNotes MCP server (`http://localhost:8080/mcp`). Deploy it as `.mcp.json` with your API token (Settings → TaskNotes → Advanced → HTTP API), and enable the MCP Server toggle (Settings → TaskNotes → Integrations). The real `.mcp.json` holds a secret and is never tracked. Setup and troubleshooting: `skills/tasknotes/references/tasknotes-help.md`.
+- **`.mcp.example.json`** — template for the TaskNotes MCP server (`http://localhost:8080/mcp`). Deploy it as `.mcp.json` and enable the MCP Server toggle (Settings → TaskNotes → Integrations). It assumes the agent and Obsidian run on the same machine. If you turn on API authentication in the plugin, add an `Authorization: Bearer <token>` header (token under Settings → TaskNotes → Advanced → HTTP API). Setup and troubleshooting: `skills/tasknotes/references/tasknotes-help.md`.
 
 ## Deployment layout
 
@@ -34,7 +34,7 @@ This directory is the source copy kept for version control, so it isn't read in 
 | Source (here) | Deployed to (vault root) |
 |---|---|
 | `AGENTS.md` | `AGENTS.md` |
-| `.mcp.example.json` | `.mcp.json` (renamed, with your token filled in) |
+| `.mcp.example.json` | `.mcp.json` (renamed) |
 | `skills/*` | your agent's skills directory, one folder per skill (e.g. `.claude/skills/` or `.agents/skills/`) |
 
 `AGENTS.md` is read from the project root by most agent tools (Pi, Cursor, Codex, OpenCode, and Claude Code when there is no `CLAUDE.md`). Gemini CLI needs `AGENTS.md` added to `context.fileName` in its settings. Skills need a tool-specific directory, and `.agents/skills/` is the documented project location for Pi.
@@ -55,7 +55,7 @@ Copy (re-run after any change here):
 VAULT=~/obsidian-vault
 cd ~/repos/homelab/agent-context/tasknotes-obsidian
 cp AGENTS.md "$VAULT"/
-cp -n .mcp.example.json "$VAULT"/.mcp.json   # -n keeps an existing .mcp.json with your token; edit the token after the first copy
+cp -n .mcp.example.json "$VAULT"/.mcp.json   # -n keeps an existing .mcp.json
 mkdir -p "$VAULT/.agents/skills"
 rsync -a --delete skills/ "$VAULT/.agents/skills/"
 ```
