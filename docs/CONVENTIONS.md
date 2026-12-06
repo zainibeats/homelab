@@ -13,7 +13,7 @@ Rules for adding or changing anything in this repo. Compose stacks are deployed 
 ## Compose
 
 - Every compose file sets a top-level `name:`. For a new stack, use its folder name.
-- Never change an existing `name:`, even after moving or renaming the folder. The project name prefixes volume and network names, so changing it makes named volumes look empty. Some names therefore differ from their folder (e.g. `infrastructure/homepage-admin` is `name: admin-instance`).
+- Never change an existing `name:`, even if the folder moves or is renamed. It prefixes volume and network names, so a change makes named volumes look empty. Some names differ from their folder (e.g. `infrastructure/homepage-admin` is `name: admin-instance`).
 - A gitignored live copy of a compose file (e.g. `monitoring/monitoring-home/docker-compose.yml`) must keep the same `name:` line as its example.
 - Moving a stack folder means migrating every host that runs it: `docker compose down`, `git pull`, move the gitignored live files to the new folder, `docker compose up -d`, and confirm the project name with `docker compose ls`.
 
@@ -35,7 +35,6 @@ Hosts run each stack straight from their clone, and the stacks bind-mount gitign
   - Env files: `.env.example` and `<name>.env.example`, so ignore patterns like `*.env` never match an example.
   - Terraform: `terraform.tfvars.example`.
   - No extension: `<file>.example` (e.g. `Modelfile.example`).
-- To use one, copy it without `.example` and fill it in.
 
 ## `.gitignore`
 
@@ -46,11 +45,10 @@ Hosts run each stack straight from their clone, and the stacks bind-mount gitign
 
 - Playbooks and inventories use `.yml`. Mounted app configs keep whatever name the app expects.
 - Paths to repo files are relative to `{{ playbook_dir }}`, never absolute workstation paths, so any clone on any machine can run them.
-- Each project folder keeps its own `ansible.cfg` and a gitignored inventory with a tracked `*.example.yml`.
+- Each project folder keeps its own `ansible.cfg` and a gitignored inventory (see Live files and examples).
 
 ## Terraform
 
-- One folder per configuration: `terraform/<provider>/<name>/`.
 - State is local and gitignored, so run each configuration from one machine only, until it moves to a remote backend.
 - The Terraform → Ansible handoff is manual: copy the output IP into the gitignored Ansible inventory.
 
@@ -74,7 +72,7 @@ Every stack README follows this template. A section with nothing to say gets one
 ```
 
 - **Placement:** which machine runs each stack changes often, so it is tracked in private homelab documentation, not in this repo. Add a `**Runs on:**` line only when placement is a requirement or a stable role, worded as that role ("the OCI host (must share the `services` network with netbird-server)", "a host with an NVIDIA GPU", "every Docker host"), never as the machine it happens to run on today.
-- **Links:** docs link to each other with relative links (README to README, index to the files it lists, e.g. [skills README](../.agents/skills/README.md) to each `SKILL.md`), not bare paths in backticks. Commands that `cd` assume the README's own folder as the starting point.
+- **Links:** docs link to each other with relative links (README to README, index to the files it lists), not bare paths in backticks. Commands that `cd` assume the README's own folder as the starting point.
 - The root README has no host map; its Infrastructure Overview describes what each device is for.
 
 ## Commits
