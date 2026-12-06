@@ -41,9 +41,7 @@ Compose stacks are grouped by job, one folder per stack. Provisioning code (run 
 - **[Terraform](./terraform/README.md)** - Terraform configurations for cloud and Proxmox hosts
 - **[Ansible](./ansible/README.md)** - Playbooks for server administration, game hosts, and the Ollama AWS hybrid host
 
-**Conventions:** layout, compose `name:`, example files, and the README template are in [docs/CONVENTIONS.md](./docs/CONVENTIONS.md).
-
-**Guides:** [Obsidian TaskNotes task view](./docs/obsidian-tasknotes-setup.md) shows how to rebuild my main task view and shopping list.
+**[Docs](./docs/README.md)** - Conventions, deploying, and guides
 
 ## AI Agents
 
