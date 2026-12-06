@@ -1,6 +1,6 @@
 # NetBird Server
 
-My self-hosted NetBird control plane: the combined server, the dashboard, the NetBird Proxy with CrowdSec, and Traefik. It started as the output of NetBird's [one-line installer](https://docs.netbird.io/selfhosted/selfhosted-quickstart), version 0.79.0 (answers: built-in Traefik, proxy on, CrowdSec on). The installer version it was last synced with is in the header of `docker-compose.yml`.
+My self-hosted NetBird control plane: the combined server, the dashboard, the NetBird Proxy with CrowdSec, and Traefik. It's based on NetBird's [one-line installer](https://docs.netbird.io/selfhosted/selfhosted-quickstart) (answers: built-in Traefik, proxy on, CrowdSec on). The synced installer version is in the `docker-compose.yml` header.
 
 Changes from the installer output:
 
@@ -56,7 +56,7 @@ In the dashboard:
 
 ### Upgrading
 
-Follow the [official upgrade steps](https://docs.netbird.io/selfhosted/maintenance/upgrade): back up, read the release notes, and keep the proxy and management versions in sync. Some releases migrate the store (v0.80.0 split it by table), so rolling back means restoring the backup, not just reverting tags. Back up with the stack stopped, one tarball per volume from [Data & Backups](#data--backups), plus `config.yaml` and `./crowdsec`:
+Follow the [official upgrade steps](https://docs.netbird.io/selfhosted/maintenance/upgrade): back up and read the release notes. Some releases migrate the store (v0.80.0 split it by table), so rolling back means restoring the backup, not just reverting tags. Back up with the stack stopped, one tarball per volume from [Data & Backups](#data--backups), plus `config.yaml` and `./crowdsec`:
 
 ```sh
 docker run --rm -v netbird_netbird_data:/data:ro -v /path/to/backups:/backup busybox tar czf /backup/netbird_data.tgz -C /data .
@@ -79,7 +79,7 @@ Because the tags here are pinned, also do the following:
 
 `.env` (compose interpolation):
 
-- `NETBIRD_DOMAIN` - Public hostname of the NetBird server (A record → instance public IP, DNS only).
+- `NETBIRD_DOMAIN` - Public hostname of the NetBird server.
 - `ACME_EMAIL` - Let's Encrypt account email for both Traefik resolvers.
 - `SERVICES_SUBNET`, `SERVICES_GATEWAY` - The routed `services` network owned by this stack. Must be private and must not overlap any NetBird client's local or Docker networks.
 - `TRAEFIK_SERVICES_IP` - Traefik's address on `services` (default `10.110.2.20`); NetBird-only hostnames point here.
@@ -106,7 +106,7 @@ Because the tags here are pinned, also do the following:
 - `3478/udp` - STUN (netbird-server).
 - `51820/udp` - NetBird Proxy.
 - `https://NETBIRD_DOMAIN` - Dashboard; `/api`, `/oauth2`, `/relay`, `/ws-proxy/` and the gRPC paths go to netbird-server.
-- Networks: `netbird` (internal, Traefik at `172.30.0.10`) and `services` (created here, routed by netbird-client).
+- Networks: `netbird` (internal, Traefik at `172.30.0.10`) and `services`.
 
 ## Data & Backups
 
