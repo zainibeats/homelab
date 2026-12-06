@@ -51,6 +51,11 @@ Compose stacks are grouped by job, one folder per stack. Provisioning code (run 
 | **[.agents](./.agents)** | This repo, reusable anywhere | Skills used here (documentation audits, conventional commits, service removal). They're generic, so they can be copied to other repos |
 | **[agent-context](./agent-context/README.md)** | Other projects, not this repo | Context bundles and skills for tools outside this repo, such as the Obsidian vault |
 
+## CI
+
+- **[compose-validation](./.github/workflows/compose-validation.yml)** - Runs `docker compose config` on every tracked compose file, including `.example` ones, when a compose file or env example changes. Blank example variables are filled with placeholders first.
+- **[gitleaks](./.github/workflows/gitleaks.yml)** - Scans pushed commits for committed secrets.
+
 ## Automatic Updates
 
 - **Containers:** [Watchtower](./infrastructure/watchtower/README.md) updates Docker containers daily at 5:00 AM.
