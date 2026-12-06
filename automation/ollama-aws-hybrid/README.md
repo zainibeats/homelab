@@ -1,10 +1,10 @@
 # Ollama AWS Hybrid Deployment
 
-> **Experimental** — This is an exploratory setup and not the primary Ollama deployment. For the standard local-only configuration, see [ai-stack](../ai-stack/README.md).
+> **Experimental:** not the primary Ollama deployment. For the standard local-only setup, see [ai-stack](../ai-stack/README.md).
 
-A hybrid LLM deployment: Ollama runs on a home machine, and an AWS EC2 instance serves Open WebUI over HTTPS. Open WebUI reaches Ollama through a WireGuard tunnel managed by **Gluetun**. Traefik on the instance gets its certificate through Cloudflare's DNS-01 challenge, so port 80 stays closed.
+Ollama runs on a home machine, and an AWS EC2 instance serves Open WebUI over HTTPS. Open WebUI reaches Ollama through a WireGuard tunnel managed by **Gluetun**. Traefik gets its certificate through Cloudflare's DNS-01 challenge, so port 80 stays closed.
 
-The preferred workflow is Terraform (EC2 host, with cloud-init installing Docker) followed by Ansible (deploys the Compose stack). You can also provision the host and run the Compose files yourself.
+Provision with Terraform, then deploy with Ansible. A manual deployment is also possible.
 
 **Runs on:** an AWS EC2 instance (Open WebUI), with Ollama on a local machine
 
@@ -18,9 +18,7 @@ Client -> EC2:443 -> Traefik -> Gluetun:8080/Open WebUI -> WireGuard -> Ollama
 
 #### Public IP and DNS
 
-The default infrastructure uses an Elastic IP so the Cloudflare DNS record survives EC2 stop/start cycles.
-
-Alternatively, [`ddclient`](../../networking/ddclient/README.md) can update the record when a dynamic public IP changes. That avoids reserving an Elastic IP, but costs downtime while the instance starts, `ddclient` detects the new address, and DNS caches expire.
+An Elastic IP keeps the Cloudflare DNS record stable across EC2 stop/start. [`ddclient`](../../networking/ddclient/README.md) can update the record instead, at the cost of downtime after each start until the new IP is detected and DNS caches expire.
 
 ## Prerequisites
 
@@ -40,7 +38,7 @@ Alternatively, [`ddclient`](../../networking/ddclient/README.md) can update the 
 
 ### Terraform
 
-[`terraform/aws/ollama-aws-hybrid`](../../terraform/aws/ollama-aws-hybrid/README.md) creates the EC2 host, and its cloud-init installs Docker and Docker Compose on first boot. Set up `terraform.tfvars` as described there (`aws_profile`, `trusted_ipv4_cidrs`, `availability_zone_id`), then:
+[`terraform/aws/ollama-aws-hybrid`](../../terraform/aws/ollama-aws-hybrid/README.md) creates the EC2 host. Fill in `terraform.tfvars` as described there, then:
 
 ```shell
 cd ../../terraform/aws/ollama-aws-hybrid
@@ -48,25 +46,25 @@ cp terraform.tfvars.example terraform.tfvars
 terraform init && terraform plan && terraform apply
 ```
 
-When cloud-init has finished, create an `A` record for `open-webui.${DOMAIN}` in Cloudflare from the `public_ip` output. The `ssh_command` output connects to the instance. To remove everything, review `terraform plan -destroy` before running `terraform destroy`.
+When cloud-init has finished, create an `A` record for `open-webui.${DOMAIN}` in Cloudflare from the `public_ip` output. Use the `ssh_command` output to connect. Review `terraform plan -destroy` before running `terraform destroy`.
 
 ### Ansible
 
-The playbooks in [`ansible/ollama-aws-hybrid/`](../../ansible/ollama-aws-hybrid/) verify the EC2 prerequisites and deploy the Compose and Traefik configuration. Create a local inventory from the example and replace the EC2 address and SSH key path:
+In [`ansible/ollama-aws-hybrid/`](../../ansible/ollama-aws-hybrid/), create a local inventory from the example and set the EC2 address and SSH key path:
 
 ```shell
 cd ../../ansible/ollama-aws-hybrid
 cp open-webui-ec2-instance.example.yml open-webui-ec2-instance.yml
 ```
 
-Create the runtime environment file from the example, fill in every placeholder, and encrypt it:
+Create the runtime env file, fill in every placeholder, and encrypt it:
 
 ```shell
 cp ../../automation/ollama-aws-hybrid/.env.example files/runtime.env
 ansible-vault encrypt files/runtime.env
 ```
 
-The deployment decrypts it to `/home/ubuntu/ollama-aws-hybrid/.env` on the EC2 host with mode `0600`; the remote file is plaintext, so keep that mode.
+The deploy writes it to `/home/ubuntu/ollama-aws-hybrid/.env` on the host as plaintext (mode `0600`).
 
 ```shell
 ansible-playbook verify-host.yml
@@ -96,7 +94,7 @@ docker compose up -d
 - `WIREGUARD_PRIVATE_KEY` - This client's private key.
 - `WIREGUARD_PRESHARED_KEY` - Preshared key (optional).
 - `WIREGUARD_ADDRESSES` - This client's tunnel address in CIDR, e.g. `10.0.1.5/32`.
-- `WIREGUARD_ALLOWED_IPS` - Networks routed through the tunnel: the home network (e.g. `192.168.1.0/24`) and the health target's IP (`1.1.1.1/32`).
+- `WIREGUARD_ALLOWED_IPS` - Networks routed through the tunnel: the home network (e.g. `192.168.1.0/24`) and the health target (`1.1.1.1/32`).
 - `WIREGUARD_MTU` - Tunnel MTU (`1380`).
 - `HEALTH_TARGET_ADDRESS` - Address Gluetun checks to confirm the tunnel works (`1.1.1.1:443`). Its IP must be in `WIREGUARD_ALLOWED_IPS`.
 - `DNS_ADDRESS` - DNS server used by the VPN client (`1.1.1.1`, or a local DNS server).
@@ -109,8 +107,8 @@ docker compose up -d
 
 ## Routing & Ports
 
-- `443` - The only published port (Traefik, HTTPS). Restrict it to trusted public CIDRs in the Terraform security group. There is no HTTP listener on port 80; certificates use the DNS-01 challenge.
-- `open-webui.${DOMAIN}` - Open WebUI. Open WebUI uses `network_mode: "service:gluetun"`, so Traefik discovers the route from labels on the Gluetun service and reaches Open WebUI through Gluetun on port `8080`. Port `3000` is not published. The `A` record points to the Terraform `public_ip`.
+- `443` - The only published port (Traefik, HTTPS). Restrict it to trusted CIDRs in the Terraform security group. Nothing listens on port 80.
+- `open-webui.${DOMAIN}` - Open WebUI. It runs with `network_mode: "service:gluetun"`, so the Traefik labels sit on the Gluetun service and the route goes to Gluetun port `8080`. Port `3000` is not published.
 
 ## Data & Backups
 
@@ -121,6 +119,6 @@ docker compose up -d
 
 ## Troubleshooting
 
-- Gluetun keeps restarting or the tunnel is unstable: the health check target's IP must be in `WIREGUARD_ALLOWED_IPS`. The example uses `1.1.1.1/32` for both (which also allows Cloudflare DNS).
+- Gluetun keeps restarting or the tunnel is unstable: the `HEALTH_TARGET_ADDRESS` IP is missing from `WIREGUARD_ALLOWED_IPS`.
 - Open WebUI can't reach Ollama: confirm `OLLAMA_BASE_URL` uses the local LAN address, that the address is inside `WIREGUARD_ALLOWED_IPS`, and that the local firewall allows the WireGuard client IP on `11434`.
 - The first certificate can take a few minutes after the DNS record is created.
