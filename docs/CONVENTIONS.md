@@ -1,6 +1,6 @@
 # Conventions
 
-Rules for adding or changing anything in this repo. Compose stacks are deployed by `git pull` + `docker compose up` on each host, and Ansible and Terraform run from a workstation or control node. Most of these rules exist so that layout changes never break a running host.
+Rules for adding or changing anything in this repo. Stacks run straight from a clone on each host, so most rules exist to keep layout changes from breaking a running host. For deploying and moving things safely, see [DEPLOYING](./DEPLOYING.md).
 
 ## Layout
 
@@ -15,17 +15,7 @@ Rules for adding or changing anything in this repo. Compose stacks are deployed 
 - Every compose file sets a top-level `name:`. For a new stack, use its folder name.
 - Never change an existing `name:`, even if the folder moves or is renamed. It prefixes volume and network names, so a change makes named volumes look empty. Some names differ from their folder (e.g. `infrastructure/homepage-admin` is `name: admin-instance`).
 - A gitignored live copy of a compose file (e.g. `monitoring/monitoring-home/docker-compose.yml`) must keep the same `name:` line as its example.
-- Moving a stack folder means migrating every host that runs it: `docker compose down`, `git pull`, move the gitignored live files to the new folder, `docker compose up -d`, and confirm the project name with `docker compose ls`.
-
-## Deploying
-
-Hosts run each stack straight from their clone, and the stacks bind-mount gitignored live files from it. In a deployed clone:
-
-- Never `git stash`, `checkout`, `reset`, `switch` or `clean`. Git treats ignored files as expendable and overwrites any that share a path with a file tracked in the target commit. A running container keeps the old file until it restarts, so the breakage shows up days later.
-- Before `git pull`, check that no untracked or ignored path you rely on is tracked upstream: `git cat-file -e origin/main:<path>` must fail.
-- Untracking a live file (`git rm --cached`) deletes it on every host at its next pull, so back it up on each host first.
-- Shell variables override `.env`. Some shells export `HOSTNAME` and `TZ`, which netbird-client, the game servers and wiki-js read, so run compose as `env -u HOSTNAME -u TZ docker compose ...` there.
-- Dry-run before `up` (`docker compose --dry-run up -d`) to see which containers and networks it will recreate.
+- To move a stack folder, follow [Moving a stack folder](./DEPLOYING.md#moving-a-stack-folder).
 
 ## Live files and examples
 
@@ -39,7 +29,7 @@ Hosts run each stack straight from their clone, and the stacks bind-mount gitign
 ## `.gitignore`
 
 - Ignore live files by anchored path (`/networking/traefik/config/traefik.yml`), not by bare filename (`traefik.yml`). A bare name matches anywhere in the repo and can hide an unrelated file.
-- After changing `.gitignore`, check with `git check-ignore -v <path>` that live files are still ignored and examples are not.
+- After changing `.gitignore`, verify it as described in [Changing `.gitignore`](./DEPLOYING.md#changing-gitignore).
 
 ## Ansible
 

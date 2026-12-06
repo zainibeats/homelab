@@ -8,7 +8,7 @@
 - **Safety:** Do not perform destructive operations (deleting files, overwriting large configs) without confirming the current state first.
 - **Standards:**
   - Follow [`docs/CONVENTIONS.md`](./docs/CONVENTIONS.md) for stack layout, naming, and documentation.
-  - Never run git state-changing commands (`stash`, `checkout`, `reset`, etc.) on deployed clones.
+  - Never run git state-changing commands (`stash`, `checkout`, `reset`, etc.) on deployed clones; see [Deploying](./docs/DEPLOYING.md).
   - For root-owned live files, write `<file>.new`, show the diff, and let the user copy it in.
   - Follow [Commits](./docs/CONVENTIONS.md#commits).
 
