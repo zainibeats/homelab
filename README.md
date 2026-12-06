@@ -43,6 +43,8 @@ Compose stacks are grouped by job, one folder per stack. Provisioning code (run 
 
 **Conventions:** layout, compose `name:`, example files, and the README template are in [docs/CONVENTIONS.md](./docs/CONVENTIONS.md).
 
+**Guides:** [Obsidian TaskNotes task view](./docs/obsidian-tasknotes-setup.md) shows how to rebuild my main task view and shopping list.
+
 ## AI Agents
 
 | Path | Applies to | Contents |
