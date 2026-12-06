@@ -69,7 +69,7 @@ mkdir -p "$VAULT/.agents/skills"
 ln -sfn ~/repos/homelab/agent-context/tasknotes-obsidian/skills/* "$VAULT/.agents/skills/"
 ```
 
-The vault is synced with Syncthing, and a symlink points at a path that exists only on this machine. On other synced devices it will be broken, so use the copy method if you open the vault anywhere else.
+Syncthing syncs the symlinks, not their targets, and they point at a path that exists only on this machine. On other synced devices the skills will be broken, so use the copy method unless this is the only device that runs an agent on the vault.
 
 ### Vendored skill
 
