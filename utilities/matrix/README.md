@@ -2,12 +2,12 @@
 
 Private Matrix homeserver (Synapse) with Element Web and Element Call / MatrixRTC calls through LiveKit. It sits behind NetBird's Traefik and is reachable only by NetBird peers. Federation is disabled and accounts are created by the admin.
 
-| Service | Purpose | Reached at |
-|---------|---------|------------|
-| `synapse` + `synapse-postgres` | Homeserver and database | `https://MATRIX_HOST` |
-| `element-web` | Web client | `https://CHAT_HOST` |
-| `livekit` | SFU for calls | `https://RTC_HOST/livekit/sfu` (signalling), `LIVEKIT_IP` 7881/tcp and 7882/udp (media) |
-| `lk-jwt-service` | Issues LiveKit tokens to Matrix users | `https://RTC_HOST/livekit/jwt` |
+| Service | Purpose |
+|---------|---------|
+| `synapse` + `synapse-postgres` | Homeserver and database |
+| `element-web` | Web client |
+| `livekit` | SFU for calls |
+| `lk-jwt-service` | Issues LiveKit tokens to Matrix users |
 
 **Runs on:** the OCI host (must share the `services` network with netbird-server)
 
@@ -42,7 +42,7 @@ Deploy in this order: [netbird-server](../../networking/netbird-server/README.md
 
 ## Configuration
 
-- `MATRIX_HOST`, `CHAT_HOST`, `RTC_HOST` - Hostnames for Synapse, Element Web, and LiveKit. Cloudflare A records → Traefik's IP on `services` (DNS only). `MATRIX_HOST` is also the permanent `server_name`.
+- `MATRIX_HOST`, `CHAT_HOST`, `RTC_HOST` - Hostnames for Synapse, Element Web, and LiveKit. `MATRIX_HOST` is also the `server_name`, which is permanent once users exist.
 - `LIVEKIT_IP` - LiveKit's static IP on `services`. Must match `rtc.node_ip` in `livekit/livekit.yaml`.
 - `ALLOWED_RANGES` - Who may connect through Traefik: NetBird peers, the routed network (masqueraded NetBird traffic), and Docker containers (lk-jwt-service calls back through Traefik).
 - `TRAEFIK_NETWORK` - Docker network of NetBird's Traefik (`netbird_netbird`).
@@ -51,28 +51,25 @@ Deploy in this order: [netbird-server](../../networking/netbird-server/README.md
 - `POSTGRES_PASSWORD` - Postgres password (`openssl rand -hex 24`).
 - `LIVEKIT_KEY`, `LIVEKIT_SECRET` - LiveKit API key pair (`docker run --rm livekit/livekit-server:latest generate-keys`).
 
-Other config files: `synapse/homeserver.yaml` (from `homeserver.example.yaml`), `element/config.json`, `livekit/livekit.yaml`.
-
 ## Routing & Ports
 
-- `https://MATRIX_HOST`, `https://CHAT_HOST`, `https://RTC_HOST/livekit/{sfu,jwt}` - Through NetBird's Traefik. Every router uses the `netbird-only` IP allowlist (`ALLOWED_RANGES`).
+- `https://MATRIX_HOST` (Synapse), `https://CHAT_HOST` (Element Web), `https://RTC_HOST/livekit/sfu` (LiveKit) and `/livekit/jwt` (lk-jwt-service) - Through NetBird's Traefik. Every router uses the `netbird-only` IP allowlist (`ALLOWED_RANGES`).
 - LiveKit media: `LIVEKIT_IP` `7881/tcp` and `7882/udp`, reached directly over `services`.
-- No published ports; nothing is exposed on the public interface.
-- The `services` Docker network is created by [netbird-server](../../networking/netbird-server/README.md) and routed to peers by [netbird-client](../../networking/netbird-client/README.md).
+- No published ports.
+- External network: `services`, created by [netbird-server](../../networking/netbird-server/README.md) and routed to peers by [netbird-client](../../networking/netbird-client/README.md).
 
 ## Data & Backups
 
 - `./synapse` → `/data` - Synapse config, signing key, and media, owned by uid 991. Back this up; the signing key can't be regenerated without breaking the server identity.
 - `./postgres-data` - Postgres data (messages, accounts), owned by uid 70, mode 700. Back up with `pg_dump` or while stopped.
-- To edit files in either folder without sudo, use a one-off container as that uid, e.g. `docker run --rm --user 991:991 -v "$PWD/synapse:/data" busybox ...`.
+- Edit files in either folder without sudo via a one-off container as that uid, e.g. `docker run --rm --user 991:991 -v "$PWD/synapse:/data" busybox ...`.
 - `.env`, `element/config.json` - Live config (gitignored).
 
 ## Troubleshooting
 
-- `server_name` (`MATRIX_HOST`) is permanent once users exist.
 - Keep `log_config` pointing at the console log config from step 2. A log file path outside `/data` makes Synapse crash-loop on permissions.
 - Clients need NetBird running on the device itself. A NetBird container on a workstation doesn't route that host's browser.
 - Some routers block DNS answers that point to private IPs (DNS rebinding protection). Whitelist the domain if the names don't resolve.
 - The `netbird-only` allowlist middleware is defined on the `synapse` container. While Synapse is down, the other routers fail closed.
 - Element loads but never reaches Synapse (no `/_matrix` requests in Traefik's access log): `element/config.json` still has the example's `matrix.domain.tld`, or was edited without restarting `element-web`, which copies the file at startup. Edit it in place (`cat > element/config.json`), not with `sed -i`: that replaces the file, and the single-file bind mount keeps the old one.
-- Calls fail with ICE errors after a recreate: Docker's interface order changed, and LiveKit advertised the wrong address. `rtc.ips.includes` in `livekit.yaml` must be pinned to `LIVEKIT_IP/32`. LiveKit refuses to start on unknown keys in that file.
+- Calls fail with ICE errors after a recreate: Docker's interface order changed and LiveKit advertised the wrong address. Pin `rtc.ips.includes` in `livekit.yaml` to `LIVEKIT_IP/32`. LiveKit refuses to start on unknown keys in that file.
