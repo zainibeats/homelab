@@ -57,13 +57,13 @@ The VM comes up with SSH only. The software is installed by hand inside the VM a
    MODELS_DIR=/var/lib/ollama/custom      # Modelfiles
    OLLAMA_HOST=0.0.0.0:11434
    OLLAMA_DATA=/var/lib/ollama/models     # downloaded models on the models disk, not the OS disk
-   OLLAMA_CONTEXT_LENGTH=65536            # Hermes Agent needs 64k+; Ollama defaults to 4096 under 24 GB VRAM
+   OLLAMA_CONTEXT_LENGTH=65536            # Hermes needs 64k+, default is 4096
    OLLAMA_FLASH_ATTENTION=1
-   OLLAMA_KV_CACHE_TYPE=q8_0              # 8 GB VRAM: an 8B model at 64k still spilled ~28% to CPU; use a smaller model or q4_0
+   OLLAMA_KV_CACHE_TYPE=q8_0              # q4_0 or a smaller model if it spills to CPU
    ```
 
    Check with `docker exec ollama ollama run hermes3:8b "hi"`, then `docker exec ollama ollama ps` (`CONTEXT` should be `65536`, `PROCESSOR` mostly GPU) and `du -sh /var/lib/ollama/models`.
-6. **Firewall:** Ollama has no authentication, so anything that can reach port 11434 can use the GPU or pull and delete models. UFW denies all incoming traffic except SSH and Ollama from the LAN. Allow SSH first, or `enable` locks you out:
+6. **Firewall:** Ollama has no authentication, so limit port 11434 to the LAN with UFW. Allow SSH first, or `enable` locks you out:
 
    ```bash
    sudo apt install -y ufw
@@ -73,7 +73,7 @@ The VM comes up with SSH only. The software is installed by hand inside the VM a
    sudo ufw status verbose
    ```
 
-   UFW covers Ollama because the stack uses host networking. Ports published by containers with `ports:` bypass UFW, so don't rely on it for those. If Hermes runs in a bridged container, also allow `sudo ufw allow in on docker0 to any port 11434 proto tcp`.
+   UFW only covers Ollama because the stack uses host networking. Container `ports:` bypass it. If Hermes runs in a bridged container, also run `sudo ufw allow in on docker0 to any port 11434 proto tcp`.
 7. **Hermes Agent:** install it natively as the admin user (not root) with the [official installer](https://hermes-agent.nousresearch.com/docs/getting-started/installation): `curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash`, then `source ~/.bashrc`. In the setup wizard (or later with `hermes model`), choose **Custom endpoint**, URL `http://localhost:11434/v1`, no API key, and the model name. `~/.hermes/config.yaml` should end up with:
 
    ```yaml
@@ -84,7 +84,7 @@ The VM comes up with SSH only. The software is installed by hand inside the VM a
      context_length: 65536
    ```
 
-   Start it with `hermes`. See the [providers docs](https://hermes-agent.nousresearch.com/docs/integrations/providers) for Ollama specifics and `hermes gateway setup` for messaging and running it as a service.
+   Start it with `hermes`.
 
 ## Configuration
 
@@ -117,7 +117,6 @@ The VM comes up with SSH only. The software is installed by hand inside the VM a
 
 - `22/tcp`: SSH.
 - `11434/tcp`: Ollama API (host networking). UFW allows it from the LAN subnet only (Setup step 6).
-- Everything else incoming is denied by UFW.
 
 ## Data & Backups
 
@@ -129,7 +128,7 @@ The VM comes up with SSH only. The software is installed by hand inside the VM a
 
 - **VM won't start, mapping error:** the token needs `Mapping.Use`, and the mapping must exist on `node_name`.
 - **Image download fails with a content type error:** the image datastore is missing the `import` content type.
-- **Image download fails with `HTTP 403 ... Permission check failed` (GetQueryURLMetadata):** the token lacks `Sys.AccessNetwork` on the node (see Prerequisites). `Sys.Modify` granted on the node does not count; Proxmox only accepts it on `/`.
+- **Image download fails with `HTTP 403 ... Permission check failed` (GetQueryURLMetadata):** the token lacks `Sys.AccessNetwork` on the node (see Prerequisites).
 - **`nvidia-smi` reports no devices:** check `lspci -nnk | grep -A3 NVIDIA` in the guest and confirm vfio still owns the card on the host.
 - **Apply hangs at "waiting for agent":** `qemu_agent_enabled` is `true`, but the agent isn't installed in the guest.
 - **Hermes rejects the model or loses track of long tasks:** Ollama is serving a short context. Check `CONTEXT` in `docker exec ollama ollama ps`; set `OLLAMA_CONTEXT_LENGTH` in `ollama/.env` and run `docker compose up -d`. The context can't be set from the client side.
