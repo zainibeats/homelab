@@ -17,6 +17,10 @@ Two kinds of agent touch the vault, and this bundle is for only one of them. In 
 
 The inbox is the handoff: Agent A leaves a capture in `0-Inbox/`, and Agent B later turns it into tasks and notes with the `inbox-processing` skill.
 
+### Why symlinks
+
+`obsidian-vault/` and `private-homelab-docs/` are symlinked into the repo instead of committed. A containerized agent that mounts only the homelab repo (e.g. Claude Code in Docker) can't follow the links, so the vault and private docs stay private. An agent on the host follows them for extra context.
+
 ## Contents
 
 - **`AGENTS.md`** — vault-specific design notes: the PARA folder structure, TaskNotes' role within it, and the tagging strategy used to drive Obsidian's Graph View.
