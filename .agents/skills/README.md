@@ -8,4 +8,7 @@ This directory contains custom skills for the coding agent.
 | ----------- | ----------- |
 | [`conventional-commits`](./conventional-commits/SKILL.md) | Write git commit messages following the Conventional Commits specification. |
 | [`docs-health-check`](./docs-health-check/SKILL.md) | Audit and repair project documentation to accurately reflect the current codebase. |
+| [`searxng-search`](./searxng-search/SKILL.example.md) | Search the web via the local SearXNG instance with curl. |
 | [`service-removal`](./service-removal/SKILL.md) | Guides the agent through the complete decommissioning of a service or feature from the homelab environment. |
+
+`searxng-search` ships as `SKILL.example.md`. Copy it to `SKILL.md` (gitignored) and change the port to match your SearXNG instance.

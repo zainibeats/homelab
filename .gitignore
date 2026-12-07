@@ -11,6 +11,7 @@ secrets.yaml
 **/matrix/element/config.json
 **/ddclient/config/
 .agents/settings.local.json
+.agents/skills/searxng-search/SKILL.md
 /.mcp.json
 agent-context/**/.mcp.json
 **/letsencrypt/acme.json
