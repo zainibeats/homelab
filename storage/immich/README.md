@@ -1,19 +1,18 @@
 # Immich
 
-Immich is a high-performance, self-hosted photo and video backup solution with Google Photos-like features. Media lives on the NAS over SMB; the database stays on local storage.
+Immich is a high-performance, self-hosted photo and video backup solution with Google Photos-like features. Media lives on the NAS over NFS; the database stays on local storage.
 
 ## Prerequisites
 
 - The [Traefik](../../networking/traefik/README.md) stack running on the same host (it creates the external `traefik-proxy` network).
-- The NAS SMB share mounted at `/mnt/truenas_data/immich`, owned by UID/GID `1000`:
+- The NAS NFS share mounted at `/mnt/nfs/immich`. The export maps all client traffic to `photos:photos` (10002:20002), so no local chown is needed:
 
   ```bash
-  sudo mkdir -p /mnt/truenas_data/immich
-  # /etc/fstab (replace the server, share, and credentials file):
-  # //192.168.1.100/ImmichData /mnt/truenas_data/immich cifs credentials=/etc/smb_credentials,uid=1000,gid=1000,iocharset=utf8,nofail 0 0
+  sudo mkdir -p /mnt/nfs/immich
+  # /etc/fstab (replace the server and export path):
+  # 192.168.1.100:/mnt/media/immich /mnt/nfs/immich nfs defaults 0 0
   sudo mount -a
-  sudo mkdir -p /mnt/truenas_data/immich/library
-  sudo chown -R 1000:1000 /mnt/truenas_data/immich
+  sudo mkdir -p /mnt/nfs/immich/library
   ```
 
 ## Setup
@@ -30,7 +29,7 @@ Open the web UI, create the admin account, and start uploading.
 
 - `DOMAIN` - Base domain for the Traefik routes (`immich.${DOMAIN}`).
 - `SUBDOMAIN` - LAN subdomain for the second route (`immich.${SUBDOMAIN}.${DOMAIN}`).
-- `UPLOAD_LOCATION` - Where media is stored: the SMB mount, `/mnt/truenas_data/immich/library`.
+- `UPLOAD_LOCATION` - Where media is stored: the NFS mount, `/mnt/nfs/immich/library`.
 - `DB_DATA_LOCATION` - Postgres data directory, `./postgres`. Must be local storage; network shares aren't supported for the database.
 - `TZ` - Timezone, e.g. `America/Los_Angeles`.
 - `IMMICH_VERSION` - Image tag, `release` or a pinned version like `v1.71.0`.
@@ -48,7 +47,7 @@ See the [Immich environment variables](https://immich.app/docs/install/environme
 
 ## Data & Backups
 
-- `/mnt/truenas_data/immich/library` - Media files (SMB share). Covered by the NAS backup.
+- `/mnt/nfs/immich/library` - Media files (NFS share). Covered by the NAS backup.
 - `./postgres` - Database (local). Back it up regularly:
 
   ```bash
@@ -59,11 +58,11 @@ See the [Immich environment variables](https://immich.app/docs/install/environme
 
 ## Troubleshooting
 
-Permission errors on the SMB share:
+Permission errors on the NFS share: check the mount is up and that the export's mapall/user list includes this host.
 
 ```bash
-ls -la /mnt/truenas_data/immich
-sudo chown -R 1000:1000 /mnt/truenas_data/immich
+findmnt /mnt/nfs/immich
+touch /mnt/nfs/immich/library/.uidtest && ls -ln /mnt/nfs/immich/library/.uidtest && rm /mnt/nfs/immich/library/.uidtest
 ```
 
 See the [Immich documentation](https://immich.app/docs/) for more.
