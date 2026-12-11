@@ -6,7 +6,8 @@ It isn't deployed by Compose. See [Deployment layout](#deployment-layout) for wh
 
 ## Who uses this
 
-This bundle is for an agent working inside the vault itself, separate from the homelab repo. It reads `AGENTS.md`, `.mcp.example.json` and every skill below, and writes to the vault through the skills, asking first where the rules say so.
+- **An agent working inside the vault** reads `AGENTS.md`, `.mcp.example.json` and every skill below, and writes to the vault through the skills, asking first where the rules say so.
+- **Local agents in the homelab repo** (e.g. pi) file tasks through the TaskNotes MCP, so they use `.mcp.example.json` and the [`tasknotes`](skills/tasknotes/SKILL.md) skill. If the vault is symlinked into the repo, they can use the other skills too.
 
 ## Contents
 
@@ -33,6 +34,8 @@ This directory is the source copy kept for version control, so it isn't read in 
 `.mcp.json` is a narrower case. The example is set up for Pi, which has no built-in MCP support, so it uses the community `pi-mcp-adapter` package. The adapter reads a project-root `.mcp.json`, and `lifecycle` and `directTools` are its options. For another agent, find its docs on configuring MCP servers. For example, Claude Code needs `"type": "http"` added to the server entry, since it treats a `url` without a `type` as a configuration error.
 
 Copy each folder under `skills/` as a sibling, since tools only discover `<skills-dir>/<name>/SKILL.md` one level deep.
+
+For a local agent in the homelab repo, copy `skills/tasknotes/` into the repo's `.agents/skills/`, or wherever that agent loads skills from.
 
 The `.agents/` folder in the vault is the vault agent's own config. It is separate from this repo's `.agents/`, which configures the agent working on the homelab.
 
