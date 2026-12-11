@@ -1,6 +1,6 @@
 # Agent Memory
 
-`agent-memory` is a dedicated Obsidian vault used as shared long-term memory for my agents: pi and Claude Code read and write it; other agents occasionally. It's separate from my personal vault ([TaskNotes Obsidian](../tasknotes-obsidian/README.md)).
+`agent-memory` is a dedicated Obsidian vault used as shared long-term memory for my agents, both local (e.g. pi) and cloud (e.g. Claude Code). It's separate from my personal vault ([TaskNotes Obsidian](../tasknotes-obsidian/README.md)).
 
 Plain markdown is the source of truth. Obsidian is only a viewer, so no file depends on plugin syntax.
 
@@ -13,6 +13,15 @@ Plain markdown is the source of truth. Obsidian is only a viewer, so no file dep
 
 - **`obsidian` MCP:** the vault runs the Obsidian Local REST API plus an MCP community plugin. Works from anywhere that can reach that host, containers included.
 - **The symlink:** works on the host. In a container it's broken unless the vault is mounted.
+
+## Who can reach what
+
+| | homelab repo | agent-memory | Everything symlinked (private docs, others) | TaskNotes |
+|---|---|---|---|---|
+| **Local agents** (e.g. pi) | full | full | full | full |
+| **Cloud agents** (e.g. Claude Code, container) | read/write | read/write (`obsidian` MCP) | none | none |
+
+Cloud agents hand tasks to a local agent as `task:` lines in the vault's inbox, and the local agent files them in TaskNotes.
 
 ## The contract
 
