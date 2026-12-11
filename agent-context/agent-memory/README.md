@@ -1,6 +1,6 @@
 # Agent Memory
 
-`agent-memory` is a dedicated Obsidian vault used as shared long-term memory for my agents: mainly Hermes Agent, sometimes pi, OpenCode or Claude Code on other devices. It's separate from my personal vault ([TaskNotes Obsidian](../tasknotes-obsidian/README.md)), which agents only read.
+`agent-memory` is a dedicated Obsidian vault used as shared long-term memory for my agents: mainly pi, sometimes OpenCode or Claude Code on other devices. It's separate from my personal vault ([TaskNotes Obsidian](../tasknotes-obsidian/README.md)), which agents only read.
 
 Plain markdown is the source of truth. Obsidian is only a viewer, so no file depends on plugin syntax.
 
