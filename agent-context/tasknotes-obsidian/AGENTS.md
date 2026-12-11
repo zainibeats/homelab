@@ -2,6 +2,8 @@
 
 Design notes for the Obsidian vault (the project root). Task schema and CLI/API details live in the `tasknotes` skill. The tagging workflow lives in the `vault-tagging` skill.
 
+This is Cheyenne's personal vault, for tasks and personal notes. Agent memory (durable facts, preferences, project decisions) lives in the separate agent-memory vault; don't store it here.
+
 ## Structure (PARA)
 
 - **0-Inbox**: raw captures (see `inbox-processing` skill)

@@ -21,7 +21,7 @@
 
 ## Memory and Notes
 - **Facts worth remembering:** write them to `agent-memory/`, following that vault's `AGENTS.md`. Read it first.
-- **Tasks or short notes for the user** (e.g. "investigate the Jellyfin errors"): if you have the TaskNotes MCP, create the task. Otherwise append a `task:` line to `agent-memory/`'s inbox for a local agent (e.g. pi) to file, following that vault's `AGENTS.md`.
+- **Tasks or short notes for the user** (e.g. "investigate the Jellyfin errors"): use TaskNotes (a separate system in the personal vault). If you have the TaskNotes MCP, create the task. Otherwise append a `task:` line to `agent-memory/`'s inbox for a local agent (e.g. pi) to file, following that vault's `AGENTS.md`.
 - **Symlinked folders** (private docs, and any others): local agents (e.g. pi) have full access. Cloud agents (e.g. Claude Code) can't reach them and use only this repo and `agent-memory/`.
 
 ## External Knowledge & Resources
