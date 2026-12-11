@@ -25,7 +25,7 @@
 - **Personal vault and private docs:** read only. Never edit them.
 
 ## External Knowledge & Resources
-*Symlinked; only on machines that have it. Ignored by Git*
+*Symlinked instead of committed, so they stay private. Ignored by Git, and only on machines that have them: a containerized agent that mounts only this repo can't follow the links.*
 - **Agent Memory:** Located at `agent-memory/`
   - Shared long-term memory for agents. Reach it through the `obsidian` MCP, or the symlink on the host. See [agent-context/agent-memory](./agent-context/agent-memory/README.md).
 

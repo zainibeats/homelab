@@ -10,7 +10,7 @@ Guide the agent through the complete decommissioning of a service or feature fro
 ## Procedure
 
 1. **Identify Scope**: Ask the user for the name of the service to be removed.
-2. **Search**: Perform a project-wide search (excluding `.git`, `node_modules`, and `obsidian-vault/`) to find all references to the service.
+2. **Search**: Perform a project-wide search (excluding `.git` and `node_modules`) to find all references to the service.
    - Use `grep` or `rg` if available.
    - Look specifically for:
      - Docker Compose files (`docker-compose.yml`, `docker-compose.yaml`)

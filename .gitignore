@@ -71,7 +71,6 @@ zigbee.db
 
 # Miscellaneous
 */syncthing/config/*
-obsidian-vault
 /agent-memory
 /.claude
 /private-homelab-docs
