@@ -6,20 +6,7 @@ It isn't deployed by Compose. See [Deployment layout](#deployment-layout) for wh
 
 ## Who uses this
 
-Two kinds of agent touch the vault, and this bundle is for only one of them. In this repo, `obsidian-vault/` is a gitignored symlink to the vault.
-
-![Agent context and the Obsidian vault](https://assets.czaini.net/images/tasknotes-obsidian.drawio.svg)
-
-| | Works in | Reads this bundle? | Writes to the vault? |
-|---|---|---|---|
-| **Agent A** (repo agent) | `homelab/` | No | No. It reads notes through the `obsidian-vault/` symlink and may at most drop a new capture into `0-Inbox/`. |
-| **Agent B** (vault agent) | the vault | Yes: `AGENTS.md`, `.mcp.example.json`, and every skill below | Yes, through the skills, asking first where the rules say so |
-
-The inbox is the handoff: Agent A leaves a capture in `0-Inbox/`, and Agent B later turns it into tasks and notes with the `inbox-processing` skill.
-
-### Why symlinks
-
-`obsidian-vault/` and `private-homelab-docs/` are symlinked into the repo instead of committed. A containerized agent that mounts only the homelab repo (e.g. Claude Code in Docker) can't follow the links, so the vault and private docs stay private. An agent on the host follows them for extra context.
+This bundle is for an agent working inside the vault itself, separate from the homelab repo. It reads `AGENTS.md`, `.mcp.example.json` and every skill below, and writes to the vault through the skills, asking first where the rules say so.
 
 ## Contents
 

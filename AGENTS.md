@@ -29,14 +29,6 @@
 - **Agent Memory:** Located at `agent-memory/`
   - Shared long-term memory for agents. Reach it through the `obsidian` MCP, or the symlink on the host. See [agent-context/agent-memory](./agent-context/agent-memory/README.md).
 
-- **Obsidian Vault:** Located at `obsidian-vault/` (personal, read only)
-  - Contains personal notes, work-in-progress information, intended changes, and writing style preferences.
-  - Key areas include:
-    - `1-Projects`: Specific project goals and plans.
-    - `2-Areas/Homelab`: Infrastructure plans, reports, and overview docs.
-    - `TaskNotes`: Current tasks and to-do lists.
-  - Read it for project history, deep technical plans, prompt styles, and open tasks.
-
 - **Private Documentation:** Located at `private-homelab-docs/`
   - Contains the "facts" and "part two" documentation for the homelab.
   - Key areas include:
