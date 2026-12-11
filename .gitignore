@@ -76,3 +76,4 @@ zigbee.db
 /.claude
 /private-homelab-docs
 /.pi
+/.worktrees
