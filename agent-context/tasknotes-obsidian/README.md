@@ -1,6 +1,6 @@
 # TaskNotes / Obsidian Context
 
-This directory is an AI agent context bundle for working with a separate personal Obsidian vault (PARA-organized) that uses the [TaskNotes](https://tasknotes.dev/) plugin for task management. The vault itself lives outside this repo (synced via Syncthing).
+This directory is an AI agent context bundle for working with a separate personal Obsidian vault (PARA-organized) that uses the [TaskNotes](https://tasknotes.dev/) plugin for task management. The vault itself lives outside this repo (synced via Syncthing). Agents don't keep memory here; that goes in the separate [agent-memory vault](../agent-memory/README.md).
 
 It isn't deployed by Compose. See [Deployment layout](#deployment-layout) for where each file needs to live.
 

@@ -3,7 +3,7 @@
 ## Rules to Follow
 - **Conciseness:** Be brief and direct unless asked for detail.
 - **Verification:** Verify every command's success before proceeding.
-- **Context First:** Prioritize project files, the External Knowledge & Resources section, and `agentmemory` over general knowledge.
+- **Context First:** Prioritize project files and the External Knowledge & Resources section over general knowledge.
 - **Ambiguity:** Ask for clarification immediately if user intent is unclear.
 - **Safety:** Do not perform destructive operations (deleting files, overwriting large configs) without confirming the current state first.
 - **Incremental Changes:** Always make smaller, iterative changes instead of large sweeping edits, writes, or tool calls in one pass.
@@ -19,15 +19,23 @@
 3. **Execute:** Perform changes in small, logical increments.
 4. **Verify:** After each major step, run a command (lint, test, or grep) to confirm the change worked as expected. Run `git diff` after modifying tracked files.
 
+## Memory and Notes
+- **Facts worth remembering:** write them to `agent-memory/`, following that vault's `AGENTS.md`. Read it first.
+- **Tasks or short notes for the user** (e.g. "investigate the Jellyfin errors"): use the TaskNotes MCP if one is configured; otherwise tell the user.
+- **Personal vault and private docs:** read only. Never edit them.
+
 ## External Knowledge & Resources
 *Symlinked; only on machines that have it. Ignored by Git*
-- **Obsidian Vault:** Located at `obsidian-vault/`
+- **Agent Memory:** Located at `agent-memory/`
+  - Shared long-term memory for agents. Reach it through the `obsidian` MCP, or the symlink on the host. See [agent-context/agent-memory](./agent-context/agent-memory/README.md).
+
+- **Obsidian Vault:** Located at `obsidian-vault/` (personal, read only)
   - Contains personal notes, work-in-progress information, intended changes, and writing style preferences.
   - Key areas include:
     - `1-Projects`: Specific project goals and plans.
     - `2-Areas/Homelab`: Infrastructure plans, reports, and overview docs.
     - `TaskNotes`: Current tasks and to-do lists.
-  - Use this for project history, deep technical plans, prompt styles, and tracking open tasks.
+  - Read it for project history, deep technical plans, prompt styles, and open tasks.
 
 - **Private Documentation:** Located at `private-homelab-docs/`
   - Contains the "facts" and "part two" documentation for the homelab.
