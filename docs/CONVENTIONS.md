@@ -55,7 +55,7 @@ Every stack README follows this template. A section with nothing to say gets one
 
 ## Prerequisites
 ## Setup            (cp .env.example .env, other .example copies, first start)
-## Configuration    (every .env.example variable, one line each)
+## Configuration    (only what .env.example comments can't say: cross-stack values, gotchas)
 ## Routing & Ports  (Traefik hostnames, external networks, published ports)
 ## Data & Backups   (bind mounts and volumes, what to back up)
 ## Troubleshooting
@@ -64,6 +64,7 @@ Every stack README follows this template. A section with nothing to say gets one
 - **Placement:** which machine runs each stack changes often, so it is tracked in private homelab documentation, not in this repo. Add a `**Runs on:**` line only when placement is a requirement or a stable role, worded as that role ("the OCI host (must share the `services` network with netbird-server)", "a host with an NVIDIA GPU", "every Docker host"), never as the machine it happens to run on today.
 - **Links:** docs link to each other with relative links (README to README, index to the files it lists), not bare paths in backticks. Commands that `cd` assume the README's own folder as the starting point.
 - **Lean docs:** write for a reader who knows the tools and can read upstream documentation. Each fact lives in one place; other docs link to it instead of repeating it. Cover only what is specific to this lab: its choices, its gotchas, how it connects to other stacks. Leave out general tutorials (e.g. how to generate WireGuard keys) and anything the compose file or upstream docs already say.
+- **Variables** are documented as comments in `.env.example`, next to the variable, the way compose files comment their settings. The README's Configuration section links there and adds only what needs more room.
 - The root README has no host map; its Infrastructure Overview describes what each device is for.
 
 ## Commits
