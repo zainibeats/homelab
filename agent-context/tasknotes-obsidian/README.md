@@ -1,13 +1,13 @@
 # TaskNotes / Obsidian Context
 
-This directory is an AI agent context bundle for working with a separate personal Obsidian vault (PARA-organized) that uses the [TaskNotes](https://tasknotes.dev/) plugin for task management. The vault itself lives outside this repo (synced via Syncthing). Agents don't keep memory here; that goes in the separate [agent-memory vault](../agent-memory/README.md).
+This directory is an AI agent context bundle for working with a separate personal Obsidian vault (PARA-organized) that uses the [TaskNotes](https://tasknotes.dev/) plugin for task management. The vault itself lives outside this repo (synced via Syncthing). Local agents in the homelab repo reach it directly through the gitignored `personal-vault/` symlink. Cloud agents can't. Agents don't keep memory here; that goes in the separate [agent-memory vault](../agent-memory/README.md).
 
 It isn't deployed by Compose. See [Deployment layout](#deployment-layout) for where each file needs to live.
 
 ## Who uses this
 
 - **An agent working inside the vault** reads `AGENTS.md`, `.mcp.example.json` and every skill below, and writes to the vault through the skills, asking first where the rules say so.
-- **Local agents in the homelab repo** (e.g. pi) file tasks through the TaskNotes MCP, so they use `.mcp.example.json` and the [`tasknotes`](skills/tasknotes/SKILL.md) skill. If the vault is symlinked into the repo, they can use the other skills too.
+- **Local agents in the homelab repo** (e.g. pi) have full access through the `personal-vault/` symlink and the TaskNotes MCP, so they use `.mcp.example.json` and every skill below.
 
 ## Contents
 
@@ -35,7 +35,7 @@ This directory is the source copy kept for version control, so it isn't read in 
 
 Copy each folder under `skills/` as a sibling, since tools only discover `<skills-dir>/<name>/SKILL.md` one level deep.
 
-For a local agent in the homelab repo, copy `skills/tasknotes/` into the repo's `.agents/skills/`, or wherever that agent loads skills from.
+For a local agent in the homelab repo, copy `skills/*` into the repo's `.agents/skills/`, or wherever that agent loads skills from.
 
 The `.agents/` folder in the vault is the vault agent's own config. It is separate from this repo's `.agents/`, which configures the agent working on the homelab.
 

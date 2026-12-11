@@ -16,7 +16,7 @@ Plain markdown is the source of truth. Obsidian is only a viewer, so no file dep
 
 ## Who can reach what
 
-| | homelab repo | agent-memory | Everything symlinked (private docs, others) | TaskNotes |
+| | homelab repo | agent-memory | Everything symlinked (private docs, personal vault, others) | TaskNotes |
 |---|---|---|---|---|
 | **Local agents** (e.g. pi) | full | full | full | full |
 | **Cloud agents** (e.g. Claude Code, container) | read/write | read/write (`obsidian` MCP) | none | none |
