@@ -1,0 +1,39 @@
+{
+  "mcpServers": {
+    "reactive-resume": {
+      "type": "http",
+      "url": "http://<reactive-resume-host>:3000/mcp",
+      "headers": {
+        "x-api-key": "<reactive-resume-api-key>"
+      }
+    },
+    "obsidian": {
+      "type": "http",
+      "url": "http://<obsidian-host>:27123/mcp",
+      "headers": {
+        "Authorization": "Bearer <obsidian-local-rest-api-key>"
+      },
+      "directTools": true
+    },
+    "tasknotes": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp",
+      "lifecycle": "lazy",
+      "directTools": [
+        "tasknotes_list_tasks",
+        "tasknotes_get_task",
+        "tasknotes_create_task",
+        "tasknotes_update_task",
+        "tasknotes_delete_task",
+        "tasknotes_toggle_status",
+        "tasknotes_toggle_archive",
+        "tasknotes_complete_recurring_instance",
+        "tasknotes_materialize_occurrence",
+        "tasknotes_create_task_from_text",
+        "tasknotes_query_tasks",
+        "tasknotes_get_filter_options",
+        "tasknotes_get_stats"
+      ]
+    }
+  }
+}
