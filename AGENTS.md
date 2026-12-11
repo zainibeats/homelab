@@ -21,7 +21,7 @@
 
 ## Memory and Notes
 - **Facts worth remembering:** write them to `agent-memory/`, following that vault's `AGENTS.md`. Read it first.
-- **Tasks or short notes for the user** (e.g. "investigate the Jellyfin errors"): tell the user, written as a prompt. The user can follow it, or hand it to the personal vault agent, which files it with the TaskNotes MCP.
+- **Tasks or short notes for the user** (e.g. "investigate the Jellyfin errors"): if you have the TaskNotes MCP, create the task. Otherwise append a `task:` line to `agent-memory/`'s inbox for pi to file, following that vault's `AGENTS.md`.
 - **Personal vault and private docs:** read only. Never edit them.
 
 ## External Knowledge & Resources
