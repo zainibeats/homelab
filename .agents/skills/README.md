@@ -11,5 +11,6 @@ This directory contains custom skills for the coding agent.
 | [`reflect`](./reflect/SKILL.md) | Proposes agent-memory vault updates from the session and writes only what's approved. Symlink to [`agent-context/agent-memory/skills/reflect`](../../agent-context/agent-memory/skills/reflect/SKILL.md). |
 | [`searxng-search`](./searxng-search/SKILL.example.md) | Search the web via the local SearXNG instance with curl. |
 | [`service-removal`](./service-removal/SKILL.md) | Guides the agent through the complete decommissioning of a service or feature from the homelab environment. |
+| [`tasknotes`](./tasknotes/SKILL.md) | Creates, queries, and updates tasks in the TaskNotes vault. Symlink to [`agent-context/tasknotes-obsidian/skills/tasknotes`](../../agent-context/tasknotes-obsidian/skills/tasknotes/SKILL.md). |
 
 `searxng-search` ships as `SKILL.example.md`. Copy it to `SKILL.md` (gitignored) and change the port to match your SearXNG instance.
