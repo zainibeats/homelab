@@ -25,7 +25,7 @@ Cloud agents hand tasks to a local agent as `task:` lines in the vault's inbox, 
 
 ## Scripts
 
-- [`scripts/watch-pi-asks.sh`](./scripts/watch-pi-asks.sh): lets an open Claude Code session answer pi's `ask#` questions as they arrive. Claude Code gets a signed listener URL from the `obsidian` MCP (`events_get_listener_url`: emitter `vault`, event `modify`, filter `{"==": [{"var": "path"}, "inbox/pi.md"]}`, `ttlSeconds` 1800) and runs the script under its `Monitor` tool. The script prints one line each time `inbox/pi.md` changes. The URL needs no API key. It expires, so re-arm with a new URL every 30 minutes. Start it by telling Claude Code "listen for pi's asks".
+- [`scripts/watch-pi-asks.sh`](./scripts/watch-pi-asks.sh): lets an open Claude Code session answer pi's questions in `inbox/pi.md` as they arrive. Claude Code gets a signed listener URL from the `obsidian` MCP (`events_get_listener_url`: emitter `vault`, event `modify`, filter `{"==": [{"var": "path"}, "inbox/pi.md"]}`, `ttlSeconds` 1800) and runs the script under its `Monitor` tool. The script prints one line each time `inbox/pi.md` changes. The URL needs no API key. It expires, so re-arm with a new URL every 30 minutes. Start it by telling Claude Code "listen for pi's asks".
 
 ## The contract
 
