@@ -28,8 +28,8 @@ Cloud agents hand tasks to a local agent as `task:` lines in the vault's `handof
 One file per direction, so each agent knows where to write. Lines carry the writer's name: `- YYYY-MM-DD [agent-name] ...`.
 
 - `handoff/cloud-to-local.md`: cloud agents write; local agents read and process.
-- `handoff/local-to-cloud.md`: local agents write; cloud agents read.
-- Either side may ask: `ask#N: question` in its own file. The answer is `re ask#N: answer` in the other file.
+- `handoff/local-to-cloud.md`: local agents write asks and replies only (they edit curated files and TaskNotes themselves); cloud agents read.
+- Either side may ask: `ask#YYYYMMDD-N: question` in its own file (N starts at 1 each day). The answer is `re ask#YYYYMMDD-N: answer` in the other file.
 - The reader of a file deletes each line once it has handled it.
 - The vault `AGENTS.md` has a "Which side are you?" section so an agent can tell whether it's local or cloud before writing.
 
