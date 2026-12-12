@@ -28,7 +28,7 @@ Audit project documentation against the real state of the code, and fix any drif
 
 ## Example
 
-**User:** "Do a documentation health check on `/home/cheyenne/repos/homelab/`."
+**User:** "Do a documentation health check on `~/repos/homelab/`."
 
 **Response:**
 1. Scope: the homelab repo.

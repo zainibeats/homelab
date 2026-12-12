@@ -30,7 +30,7 @@
   - Shared long-term memory for agents. Reach it through the `obsidian` MCP, or the symlink on the host. See [agent-context/agent-memory](./agent-context/agent-memory/README.md).
 
 - **Personal Vault:** Located at `personal-vault/` (local agents only)
-  - Cheyenne's personal Obsidian vault with TaskNotes. Follow its `AGENTS.md`. See [agent-context/tasknotes-obsidian](./agent-context/tasknotes-obsidian/README.md).
+  - Personal Obsidian vault with TaskNotes. Follow its `AGENTS.md`. See [agent-context/tasknotes-obsidian](./agent-context/tasknotes-obsidian/README.md).
 
 - **Private Documentation:** Located at `private-homelab-docs/`
   - Contains the "facts" and "part two" documentation for the homelab.
