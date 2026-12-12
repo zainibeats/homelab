@@ -21,7 +21,7 @@
 
 ## Memory and Notes
 - **Facts worth remembering:** write them to `agent-memory/`, following that vault's `AGENTS.md`. Read it first.
-- **Tasks or short notes for the user** (e.g. "investigate the Jellyfin errors"): use TaskNotes (a separate system in the personal vault). If you have the TaskNotes MCP, create the task. Otherwise append a `task:` line to `agent-memory/`'s inbox for a local agent (e.g. pi) to file, following that vault's `AGENTS.md`.
+- **Tasks or short notes for the user** (e.g. "investigate the Jellyfin errors"): use TaskNotes (a separate system in the personal vault). If you have the TaskNotes MCP, create the task. Otherwise append a `task:` line to `agent-memory/`'s `handoff/cloud-to-local.md` for a local agent (e.g. pi) to file, following that vault's `AGENTS.md`.
 - **Symlinked folders** (private docs, personal vault, and any others): local agents (e.g. pi) have full access. Cloud agents (e.g. Claude Code) can't reach them and use only this repo and `agent-memory/`.
 
 ## External Knowledge & Resources
@@ -30,7 +30,7 @@
   - Shared long-term memory for agents. Reach it through the `obsidian` MCP, or the symlink on the host. See [agent-context/agent-memory](./agent-context/agent-memory/README.md).
 
 - **Personal Vault:** Located at `personal-vault/` (local agents only)
-  - Cheyenne's personal Obsidian vault with TaskNotes. Follow its `AGENTS.md`. See [agent-context/tasknotes-obsidian](./agent-context/tasknotes-obsidian/README.md).
+  - Personal Obsidian vault with TaskNotes. Follow its `AGENTS.md`. See [agent-context/tasknotes-obsidian](./agent-context/tasknotes-obsidian/README.md).
 
 - **Private Documentation:** Located at `private-homelab-docs/`
   - Contains the "facts" and "part two" documentation for the homelab.
