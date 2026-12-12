@@ -41,6 +41,10 @@ For now I keep a human between Claude Code and pi, until I give them more trust 
 
 - [`scripts/watch-local-to-cloud.sh`](./scripts/watch-local-to-cloud.sh): lets an open Claude Code session answer pi's asks in `handoff/local-to-cloud.md` as they arrive. Claude Code gets a signed listener URL from the `obsidian` MCP (`events_get_listener_url`: emitter `vault`, event `modify`, filter `{"==": [{"var": "path"}, "handoff/local-to-cloud.md"]}`, `ttlSeconds` 1800) and runs the script under its `Monitor` tool. The script prints one line per burst of changes to `handoff/local-to-cloud.md`, after 3 quiet seconds (`QUIET` env). Claude Code's own deletes of answered asks also wake it; if nothing is open, it does nothing. The URL needs no API key. It expires, so re-arm with a new URL every 30 minutes. Start it by telling Claude Code "listen for pi's asks".
 
+## Skills
+
+- [`skills/reflect/`](./skills/reflect/SKILL.md): at the end of a session, when told to "reflect" or "update memory", proposes vault edits from the conversation, with a quoted source for each, and writes only what I approve. Symlinked into `.agents/skills/reflect`, so Claude Code and pi share it.
+
 ## The contract
 
 The vault's own `AGENTS.md` is the contract: what belongs there, where it goes, its format, and which agents may edit what. Read it before anything else in the vault. This README doesn't repeat it.

@@ -8,6 +8,7 @@ This directory contains custom skills for the coding agent.
 | ----------- | ----------- |
 | [`conventional-commits`](./conventional-commits/SKILL.md) | Write git commit messages following the Conventional Commits specification. |
 | [`docs-health-check`](./docs-health-check/SKILL.md) | Audit and repair project documentation to accurately reflect the current codebase. |
+| [`reflect`](./reflect/SKILL.md) | Proposes agent-memory vault updates from the session and writes only what's approved. Symlink to [`agent-context/agent-memory/skills/reflect`](../../agent-context/agent-memory/skills/reflect/SKILL.md). |
 | [`searxng-search`](./searxng-search/SKILL.example.md) | Search the web via the local SearXNG instance with curl. |
 | [`service-removal`](./service-removal/SKILL.md) | Guides the agent through the complete decommissioning of a service or feature from the homelab environment. |
 
