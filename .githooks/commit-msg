@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Reject commit messages with more than a subject line (no body, no trailers).
+# Enable once per clone: git config core.hooksPath .githooks
+msg_file="$1"
+# Count non-empty lines, ignoring git's "#" comment lines.
+lines=$(grep -v '^#' "$msg_file" | grep -c '[^[:space:]]')
+if [ "$lines" -gt 1 ]; then
+  echo "commit-msg: subject line only (no body or trailers like Co-Authored-By). See docs/CONVENTIONS.md#commits" >&2
+  exit 1
+fi
