@@ -66,9 +66,12 @@ The playbook only creates the empty directory. Moving deployed stacks into it is
 2. Admin reviews and merges.
 3. Admin (or an `ansible` run the admin starts) pulls main in `/srv/homelab` and runs compose.
 
+## Decisions
+
+- Hosts: `homelab_servers` only. Cloud hosts are excluded, so they get no agent user and agents get no `docker logs` there.
+- Sources: hosts pull the homelab repo from GitHub; private homelab docs and agent memory come from Forgejo.
+- `docker logs`: allowed for agents on local hosts.
+
 ## Open questions
 
-- Hosts: `homelab_servers` only, or the cloud hosts too?
-- Do hosts pull from Forgejo or from its GitHub mirror?
-- Should agents read `docker logs` at all (secrets risk above)?
 - Should agents read `/srv/homelab` through world-read permissions, or should the directory be `2770` with no agent access?
