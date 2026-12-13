@@ -26,12 +26,12 @@ http:
     qbittorrent-gluetun:
       loadBalancer:
         servers:
-          - url: "http://172.23.51.30:8122"
+          - url: "http://172.20.50.30:8122"
     prowlarr-gluetun:
       loadBalancer:
         servers:
-          - url: "http://172.23.51.30:9696"
+          - url: "http://172.20.50.30:9696"
     jellyfin-application-server:
       loadBalancer:
         servers:
-          - url: "http://172.23.51.30:8096"
+          - url: "http://172.20.50.30:8096"

@@ -21,7 +21,7 @@ Dashboard content lives in `config/` (`services.yaml`, `widgets.yaml`, `bookmark
 
 ## Configuration
 
-- `HOMEPAGE_ALLOWED_HOSTS` - Hosts (with port if needed) allowed to load the dashboard, e.g. `172.23.20.30:7575,homepage.domain.tld`. Required by Homepage.
+- `HOMEPAGE_ALLOWED_HOSTS` - Hosts (with port if needed) allowed to load the dashboard, e.g. `172.20.20.31:7575,homepage.domain.tld`. Required by Homepage.
 - `HOMEPAGE_VAR_OWM_KEY` - OpenWeatherMap API key (weather widget).
 - `HOMEPAGE_VAR_OWM_LABEL` - Weather widget label.
 - `HOMEPAGE_VAR_OWM_LAT` - Weather latitude.
