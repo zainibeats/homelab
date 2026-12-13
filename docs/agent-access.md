@@ -71,7 +71,4 @@ The playbook only creates the empty directory. Moving deployed stacks into it is
 - Hosts: `homelab_servers` only. Cloud hosts are excluded, so they get no agent user and agents get no `docker logs` there.
 - Sources: hosts pull the homelab repo from GitHub; private homelab docs and agent memory come from Forgejo.
 - `docker logs`: allowed for agents on local hosts.
-
-## Open questions
-
-- Should agents read `/srv/homelab` through world-read permissions, or should the directory be `2770` with no agent access?
+- `/srv/homelab` stays world-readable (`2775`) so agents can inspect configs. Live secret files must be `0640` with group `homelab` (see the shared checkout steps).
