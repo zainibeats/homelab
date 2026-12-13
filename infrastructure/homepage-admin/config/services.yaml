@@ -11,11 +11,11 @@
         icon: truenas-scale.png
         siteMonitor: "http://{{HOMEPAGE_VAR_STORAGE_HOST}}:80"
 - Tools:
-    - Gitea:
+    - Forgejo:
         href: "https://git.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Local Git Server
-        icon: gitea.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:3331"
+        icon: forgejo.png
+        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:3332"
 - Arr Suite:
     - Prowlarr:
         href: "https://prowlarr.{{HOMEPAGE_VAR_DOMAIN}}"

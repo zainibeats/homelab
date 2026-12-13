@@ -14,4 +14,4 @@ Platform services: dashboards, version control, and container management.
 - **[Portainer](./portainer/README.md)** - UI for managing Docker containers, images, networks, and volumes
 
 ### Version Control
-- **[Gitea](./gitea/README.md)** - Self-hosted Git service
+- **[Forgejo](./forgejo/README.md)** - Self-hosted Git service
