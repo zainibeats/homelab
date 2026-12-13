@@ -48,14 +48,9 @@ Traefik:
 
 ## Troubleshooting
 
-Git storage: SSH did not work with a custom SSH port, even after allowing the Docker network to reach it with a URL like:
+- **Git storage over SSH to Forgejo times out.** Forgejo runs on the same host, and the repository URI uses its LAN name (`ssh://git@<lan-host>:<forgejo-ssh-port>/<user>/<repo>.git`). That name resolves to this host's own address, so ufw treats the container's connection as inbound traffic to the host and drops it. Allow the `traefik-proxy` subnet to reach the SSH port that Forgejo publishes on the host ([Forgejo ports](../../infrastructure/forgejo/README.md#routing--ports)):
 
-```text
-ssh://user@server:port/path/to/git/dir
-```
-
-HTTP did not work with an account password either. A personal access token worked when the Git URL used the machine's local IP address, for example:
-
-```text
-http://192.168.1.100:3331/path/to/git/repo
-```
+  ```bash
+  docker network inspect traefik-proxy --format '{{range .IPAM.Config}}{{.Subnet}}{{end}}'
+  sudo ufw allow from <traefik-proxy-subnet> to any port <forgejo-ssh-port> proto tcp
+  ```
