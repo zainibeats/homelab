@@ -19,6 +19,19 @@ all:
         application_server:
         raspberry_pi:
         gpu_compute:
+      vars:
+        # playbooks/agent-access.yml: one key per agent, so each can be revoked alone.
+        # from (optional) pins the key to the agent VM's IP.
+        agent_ssh_keys:
+          - name: hermes
+            key: ssh-ed25519 HERMES_PUBLIC_KEY
+            from: HERMES_VM_IP
+          - name: pi
+            key: ssh-ed25519 PI_PUBLIC_KEY
+        # Existing users who may write to /srv/homelab. Never the agent user.
+        homelab_group_members:
+          - ansible
+          - ADMIN_USER
 
     cloud_servers:
       hosts:

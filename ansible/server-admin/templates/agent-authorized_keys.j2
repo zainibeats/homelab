@@ -1,0 +1,4 @@
+# Managed by ansible/server-admin/playbooks/agent-access.yml. Do not edit on the host.
+{% for k in agent_ssh_keys %}
+restrict,pty{% if k.from is defined and k.from %},from="{{ k.from }}"{% endif %} {{ k.key }} {{ k.name }}
+{% endfor %}

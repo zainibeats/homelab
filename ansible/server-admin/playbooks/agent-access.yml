@@ -1,0 +1,125 @@
+- name: Set up restricted agent user and shared homelab directory
+  hosts: homelab_servers
+  gather_facts: true
+  become: true
+
+  vars:
+    agent_user: agent
+    agent_extra_groups:
+      - systemd-journal
+    homelab_group: homelab
+    homelab_dir: /srv/homelab
+    # Set homelab_group_members in the inventory (see hosts.example.yml).
+    homelab_members: "{{ homelab_group_members | default([]) }}"
+
+  pre_tasks:
+    - name: Ensure Debian-based operating system
+      ansible.builtin.assert:
+        that:
+          - ansible_os_family == 'Debian'
+        fail_msg: OS must be Debian-based
+
+    - name: Require at least one agent SSH key
+      ansible.builtin.assert:
+        that:
+          - agent_ssh_keys is defined
+          - agent_ssh_keys | length > 0
+          - agent_ssh_keys | selectattr('name', 'undefined') | list | length == 0
+          - agent_ssh_keys | selectattr('key', 'undefined') | list | length == 0
+        fail_msg: Set agent_ssh_keys in the inventory (see hosts.example.yml)
+
+    - name: Keep the agent user out of the homelab group
+      ansible.builtin.assert:
+        that:
+          - agent_user not in homelab_members
+        fail_msg: "{{ agent_user }} must not be in {{ homelab_group }}"
+
+    - name: Read existing users
+      ansible.builtin.getent:
+        database: passwd
+
+    - name: Require homelab group members to exist
+      ansible.builtin.assert:
+        that:
+          - item in ansible_facts.getent_passwd
+        fail_msg: "User {{ item }} does not exist on {{ inventory_hostname }}"
+      loop: "{{ homelab_members }}"
+
+  tasks:
+    - name: Create homelab group
+      ansible.builtin.group:
+        name: "{{ homelab_group }}"
+        system: true
+        state: present
+
+    - name: Add members to homelab group
+      ansible.builtin.user:
+        name: "{{ item }}"
+        groups: "{{ homelab_group }}"
+        append: true
+      loop: "{{ homelab_members }}"
+
+    - name: Create agent user without docker or sudo groups
+      ansible.builtin.user:
+        name: "{{ agent_user }}"
+        comment: Restricted account for local AI agents
+        shell: /bin/bash
+        create_home: true
+        password: "*"
+        groups: "{{ agent_extra_groups }}"
+        append: false
+
+    - name: Create root-owned agent .ssh directory
+      ansible.builtin.file:
+        path: "/home/{{ agent_user }}/.ssh"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install agent authorized_keys (root-owned, so agents can't add keys)
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/agent-authorized_keys.j2"
+        dest: "/home/{{ agent_user }}/.ssh/authorized_keys"
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Install read-only Docker wrapper
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../files/agent-docker"
+        dest: /usr/local/sbin/agent-docker
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Install agent sudoers allowlist
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../templates/agent-sudoers.j2"
+        dest: /etc/sudoers.d/agent
+        owner: root
+        group: root
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
+
+    - name: Create shared homelab directory (setgid, group-writable)
+      ansible.builtin.file:
+        path: "{{ homelab_dir }}"
+        state: directory
+        owner: root
+        group: "{{ homelab_group }}"
+        mode: "2775"
+
+  post_tasks:
+    - name: Read agent group membership
+      ansible.builtin.command: id -nG {{ agent_user }}
+      register: agent_groups
+      changed_when: false
+
+    - name: Verify agent is not in docker, sudo or homelab groups
+      ansible.builtin.assert:
+        that:
+          - "'docker' not in agent_groups.stdout.split()"
+          - "'sudo' not in agent_groups.stdout.split()"
+          - "homelab_group not in agent_groups.stdout.split()"
+        fail_msg: "{{ agent_user }} has a privileged group: {{ agent_groups.stdout }}"

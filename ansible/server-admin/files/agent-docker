@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Read-only Docker inspection for the agent user, run through sudo.
+# Only the subcommands below are allowed; anything else exits non-zero.
+# Deployed by ansible/server-admin/playbooks/agent-access.yml.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+usage() {
+  echo "usage: agent-docker ps | compose-ls | stats | logs <container> [lines]" >&2
+  exit 2
+}
+
+[ "$#" -ge 1 ] || usage
+
+case "$1" in
+  ps)
+    [ "$#" -eq 1 ] || usage
+    exec docker ps --all --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
+    ;;
+  compose-ls)
+    [ "$#" -eq 1 ] || usage
+    exec docker compose ls --all
+    ;;
+  stats)
+    [ "$#" -eq 1 ] || usage
+    exec docker stats --no-stream
+    ;;
+  logs)
+    [ "$#" -ge 2 ] && [ "$#" -le 3 ] || usage
+    container="$2"
+    lines="${3:-200}"
+    [[ "$container" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$ ]] || { echo "agent-docker: bad container name" >&2; exit 2; }
+    [[ "$lines" =~ ^[0-9]{1,4}$ ]] || { echo "agent-docker: lines must be 0-9999" >&2; exit 2; }
+    exec docker logs --tail "$lines" --timestamps -- "$container"
+    ;;
+  *)
+    usage
+    ;;
+esac
