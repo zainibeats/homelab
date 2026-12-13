@@ -69,6 +69,14 @@
         groups: "{{ agent_extra_groups }}"
         append: false
 
+    - name: Make agent home root-owned (else the agent could replace .ssh and add keys)
+      ansible.builtin.file:
+        path: "/home/{{ agent_user }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
     - name: Create root-owned agent .ssh directory
       ansible.builtin.file:
         path: "/home/{{ agent_user }}/.ssh"

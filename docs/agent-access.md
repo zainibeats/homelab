@@ -15,7 +15,7 @@ Plan for giving local AI agents (pi, hermes) their own restricted identity on ho
 | Piece | Detail |
 | --- | --- |
 | `agent` user | No password, login by key only. Groups: `systemd-journal` only (read `journalctl`). Not in `docker`, `sudo` or `homelab`; the play fails if it is. |
-| SSH keys | One line per agent from `agent_ssh_keys`, with `restrict,pty` (no forwarding) and an optional `from=` pinning the key to the agent VM's IP. `authorized_keys` is root-owned, so an agent can't add keys. |
+| SSH keys | One line per agent from `agent_ssh_keys`, with `restrict,pty` (no forwarding) and an optional `from=` pinning the key to the agent VM's IP. `authorized_keys`, `.ssh` and the home directory are root-owned, so an agent can't add keys (it also has no writable home; it works in `/tmp` or its VM). |
 | sudo | Only `/usr/local/sbin/agent-docker` ([wrapper](../ansible/server-admin/files/agent-docker)): `ps`, `compose-ls`, `stats`, `logs <container> [lines]`. Nothing that starts, stops, execs or inspects. |
 | `homelab` group | Members from `homelab_group_members` (e.g. `ansible`, admin user). Existing users only. |
 | `/srv/homelab` | `root:homelab`, mode `2775` (setgid). Group can write; `agent` can only read. |
