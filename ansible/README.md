@@ -19,6 +19,7 @@ Hosts are grouped as `debian_servers`, `homelab_servers`, and `cloud_servers`. T
 ## Playbooks
 
 - **`server-admin/playbooks/update-packages.yml`**: Updates the package cache, dist-upgrades Debian-based hosts (it asserts this first), and reboots only when `/var/run/reboot-required` exists.
+- **`server-admin/playbooks/agent-access.yml`**: Creates the restricted `agent` user for AI agents, its SSH keys and read-only sudo, and the shared `/srv/homelab` directory. See [Agent Access](../docs/agent-access.md).
 
 ```bash
 cd ansible/server-admin
