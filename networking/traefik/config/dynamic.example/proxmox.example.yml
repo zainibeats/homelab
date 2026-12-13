@@ -1,0 +1,14 @@
+http:
+  routers:
+    hermes-public:
+      rule: "Host(`hermes.subdomain.domain.tld`)"
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: hermes-public-instance
+  services:
+    hermes-public-instance:
+      loadBalancer:
+        servers:
+          - url: "http://172.20.50.140:9119"
