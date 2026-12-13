@@ -1,0 +1,35 @@
+name: forgejo
+
+services:
+  server:
+    image: codeberg.org/forgejo/forgejo:${FORGEJO_VERSION}
+    container_name: forgejo
+    environment:
+      - USER_UID=${USER_UID}
+      - USER_GID=${USER_GID}
+      - FORGEJO__database__DB_TYPE=sqlite3
+      - FORGEJO__database__PATH=/db/forgejo.db
+    restart: unless-stopped
+    networks:
+      - traefik-proxy
+    volumes:
+      - ${DATA_DIR}:/data
+      - ${DB_DIR}:/db
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - "3332:3000"
+      - "2224:22"
+    labels:
+      - traefik.enable=true
+
+      - traefik.http.routers.forgejo.rule=Host(`git.${SUBDOMAIN}.${DOMAIN}`)
+      - traefik.http.routers.forgejo.entrypoints=websecure
+      - traefik.http.routers.forgejo.tls=true
+      - traefik.http.routers.forgejo.tls.certresolver=cloudflare
+
+      - traefik.http.services.forgejo.loadbalancer.server.port=3000
+
+networks:
+  traefik-proxy:
+    external: true
