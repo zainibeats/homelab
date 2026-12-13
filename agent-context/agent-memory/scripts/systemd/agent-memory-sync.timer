@@ -1,0 +1,11 @@
+[Unit]
+Description=Run agent-memory auto-sync every 15 minutes
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+Persistent=true
+Unit=agent-memory-sync.service
+
+[Install]
+WantedBy=timers.target
