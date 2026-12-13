@@ -6,7 +6,7 @@ Plain markdown is the source of truth. Obsidian is only a viewer, so no file dep
 
 ## Where it lives
 
-- Outside this repo, synced between devices by Syncthing.
+- A git repo at `~/repos/agent-memory` on the workstation that syncs with a private Forgejo repo every 15 minutes (see Scripts). Never mirror it to GitHub.
 - Symlinked into this repo as `agent-memory/` (gitignored).
 
 ## How agents reach it
@@ -39,6 +39,7 @@ For now I keep a human between Claude Code and pi, until I give them more trust 
 
 ## Scripts
 
+- [`scripts/agent-memory-sync.sh`](./scripts/agent-memory-sync.sh) and [`scripts/systemd/`](./scripts/systemd/): a systemd user timer runs the sync script every 15 minutes; it commits any changes in the vault repo, then does `pull --rebase` and pushes. On a rebase conflict it aborts the rebase, logs, and exits non-zero — it never loops or force-pushes. An flock guard skips overlapping runs (the timer firing while a manual run is in flight used to race on FETCH_HEAD). Install by copying the script to `~/.local/bin/` and the units to `~/.config/systemd/user/`, then `systemctl --user enable --now agent-memory-sync.timer`.
 - [`scripts/watch-local-to-cloud.sh`](./scripts/watch-local-to-cloud.sh): lets an open Claude Code session answer pi's asks in `handoff/local-to-cloud.md` as they arrive. Claude Code gets a signed listener URL from the `obsidian` MCP (`events_get_listener_url`: emitter `vault`, event `modify`, filter `{"==": [{"var": "path"}, "handoff/local-to-cloud.md"]}`, `ttlSeconds` 1800) and runs the script under its `Monitor` tool. The script prints one line per burst of changes to `handoff/local-to-cloud.md`, after 3 quiet seconds (`QUIET` env). Claude Code's own deletes of answered asks also wake it; if nothing is open, it does nothing. The URL needs no API key. It expires, so re-arm with a new URL every 30 minutes. Start it by telling Claude Code "listen for pi's asks".
 
 ## Skills
