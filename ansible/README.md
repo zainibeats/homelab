@@ -14,7 +14,7 @@ Each subdirectory has its own `ansible.cfg`, so run commands from inside it. For
 cp server-admin/inventory/hosts.example.yml server-admin/inventory/hosts.yml
 ```
 
-Hosts are grouped as `debian_servers`, `homelab_servers`, and `cloud_servers`. The SSH user and key must be able to connect to each host. These hosts require a sudo password, so pass `--ask-become-pass` to any playbook that uses `become`.
+Hosts are grouped as `debian_servers`, `homelab_servers`, and `cloud_servers`. The SSH user and key must be able to connect to each host. Each host has a dedicated `ansible` user with passwordless sudo, so playbooks run without `--ask-become-pass`.
 
 ## Playbooks
 
@@ -24,6 +24,6 @@ Hosts are grouped as `debian_servers`, `homelab_servers`, and `cloud_servers`. T
 ```bash
 cd ansible/server-admin
 ansible all -m ping
-ansible-playbook playbooks/update-packages.yml --ask-become-pass
-ansible-playbook playbooks/update-packages.yml --limit <host-or-group> --ask-become-pass
+ansible-playbook playbooks/update-packages.yml
+ansible-playbook playbooks/update-packages.yml --limit <host-or-group>
 ```
