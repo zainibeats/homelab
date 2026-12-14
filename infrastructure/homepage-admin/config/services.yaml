@@ -107,6 +107,11 @@
         description: AI Agent Dashboard
         icon: hermes.png
         siteMonitor: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:9119"
+    - Unsloth Studio:
+        href: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8888"
+        description: LLM Fine-Tuning & Serving
+        icon: unsloth.png
+        siteMonitor: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8888"
 - IoT and SmartHome:
     - Home Assistant:
         href: "http://{{HOMEPAGE_VAR_APP_HOST}}:8123"
