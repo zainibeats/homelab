@@ -16,11 +16,6 @@
         description: Local Git Server
         icon: forgejo.png
         siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:3332"
-    - Hermes Dashboard:
-        href: "https://hermes.{{HOMEPAGE_VAR_LOCAL_DOMAIN}}"
-        description: AI Agent Dashboard
-        icon: hermes.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:9119"
 - Arr Suite:
     - Prowlarr:
         href: "https://prowlarr.{{HOMEPAGE_VAR_DOMAIN}}"
@@ -97,11 +92,21 @@
         icon: supermicro.png
         ping: "http://{{HOMEPAGE_VAR_IPMI_HOST}}"
 - Tools (Local):
+    - Forgejo:
+        href: "https://git.{{HOMEPAGE_VAR_LOCAL_DOMAIN}}"
+        description: Local Git Server
+        icon: forgejo.png
+        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:3332"
     - Syncthing - TrueNAS:
         href: "http://{{HOMEPAGE_VAR_STORAGE_HOST}}:8384"
         description: File Sync
         icon: syncthing.png
         siteMonitor: "http://{{HOMEPAGE_VAR_STORAGE_HOST}}:8384"
+    - Hermes Dashboard:
+        href: "https://hermes.{{HOMEPAGE_VAR_LOCAL_DOMAIN}}"
+        description: AI Agent Dashboard
+        icon: hermes.png
+        siteMonitor: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:9119"
 - IoT and SmartHome:
     - Home Assistant:
         href: "http://{{HOMEPAGE_VAR_APP_HOST}}:8123"
