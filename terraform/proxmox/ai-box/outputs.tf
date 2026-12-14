@@ -17,7 +17,7 @@ output "ssh_command" {
   description = "SSH command to connect to the AI box."
 }
 
-output "ollama_url" {
-  value       = "http://${local.vm_ip}:11434"
-  description = "Ollama API URL once Ollama is installed and listening on the LAN."
+output "studio_api_url" {
+  value       = "http://${local.vm_ip}:8888/v1"
+  description = "Unsloth Studio OpenAI-compatible API URL (default port 8888) when Studio listens on the LAN."
 }
