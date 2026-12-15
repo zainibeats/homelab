@@ -1,5 +1,6 @@
 # Install as /etc/systemd/system/agent-rc.service on the agent VM.
 # Starts rc-loop.sh in a tmux session inside the running agent-supervisor container.
+# After `docker compose up` recreates the container, run: sudo systemctl restart agent-rc
 [Unit]
 Description=Claude Code Remote Control in agent-supervisor
 After=docker.service
@@ -8,8 +9,11 @@ Requires=docker.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/docker exec -u agent agent-supervisor tmux new-session -d -s rc /home/agent/bin/rc-loop.sh
-ExecStop=/usr/bin/docker exec -u agent agent-supervisor tmux kill-session -t rc
+TimeoutStartSec=180
+# At boot Docker restarts the container a little after docker.service is up: wait for it.
+ExecStartPre=/bin/sh -c 'until /usr/bin/docker exec agent-supervisor true 2>/dev/null; do sleep 3; done'
+ExecStart=/usr/bin/docker exec -u agent agent-supervisor sh -c 'tmux has-session -t rc 2>/dev/null || tmux new-session -d -s rc /home/agent/bin/rc-loop.sh'
+ExecStop=-/usr/bin/docker exec -u agent agent-supervisor tmux kill-session -t rc
 
 [Install]
 WantedBy=multi-user.target
