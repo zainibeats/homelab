@@ -183,7 +183,7 @@ The repo clone's `.mcp.json` (gitignored) must not list the `obsidian` MCP serve
 
 ```bash
 cd automation/agent-loop && docker compose up -d --build
-docker exec -it agent-supervisor claude
+docker exec -it -u agent agent-supervisor claude   # -u agent: docker exec skips the entrypoint and would run as root
 # inside: /login, choose your claude.ai account, accept workspace trust, then /exit
 ```
 
@@ -209,7 +209,7 @@ Both bridges are young, single-author projects (4 and 25 GitHub stars when check
    3. Dispatch to pi with the worktree as its working directory; one task at a time.
    4. Run the check in the worktree and review `git diff`; steer or re-dispatch at most twice.
    5. If it passes, commit and hand off to Phase 6. If not, report what failed instead of fixing it silently.
-6. Test locally first: `docker exec -it agent-supervisor claude`, then ask for a trivial change ("add a comment to README via pi"). Confirm the worktree, the diff and pi's report.
+6. Test locally first: `docker exec -it -u agent agent-supervisor claude`, then ask for a trivial change ("add a comment to README via pi"). Confirm the worktree, the diff and pi's report.
 
 ## Phase 5: Remote Control for mobile access
 
@@ -226,7 +226,7 @@ Facts from the [Remote Control docs](https://code.claude.com/docs/en/remote-cont
 1. Do the first run by hand, inside the container, to answer both prompts once:
 
 ```bash
-docker exec -it agent-supervisor bash -lc 'cd "$REPO_DIR" && claude remote-control'
+docker exec -it -u agent agent-supervisor bash -lc 'cd "$REPO_DIR" && claude remote-control'
 # answer y to both prompts, check the session appears in the app, then Ctrl+C
 ```
 
@@ -263,8 +263,8 @@ Requires=docker.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/docker exec agent-supervisor tmux new-session -d -s rc /home/agent/bin/rc-loop.sh
-ExecStop=/usr/bin/docker exec agent-supervisor tmux kill-session -t rc
+ExecStart=/usr/bin/docker exec -u agent agent-supervisor tmux new-session -d -s rc /home/agent/bin/rc-loop.sh
+ExecStop=/usr/bin/docker exec -u agent agent-supervisor tmux kill-session -t rc
 
 [Install]
 WantedBy=multi-user.target
@@ -278,7 +278,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now agent-rc.service
 5. Harden access: on your Pro/Max account settings, turn on **Require trusted devices**. Viewing or steering a session then needs an enrolled device and a sign-in no older than 18 hours.
 6. Leave the permission mode at the default for now, so risky actions become approval prompts on your phone. Before the first start, copy [`rc-settings.example.json`](./rc-settings.example.json) (an empty allow list) to `/home/agent/rc-settings.json`, because the loop passes it. Later, put a short allow list for routine commands (`git worktree`, `git diff`, `gh pr create`) in `rc-settings.json` once you know which prompts are noise.
 
-Capacity 2 lets two Claude sessions exist at once; the `delegate-to-pi` skill still runs one pi task at a time. If the login expires, the loop keeps failing: run `docker exec -it agent-supervisor claude`, `/login`, and it recovers on the next pass.
+Capacity 2 lets two Claude sessions exist at once; the `delegate-to-pi` skill still runs one pi task at a time. If the login expires, the loop keeps failing: run `docker exec -it -u agent agent-supervisor claude`, `/login`, and it recovers on the next pass.
 
 ## Phase 6: GitHub PR gate
 
@@ -341,7 +341,7 @@ The four numbers worth watching in daily use too: Claude usage per task, pi's fi
 
 | Risk | Effect | Mitigation |
 | --- | --- | --- |
-| Login token expires | Remote Control loop fails until you re-login | `docker exec -it agent-supervisor claude`, `/login` |
+| Login token expires | Remote Control loop fails until you re-login | `docker exec -it -u agent agent-supervisor claude`, `/login` |
 | Network outage over \~10 min | Server mode exits | The restart loop brings it back |
 | pi bridge abandoned or breaks | No delegation | Pin a version; the fallback bridge uses the same pi RPC |
 | pi has no sandbox | It can touch anything the container mounts | No prod credentials in the container; later phase 3 |

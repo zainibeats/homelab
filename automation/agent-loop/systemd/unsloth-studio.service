@@ -1,0 +1,15 @@
+# Install as /etc/systemd/system/unsloth-studio.service on the agent VM.
+# Set User and the binary path to what `command -v unsloth` shows for that user.
+[Unit]
+Description=Unsloth Studio (local inference for the agent loop)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=<admin-user>
+ExecStart=/home/<admin-user>/.local/bin/unsloth studio -H 0.0.0.0 -p 8888 --disable-tools
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

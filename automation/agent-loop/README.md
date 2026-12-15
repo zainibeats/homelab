@@ -1,0 +1,131 @@
+# Agent Loop
+
+Claude Code supervises, pi does the work on a local model, and GitHub PRs gate every change. The supervisor container runs Claude Code (signed in with my subscription) under Remote Control so I can hand it tasks from my phone. Claude delegates edits to [pi](https://pi.dev) in a git worktree, and pi talks to Unsloth Studio on the host. The reasoning, decisions and open questions are in [PLAN.md](./PLAN.md). This README is the deploy order.
+
+**Runs on:** the agent VM: a host with an NVIDIA GPU running Unsloth Studio natively (see the [ai-box README](../../terraform/proxmox/ai-box/README.md)).
+
+## Prerequisites
+
+- Docker Engine with Compose and the NVIDIA Container Toolkit. Unsloth Studio must be installed for the admin user and have an API key (Studio: avatar → Settings → API).
+- A contagent image the VM can pull or has built.
+- A clone of this repo and of the agent-memory vault on the VM. The repo clone must be on a clean `main`.
+- A GitHub machine account for the agent (PLAN.md, Phase 6).
+
+## Setup
+
+Run these on the VM as the admin user, from this folder unless noted. Each phase's "done when" check is in [PLAN.md](./PLAN.md).
+
+**Phase 1: GPU and directories**
+
+```bash
+sudo docker run --rm --gpus all debian:trixie-slim nvidia-smi
+sudo mkdir -p /srv/agent/{worktrees,home/bin}
+sudo chown -R "$USER:$USER" /srv/agent
+```
+
+If you change `AGENT_HOME_DIR` or `WORKTREES_DIR` in `.env`, use those paths here and below.
+
+**Phase 2: Studio as a service**
+
+```bash
+command -v unsloth   # match ExecStart in the unit to this
+sed "s/<admin-user>/$USER/g" systemd/unsloth-studio.service > unsloth-studio.service.new
+diff -u systemd/unsloth-studio.service unsloth-studio.service.new
+sudo install -m 644 unsloth-studio.service.new /etc/systemd/system/unsloth-studio.service && rm unsloth-studio.service.new
+sudo systemctl daemon-reload && sudo systemctl enable --now unsloth-studio.service
+```
+
+Next, allow containers through UFW to Studio (see [Routing & Ports](#routing--ports)). Then check from a container, and note the `id` of the model with `loaded: true`:
+
+```bash
+read -rs STUDIO_API_KEY && export STUDIO_API_KEY
+docker run --rm --add-host=host.docker.internal:host-gateway curlimages/curl -s \
+  -H "Authorization: Bearer $STUDIO_API_KEY" http://host.docker.internal:8888/v1/models
+```
+
+Then send one chat request with a `tools` array and confirm the reply has `tool_calls` (PLAN.md, Phase 2).
+
+**Phase 3–4: Supervisor container and pi**
+
+```bash
+cp .env.example .env   # set CONTAGENT_IMAGE, REPO_DIR, VAULT_DIR
+mkdir -p /srv/agent/home/.pi/agent
+cp pi/models.example.json /srv/agent/home/.pi/agent/models.json
+cp pi/settings.example.json /srv/agent/home/.pi/agent/settings.json
+chmod 600 /srv/agent/home/.pi/agent/models.json
+# edit both: <studio-api-key>, <studio-model-id>, and contextWindow to Studio's context length
+docker compose up -d --build
+docker exec -it -u agent agent-supervisor claude
+# inside: /login with your claude.ai account, accept workspace trust, then install the bridge:
+#   /plugin marketplace add LarryStanley/pi-delegate
+#   /plugin install pi-delegate@pi-delegate
+#   /pi-delegate:setup
+#   /exit
+```
+
+Smoke test pi in the container:
+
+```bash
+docker exec -it -u agent agent-supervisor bash -lc \
+  'mkdir -p /tmp/pi-test && cd /tmp/pi-test && git init -q && pi -p "Create hello.txt containing the word hi." && cat hello.txt'
+```
+
+Then, in `docker exec -it -u agent agent-supervisor claude`, ask for a trivial change through the [`delegate-to-pi`](../../.agents/skills/delegate-to-pi/SKILL.md) skill. Confirm the worktree, the diff and pi's report.
+
+**Phase 5: Remote Control**
+
+```bash
+install -m 755 rc-loop.sh /srv/agent/home/bin/rc-loop.sh
+cp rc-settings.example.json /srv/agent/home/rc-settings.json
+docker exec -it -u agent agent-supervisor bash -lc 'cd "$REPO_DIR" && claude remote-control'
+# answer y to both prompts, check the session appears in the app, then Ctrl+C
+sudo install -m 644 systemd/agent-rc.service /etc/systemd/system/agent-rc.service
+sudo systemctl daemon-reload && sudo systemctl enable --now agent-rc.service
+```
+
+Then turn on push notifications in `/config` and **Require trusted devices** on your account (PLAN.md, Phase 5).
+
+**Phase 6: GitHub PR gate**
+
+First create the bot account, its token and the ruleset on GitHub (PLAN.md, Phase 6). Then, with the bot's classic token saved in `/srv/agent/home/.gh-token` (mode 600):
+
+```bash
+docker exec -it -u agent agent-supervisor bash -lc '
+  git config --global user.name "<bot-account>"
+  git config --global user.email "<bot-account-id>+<bot-account>@users.noreply.github.com"
+  gh auth login --with-token < /home/agent/.gh-token && gh auth setup-git'
+```
+
+## Configuration
+
+Variables are documented in [`.env.example`](./.env.example). Beyond those:
+
+- **Live files outside the repo:** pi's config is at `$AGENT_HOME_DIR/.pi/agent/` and holds the Studio key. The loop and its settings are at `$AGENT_HOME_DIR/bin/rc-loop.sh` and `$AGENT_HOME_DIR/rc-settings.json`. A model swap is a PR to [`pi/models.example.json`](./pi/models.example.json) plus the same edit to the live file (PLAN.md, Phase 7).
+- **pi version:** pinned by `PI_VERSION`. Bump it and rebuild with `docker compose up -d --build`.
+- **No Anthropic env vars:** never add `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` or `CLAUDE_CODE_OAUTH_TOKEN` to the container. Each one blocks Remote Control.
+- **`docker exec` needs `-u agent`:** it skips contagent's entrypoint, so without the flag Claude runs as root and looks for its login in `/root`.
+- **Repo `.mcp.json`:** it must not list the obsidian MCP servers. In the container, Claude reads the vault files directly.
+- **Evals:** run `evals/run.sh` inside the container and paste the row it prints into [`evals/results.md`](./evals/results.md).
+
+## Routing & Ports
+
+No published ports. The container reaches Studio at `host.docker.internal:8888` through `host-gateway`, and Remote Control only makes outbound HTTPS requests.
+
+That traffic arrives from the stack's bridge network, not the LAN, so the ai-box UFW rule for the LAN subnet doesn't cover it. After the first `docker compose up`, allow that subnet:
+
+```bash
+sudo ufw allow from "$(docker network inspect agent-loop_default -f '{{(index .IPAM.Config 0).Subnet}}')" to any port 8888 proto tcp
+```
+
+## Data & Backups
+
+- `AGENT_HOME_DIR` (`/srv/agent/home`) holds the Claude login, pi config with the Studio key, the gh token and the loop files. Back it up, and treat it as secret.
+- `WORKTREES_DIR` (`/srv/agent/worktrees`) holds task worktrees and briefs (`.briefs/`). It's disposable once the PRs are merged or closed.
+- The repo and vault clones are backed up wherever they normally are.
+
+## Troubleshooting
+
+- **The Remote Control loop keeps restarting:** the login has probably expired. Run `docker exec -it -u agent agent-supervisor claude` and `/login`; the next pass recovers. Read the loop's output with `docker exec -it -u agent agent-supervisor tmux attach -t rc`.
+- **`Workspace not trusted`:** the first `claude remote-control` run in Phase 5 wasn't done by hand in `REPO_DIR`.
+- **pi times out or can't connect:** check the UFW rule above and `systemctl status unsloth-studio`, then run the `/v1/models` curl from Phase 2.
+- **Tool calls come back as plain text:** this is the model's chat template. Try another quant or model in Studio. If `--disable-tools` turns out to strip client tools, remove it from the unit (PLAN.md, Phase 2).

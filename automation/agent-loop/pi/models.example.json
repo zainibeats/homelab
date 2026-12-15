@@ -1,0 +1,16 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "local": {
+      "baseUrl": "http://host.docker.internal:8888/v1",
+      "api": "openai-completions",
+      "apiKey": "<studio-api-key>",
+      "models": [
+        {
+          "id": "<studio-model-id>",
+          "contextWindow": 65536
+        }
+      ]
+    }
+  }
+}
