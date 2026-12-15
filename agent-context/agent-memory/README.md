@@ -21,16 +21,16 @@ Plain markdown is the source of truth. Obsidian is only a viewer, so no file dep
 | **Local agents** (e.g. pi) | full | full | full | full |
 | **Cloud agents** (e.g. Claude Code, container) | read/write | read/write (`obsidian` MCP) | none | none |
 
-Cloud agents hand tasks to a local agent as `task:` lines in the vault's `handoff/cloud-to-local.md`, and the local agent files them in TaskNotes.
+Cloud agents hand work to a local agent as `ask#` lines in the vault's `handoff/cloud-to-local.md`, and the local agent replies with the result.
 
 ## Handoff files
 
 One file per direction, so each agent knows where to write. Lines carry the writer's name: `- YYYY-MM-DD [agent-name] ...`.
 
-- `handoff/cloud-to-local.md`: cloud agents write; local agents read and process.
-- `handoff/local-to-cloud.md`: local agents write asks and replies only (they edit curated files and TaskNotes themselves); cloud agents read.
-- Either side may ask: `ask#YYYYMMDD-N: question` in its own file (N starts at 1 each day). The answer is `re ask#YYYYMMDD-N: answer` in the other file.
-- The reader of a file deletes each line once it has handled it.
+- `handoff/cloud-to-local.md`: cloud agents write work for local agents and replies to their questions; local agents read it.
+- `handoff/local-to-cloud.md`: local agents write results and their own questions; cloud agents read it.
+- Each piece of work or question is `ask#YYYYMMDD-N: ...` in the writer's own file (N starts at 1 each day). The result or answer is `re ask#YYYYMMDD-N: ...` in the other file.
+- Claude Code is the manager and local agents are technicians: a local agent does the work exactly as written and reports it in one line. Claude Code does the rest, including ticking tasks, filing facts and deleting handled lines in both files.
 - The vault `AGENTS.md` has a "Which side are you?" section so an agent can tell whether it's local or cloud before writing.
 
 ## Human in the loop
