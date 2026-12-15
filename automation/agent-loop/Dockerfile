@@ -1,3 +1,4 @@
+# check=skip=InvalidDefaultArgInFrom
 # Supervisor image: contagent (Claude Code, tmux, gh, git, jq, Node 24) plus a
 # pinned pi and inotify-tools. contagent's entrypoint starts as root and drops
 # to the agent user, so the image must end as root.
