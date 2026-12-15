@@ -83,30 +83,37 @@ Goal: the supervisor container reaches Studio's OpenAI-compatible API, and Studi
 
 Studio already runs on ai-box (see the ai-box README): `unsloth studio -H 0.0.0.0 -p 8888`, API at `/v1`, keyed with a Bearer token made in Studio (avatar → Settings → API). Two gaps for the loop: it runs by hand, and containers must reach it.
 
-1. Run Studio as a service so it comes back after a reboot. A system unit, `/etc/systemd/system/unsloth-studio.service`, tracked as [`systemd/unsloth-studio.service`](./systemd/unsloth-studio.service). The installer puts the binary at `~/.local/bin/unsloth`; adjust `User` and the path to what `command -v unsloth` shows:
+1. Run Studio as a service so it comes back after a reboot. Done on ai-box: a user unit of the admin user, `~/.config/systemd/user/unsloth-studio.service`, enabled, with linger on so it starts at boot without a login. Tracked as [`systemd/unsloth-studio.service`](./systemd/unsloth-studio.service), matching the live unit:
 
 ```ini
 [Unit]
-Description=Unsloth Studio (local inference for the agent loop)
+Description=Unsloth Studio API server (OpenAI-compatible, port 8888)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=<admin-user>
-ExecStart=/home/<admin-user>/.local/bin/unsloth studio -H 0.0.0.0 -p 8888 --disable-tools
+Type=simple
+WorkingDirectory=%h
+ExecStart=%h/.local/bin/unsloth studio -H 0.0.0.0 -p 8888
 Restart=on-failure
+RestartSec=10
+StandardOutput=append:%h/log/unsloth.log
+StandardError=append:%h/log/unsloth.log
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=default.target
 ```
 
 ```bash
-sudo systemctl daemon-reload && sudo systemctl enable --now unsloth-studio.service
+systemctl --user daemon-reload && systemctl --user enable --now unsloth-studio.service
+sudo loginctl enable-linger "$USER"
 ```
 
-Studio binds to `127.0.0.1` unless given `-H`. `--disable-tools` forces Studio's server-side tools (Python, terminal, web search) off on every endpoint; the docs recommend it whenever Studio is exposed. TODO: the docs don't say whether it also strips client `tools` from `/v1/chat/completions`. The tool-call test in step 3 runs with the flag on: if `tool_calls` vanish there, drop the flag and rely on UFW alone. The Studio docs don't cover systemd either, so check `journalctl -u unsloth-studio` after the first reboot. Keep port 8888 LAN-only with UFW (ai-box README, Firewall).
+Studio binds to `127.0.0.1` unless given `-H`. A system unit can't order itself after a user unit, so `agent-rc.service` doesn't wait for Studio; pi only needs Studio when a task runs. Keep port 8888 LAN-only with UFW (ai-box README, Firewall).
 
-2. Start with the model Studio already serves (a MoE model with a `q4_0` KV cache and partial CPU offload; pi needs 64k of context or more). Note the model id that `GET /v1/models` reports for the entry with `loaded: true` (the docs' example looks like `gemma-4-26B-A4B-it-GGUF`): pi uses that id.
+`--disable-tools` forces Studio's server-side tools (Python, terminal, web search) off on every endpoint, and the docs recommend it whenever Studio is exposed. The live unit runs without it, and client tool calls work that way (tested Dec 15). TODO: add the flag and rerun the tool-call test in step 3; keep it if `tool_calls` still come back.
+
+2. Start with the model Studio already serves. Note the model id that `GET /v1/models` reports for the entry with `loaded: true`: pi uses that id. Tested Dec 15 with a Qwen MoE GGUF at a ~1-bit quant (8 GB GPU, `q4_0` KV cache): `/v1/models` reports `max_context_length` 131k+, tool calls come back well formed in under a second, ~100 tokens/s. Studio serves it with reasoning on: a plain request spends the whole output budget on `reasoning_content` and returns empty `content`. `chat_template_kwargs.enable_thinking: false` (or `reasoning_effort: "none"`) turns it off per request, so pi must send it (Phase 3).
 3. Verify from a throwaway container. The supervisor reaches the host as `host.docker.internal`:
 
 ```bash
@@ -138,7 +145,14 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent
       "baseUrl": "http://host.docker.internal:8888/v1",
       "api": "openai-completions",
       "apiKey": "<studio-api-key>",
-      "models": [{ "id": "<studio-model-id>", "contextWindow": 65536 }]
+      "models": [
+        {
+          "id": "<studio-model-id>",
+          "contextWindow": 131072,
+          "reasoning": true,
+          "compat": { "thinkingFormat": "qwen-chat-template", "maxTokensField": "max_tokens" }
+        }
+      ]
     }
   }
 }
@@ -149,7 +163,7 @@ Commit a copy with placeholders as [`pi/models.example.json`](./pi/models.exampl
 3. Make it the default in `~/.pi/agent/settings.json`, so dispatches that set no model still go local:
 
 ```json
-{ "defaultProvider": "local", "defaultModel": "<studio-model-id>" }
+{ "defaultProvider": "local", "defaultModel": "<studio-model-id>", "defaultThinkingLevel": "off" }
 ```
 
 4. Smoke test in a scratch repo:
@@ -165,7 +179,10 @@ Rules for this phase:
 - Never run pi's `/login` for Anthropic or any other cloud provider. pi has one provider, `local`.
 - pi has no sandbox. In v1 it can touch whatever the supervisor container mounts, so Phase 4 mounts nothing that holds production credentials.
 - No `/login` is needed: an `apiKey` in `models.json` is enough for pi to resolve credentials ([pi models docs](https://docs.pi.dev/latest/models)).
-- Set `contextWindow` on the model to the context length Studio serves. pi assumes 128000 when it's missing and compacts too late. `maxTokens` (default 16384) caps output.
+- Set `contextWindow` on the model to the `max_context_length` that `/v1/models` reports, rounded down (Studio's `-c` can be larger than what fits). pi assumes 128000 when it's missing. `maxTokens` (default 16384) caps output.
+- Thinking: `reasoning: true` with `thinkingFormat: "qwen-chat-template"` makes pi send `chat_template_kwargs.enable_thinking`, false at level `off` and true at any other level. With `reasoning: false` pi sends nothing and Studio's default (thinking on) wins, which gives empty replies. `defaultThinkingLevel` is `medium` unless set, so the settings file sets `off`; `pi-delegate` also dispatches with thinking off. Checked Dec 15 against pi 1.10.0 with a mock server.
+- `maxTokensField: "max_tokens"`: pi otherwise sends `max_completion_tokens` to non-OpenAI URLs, which the Studio test didn't cover.
+- The compose file sets `PI_OFFLINE=1`: pi skips its startup calls to pi.dev (version check, model catalog), which it doesn't need with one local provider and which hang without internet.
 - `apiKey` also accepts `"$NAME"` (environment variable) or `"!command"`. The live file keeps the literal key; switch to `"$STUDIO_API_KEY"` only if the key moves into the container's environment.
 
 ## Phase 4: Supervisor container and pi handoff
@@ -257,7 +274,7 @@ The compose file passes `REPO_DIR` into the container. The tracked copy is [`rc-
 ```ini
 [Unit]
 Description=Claude Code Remote Control in agent-supervisor
-After=docker.service unsloth-studio.service
+After=docker.service
 Requires=docker.service
 
 [Service]
@@ -354,10 +371,9 @@ The four numbers worth watching in daily use too: Claude usage per task, pi's fi
 
 Checked Dec 15 against the Studio, pi and GitHub docs and the bridges' source; corrections are in the phases above. Still open:
 
-- Whether Studio's `--disable-tools` also strips client `tools`, and whether Studio runs cleanly under systemd (Phase 2). The docs cover neither.
-- Studio's model id and its function-calling output for the loaded model (Phase 2): only the VM can answer.
+- Whether Studio's `--disable-tools` also strips client `tools` (Phase 2). The live unit runs without it.
+- That Studio honours `max_tokens` and `chat_template_kwargs` from pi itself, not only from the test script (Phase 3 smoke test).
 - How `pi-delegate` completion notices behave in a Remote Control session, and how to pin it to a commit (Phase 4).
-- Merging the `inotifywait` handoff watcher, which is on its own branch (Phase 4).
 - That repository rulesets work on a Free personal repo (Phase 6).
 
 ## Sources

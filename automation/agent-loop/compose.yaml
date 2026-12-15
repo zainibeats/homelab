@@ -23,6 +23,8 @@ services:
       - AGENT_USER=agent
       - REPO_DIR=${REPO_DIR}
       - WORKTREES_DIR=${WORKTREES_DIR:-/srv/agent/worktrees}
+      # pi only talks to Studio: skip its startup version check and model catalog refresh
+      - PI_OFFLINE=1
     # Same path inside as on the host: the repo's agent-memory symlink resolves,
     # and the clone's worktree records stay valid for host-side git.
     volumes:

@@ -1,15 +1,18 @@
-# Install as /etc/systemd/system/unsloth-studio.service on the agent VM.
-# Set User and the binary path to what `command -v unsloth` shows for that user.
+# User unit for the admin user on the agent VM: ~/.config/systemd/user/unsloth-studio.service
+# Needs linger (`sudo loginctl enable-linger <admin-user>`) to start at boot without a login.
 [Unit]
-Description=Unsloth Studio (local inference for the agent loop)
+Description=Unsloth Studio API server (OpenAI-compatible, port 8888)
 After=network-online.target
 Wants=network-online.target
 
 [Service]
-User=<admin-user>
-ExecStart=/home/<admin-user>/.local/bin/unsloth studio -H 0.0.0.0 -p 8888 --disable-tools
+Type=simple
+WorkingDirectory=%h
+ExecStart=%h/.local/bin/unsloth studio -H 0.0.0.0 -p 8888
 Restart=on-failure
 RestartSec=10
+StandardOutput=append:%h/log/unsloth.log
+StandardError=append:%h/log/unsloth.log
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=default.target

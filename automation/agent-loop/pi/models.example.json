@@ -8,7 +8,9 @@
       "models": [
         {
           "id": "<studio-model-id>",
-          "contextWindow": 65536
+          "contextWindow": 131072,
+          "reasoning": true,
+          "compat": { "thinkingFormat": "qwen-chat-template", "maxTokensField": "max_tokens" }
         }
       ]
     }

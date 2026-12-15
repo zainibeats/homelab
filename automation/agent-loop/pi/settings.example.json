@@ -1,4 +1,5 @@
 {
   "defaultProvider": "local",
-  "defaultModel": "<studio-model-id>"
+  "defaultModel": "<studio-model-id>",
+  "defaultThinkingLevel": "off"
 }

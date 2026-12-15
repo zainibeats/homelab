@@ -2,7 +2,7 @@
 # Starts rc-loop.sh in a tmux session inside the running agent-supervisor container.
 [Unit]
 Description=Claude Code Remote Control in agent-supervisor
-After=docker.service unsloth-studio.service
+After=docker.service
 Requires=docker.service
 
 [Service]

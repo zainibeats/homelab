@@ -28,11 +28,12 @@ If you change `AGENT_HOME_DIR` or `WORKTREES_DIR` in `.env`, use those paths her
 **Phase 2: Studio as a service**
 
 ```bash
-command -v unsloth   # match ExecStart in the unit to this
-sed "s/<admin-user>/$USER/g" systemd/unsloth-studio.service > unsloth-studio.service.new
-diff -u systemd/unsloth-studio.service unsloth-studio.service.new
-sudo install -m 644 unsloth-studio.service.new /etc/systemd/system/unsloth-studio.service && rm unsloth-studio.service.new
-sudo systemctl daemon-reload && sudo systemctl enable --now unsloth-studio.service
+command -v unsloth   # the unit expects ~/.local/bin/unsloth
+mkdir -p ~/.config/systemd/user ~/log
+diff -u ~/.config/systemd/user/unsloth-studio.service systemd/unsloth-studio.service   # if one is installed already
+install -m 644 systemd/unsloth-studio.service ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now unsloth-studio.service
+sudo loginctl enable-linger "$USER"   # start at boot without a login
 ```
 
 Next, allow containers through UFW to Studio (see [Routing & Ports](#routing--ports)). Then check from a container, and note the `id` of the model with `loaded: true`:
@@ -53,7 +54,7 @@ mkdir -p /srv/agent/home/.pi/agent
 cp pi/models.example.json /srv/agent/home/.pi/agent/models.json
 cp pi/settings.example.json /srv/agent/home/.pi/agent/settings.json
 chmod 600 /srv/agent/home/.pi/agent/models.json
-# edit both: <studio-api-key>, <studio-model-id>, and contextWindow to Studio's context length
+# edit both: <studio-api-key> and <studio-model-id>; set contextWindow to the max_context_length /v1/models reports
 docker compose up -d --build
 docker exec -it -u agent agent-supervisor claude
 # inside: /login with your claude.ai account, accept workspace trust, then install the bridge:
@@ -127,5 +128,6 @@ sudo ufw allow from "$(docker network inspect agent-loop_default -f '{{(index .I
 
 - **The Remote Control loop keeps restarting:** the login has probably expired. Run `docker exec -it -u agent agent-supervisor claude` and `/login`; the next pass recovers. Read the loop's output with `docker exec -it -u agent agent-supervisor tmux attach -t rc`.
 - **`Workspace not trusted`:** the first `claude remote-control` run in Phase 5 wasn't done by hand in `REPO_DIR`.
-- **pi times out or can't connect:** check the UFW rule above and `systemctl status unsloth-studio`, then run the `/v1/models` curl from Phase 2.
-- **Tool calls come back as plain text:** this is the model's chat template. Try another quant or model in Studio. If `--disable-tools` turns out to strip client tools, remove it from the unit (PLAN.md, Phase 2).
+- **pi times out or can't connect:** check the UFW rule above and `systemctl --user status unsloth-studio`, then run the `/v1/models` curl from Phase 2.
+- **Tool calls come back as plain text:** this is the model's chat template. Try another quant or model in Studio.
+- **pi's replies are empty or cut off:** the model spent its output on thinking. Check that the model entry has `reasoning: true` with `thinkingFormat: "qwen-chat-template"` and that `defaultThinkingLevel` is `off` (PLAN.md, Phase 3).
