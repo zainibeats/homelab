@@ -177,7 +177,7 @@ Goal: Claude Code, run locally in the container, delegates a task to pi and revi
 
 contagent's agent home is `/home/agent`, and its image includes tmux, `gh`, `jq` and Node (checked in the workstation image). Never set `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` or `CLAUDE_CODE_OAUTH_TOKEN` in this container: each one blocks Remote Control.
 
-The repo clone's `.mcp.json` (gitignored) must not list the `obsidian` MCP servers: here Claude reads and writes the vault files directly. For wake-ups when a line lands in `handoff/local-to-cloud.md`, Claude needs a watcher under the Monitor tool. TODO: the existing `agent-context/agent-memory/scripts/watch-local-to-cloud.sh` follows the obsidian MCP event stream, which this container doesn't use; an `inotifywait`-based sibling still has to be written. The image already has `inotify-tools` for it.
+The repo clone's `.mcp.json` (gitignored) must not list the `obsidian` MCP servers: here Claude reads and writes the vault files directly. For wake-ups when a line lands in `handoff/local-to-cloud.md`, run `agent-context/agent-memory/scripts/watch-handoff-inotify.sh` under the Monitor tool (on branch `feat/inotify-handoff-watcher` until it merges). It watches the vault clone's `handoff/` directory with `inotifywait`, which the image includes, instead of the obsidian MCP event stream that `watch-local-to-cloud.sh` follows.
 
 3. Sign in once, interactively:
 
@@ -357,7 +357,7 @@ Checked Dec 15 against the Studio, pi and GitHub docs and the bridges' source; c
 - Whether Studio's `--disable-tools` also strips client `tools`, and whether Studio runs cleanly under systemd (Phase 2). The docs cover neither.
 - Studio's model id and its function-calling output for the loaded model (Phase 2): only the VM can answer.
 - How `pi-delegate` completion notices behave in a Remote Control session, and how to pin it to a commit (Phase 4).
-- An `inotifywait` watcher for `handoff/local-to-cloud.md` (Phase 4).
+- Merging the `inotifywait` handoff watcher, which is on its own branch (Phase 4).
 - That repository rulesets work on a Free personal repo (Phase 6).
 
 ## Sources
