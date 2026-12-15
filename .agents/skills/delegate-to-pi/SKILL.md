@@ -41,10 +41,13 @@ Run one task at a time: the GPU serves one pi worker. `<task>` is a short kebab-
    - If something is wrong, steer with a follow-up dispatch: pass `resume_session_id` and a message saying exactly what to fix. Do this at most twice.
    - Don't fix pi's work yourself. If it still fails after two follow-ups, stop at step 6.
 
-5. **Commit and PR.** Commit in the worktree, following [Commits](../../../docs/CONVENTIONS.md#commits) (Conventional Commits, subject line only). Then:
+5. **Commit and PR.** Commit in the worktree as the bot, following [Commits](../../../docs/CONVENTIONS.md#commits): Conventional Commits, subject line only, no trailers. The clone's own config carries the owner's identity and would win over the bot's global one, so pass the bot's identity on the command line:
 
    ```bash
    cd "$WORKTREES_DIR/<task>"
+   git -c user.name="$(git config --global user.name)" -c user.email="$(git config --global user.email)" \
+     commit -m "<conventional commit subject>"
+   git log -1 --format='%an <%ae>'   # must show the bot account
    git push -u origin agent/<task>
    gh pr create --head agent/<task> --base main \
      --title "<conventional commit subject>" \
