@@ -44,6 +44,10 @@ terraform.tfvars
 **/monitoring-oci/grafana-admin-password
 **/searxng/core-config/settings.yml
 **/searxng/docker-compose.yml
+/automation/agent-loop/.env
+/automation/agent-loop/rc-settings.json
+/automation/agent-loop/pi/models.json
+/automation/agent-loop/pi/settings.json
 
 # Data and Storage
 */*/netbird/

@@ -1,0 +1,34 @@
+name: agent-loop
+
+services:
+  supervisor:
+    build:
+      context: .
+      args:
+        CONTAGENT_IMAGE: ${CONTAGENT_IMAGE:?set CONTAGENT_IMAGE in .env}
+        PI_VERSION: ${PI_VERSION:-1.10.0}
+    image: agent-loop-supervisor:local
+    container_name: agent-supervisor
+    tty: true
+    stdin_open: true
+    restart: unless-stopped
+    working_dir: ${REPO_DIR:?set REPO_DIR in .env}
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    # Never add ANTHROPIC_API_KEY, ANTHROPIC_BASE_URL or CLAUDE_CODE_OAUTH_TOKEN:
+    # each one blocks Remote Control.
+    environment:
+      - HOST_UID=${HOST_UID:-1000}
+      - HOST_GID=${HOST_GID:-1000}
+      - AGENT_USER=agent
+      - REPO_DIR=${REPO_DIR}
+      - WORKTREES_DIR=${WORKTREES_DIR:-/srv/agent/worktrees}
+      # pi only talks to Studio: skip its startup version check and model catalog refresh
+      - PI_OFFLINE=1
+    # Same path inside as on the host: the repo's agent-memory symlink resolves,
+    # and the clone's worktree records stay valid for host-side git.
+    volumes:
+      - ${REPO_DIR}:${REPO_DIR}
+      - ${VAULT_DIR:?set VAULT_DIR in .env}:${VAULT_DIR}
+      - ${WORKTREES_DIR:-/srv/agent/worktrees}:${WORKTREES_DIR:-/srv/agent/worktrees}
+      - ${AGENT_HOME_DIR:-/srv/agent/home}:/home/agent

@@ -14,3 +14,4 @@ This directory houses the infrastructure for LLM inference (models and interface
 
 - **[AI Stack](./ai-stack/README.md)** - Local LLM inference with a web-based chat interface
 - **[Ollama AWS Hybrid (Experimental)](./ollama-aws-hybrid/README.md)** - Hybrid Ollama setup combining local and AWS-hosted inference
+- **[Agent Loop](./agent-loop/README.md)** - Claude Code supervisor with Remote Control that delegates edits to a local pi agent, gated by GitHub PRs
