@@ -58,7 +58,7 @@ Run one task at a time: the GPU serves one pi worker. `<task>` is a short kebab-
 7. **Cleanup.** After the PR is merged or closed, or the owner discards a failed task:
 
    ```bash
-   git -C "$REPO_DIR" worktree remove "$WORKTREES_DIR/<task>"
+   git -C "$REPO_DIR" worktree remove "$WORKTREES_DIR/<task>"   # --force for a discarded task with uncommitted changes
    git -C "$REPO_DIR" branch -D agent/<task>
    git push origin --delete agent/<task>   # if it was pushed and GitHub didn't delete it
    rm -f "$WORKTREES_DIR/.briefs/<task>".*

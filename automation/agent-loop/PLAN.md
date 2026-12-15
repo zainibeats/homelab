@@ -312,7 +312,10 @@ GitHub doesn't let you approve your own PR, so the agent needs its own account: 
 git config --global user.name "<bot-account>"
 git config --global user.email "<bot-account-id>+<bot-account>@users.noreply.github.com"
 gh auth login --with-token < /home/agent/.gh-token   # then: gh auth setup-git
+git config --global url."https://github.com/".insteadOf "git@github.com:"
 ```
+
+The VM's clone uses an SSH `origin`, and the container has the bot's HTTPS token but no SSH key. The `insteadOf` rule, in the agent user's git config only, sends GitHub SSH URLs over HTTPS with the token; the host clone keeps its SSH remote.
 
 5. The last step of the `delegate-to-pi` skill, run from the task's worktree:
 

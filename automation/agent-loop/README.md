@@ -92,7 +92,8 @@ First create the bot account, its token and the ruleset on GitHub (PLAN.md, Phas
 docker exec -it -u agent agent-supervisor bash -c '
   git config --global user.name "<bot-account>"
   git config --global user.email "<bot-account-id>+<bot-account>@users.noreply.github.com"
-  gh auth login --with-token < /home/agent/.gh-token && gh auth setup-git'
+  gh auth login --with-token < /home/agent/.gh-token && gh auth setup-git
+  git config --global url."https://github.com/".insteadOf "git@github.com:"'
 ```
 
 ## Configuration
