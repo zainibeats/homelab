@@ -65,7 +65,7 @@ docker exec -it -u agent agent-supervisor claude
 Smoke test pi in the container:
 
 ```bash
-docker exec -it -u agent agent-supervisor bash -lc \
+docker exec -it -u agent agent-supervisor bash -c \
   'mkdir -p /tmp/pi-test && cd /tmp/pi-test && git init -q && pi -p "Create hello.txt containing the word hi." && cat hello.txt'
 ```
 
@@ -76,7 +76,7 @@ Then, in `docker exec -it -u agent agent-supervisor claude`, ask for a trivial c
 ```bash
 install -m 755 rc-loop.sh /srv/agent/home/bin/rc-loop.sh
 cp rc-settings.example.json /srv/agent/home/rc-settings.json
-docker exec -it -u agent agent-supervisor bash -lc 'cd "$REPO_DIR" && claude remote-control'
+docker exec -it -u agent agent-supervisor bash -c 'cd "$REPO_DIR" && claude remote-control'
 # answer y to both prompts, check the session appears in the app, then Ctrl+C
 sudo install -m 644 systemd/agent-rc.service /etc/systemd/system/agent-rc.service
 sudo systemctl daemon-reload && sudo systemctl enable --now agent-rc.service
@@ -89,7 +89,7 @@ Then turn on push notifications in `/config` and **Require trusted devices** on 
 First create the bot account, its token and the ruleset on GitHub (PLAN.md, Phase 6). Then, with the bot's classic token saved in `/srv/agent/home/.gh-token` (mode 600):
 
 ```bash
-docker exec -it -u agent agent-supervisor bash -lc '
+docker exec -it -u agent agent-supervisor bash -c '
   git config --global user.name "<bot-account>"
   git config --global user.email "<bot-account-id>+<bot-account>@users.noreply.github.com"
   gh auth login --with-token < /home/agent/.gh-token && gh auth setup-git'
@@ -127,5 +127,6 @@ sudo ufw allow from "$(docker network inspect agent-loop_default -f '{{(index .I
 - **The Remote Control loop keeps restarting:** the login has probably expired. Run `docker exec -it -u agent agent-supervisor claude` and `/login`; the next pass recovers. Read the loop's output with `docker exec -it -u agent agent-supervisor tmux attach -t rc`.
 - **`Workspace not trusted`:** the first `claude remote-control` run in Phase 5 wasn't done by hand in `REPO_DIR`.
 - **pi times out or can't connect:** check the UFW rule above and `systemctl --user status unsloth-studio`, then run the `/v1/models` curl from Phase 2.
+- **`pi` or `claude`: command not found** in `docker exec … bash -lc`: a login shell runs `/etc/profile`, which resets `PATH` and drops `/opt/npm-global/bin`. Use `bash -c`.
 - **Tool calls come back as plain text:** this is the model's chat template. Try another quant or model in Studio.
 - **pi's replies are empty or cut off:** the model spent its output on thinking. Check that the model entry has `reasoning: true` with `thinkingFormat: "qwen-chat-template"` and that `defaultThinkingLevel` is `off` (PLAN.md, Phase 3).

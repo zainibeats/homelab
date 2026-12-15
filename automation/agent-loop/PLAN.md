@@ -243,7 +243,7 @@ Facts from the [Remote Control docs](https://code.claude.com/docs/en/remote-cont
 1. Do the first run by hand, inside the container, to answer both prompts once:
 
 ```bash
-docker exec -it -u agent agent-supervisor bash -lc 'cd "$REPO_DIR" && claude remote-control'
+docker exec -it -u agent agent-supervisor bash -c 'cd "$REPO_DIR" && claude remote-control'
 # answer y to both prompts, check the session appears in the app, then Ctrl+C
 ```
 
