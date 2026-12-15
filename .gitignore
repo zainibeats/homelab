@@ -56,6 +56,7 @@ terraform.tfvars
 **/convertx/data/
 **/arr-stack/*/
 **/uptime-kuma/data/
+/monitoring/ntfy/cache/
 **/home-assistant/*/
 **/home-assistant/.*/
 **/home-assistant/scripts.yaml
