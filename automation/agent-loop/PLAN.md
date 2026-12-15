@@ -305,7 +305,7 @@ GitHub doesn't let you approve your own PR, so the agent needs its own account: 
 
 1. Create a machine user on GitHub for the agent (GitHub allows one machine account per person), and invite it to the homelab repo as a collaborator with **Write** access.
 2. Create a token for the bot. GitHub still lists contributing to repos where the user is a collaborator as a fine-grained token limitation, so use a classic token. Give it the `repo` and `read:org` scopes: `public_repo` would cover a public repo, but `gh auth login --with-token` rejects tokens without `repo` and `read:org`. The bot is a collaborator on only this one repo, so that's the token's whole write reach. Store it on the VM only, in `/home/agent`.
-3. Protect `main` with a ruleset: require a pull request with 1 approval, block force pushes and deletions. The bypass list takes roles, not users: add **Repository admin**, which on a personal repo is only you, so you can keep pushing to `main` directly while the bot (Write role) can't. TODO: rulesets on a Free personal repo weren't confirmed in the docs; check that the ruleset saves as Active.
+3. Protect `main` with a ruleset: require a pull request with 1 approval, block force pushes and deletions. The bypass list takes roles, not users: add **Repository admin**, which on a personal repo is only you, so you can keep pushing to `main` directly while the bot (Write role) can't. Confirmed Dec 15 2026: the ruleset saves as Active on a Free personal repo.
 4. Inside the supervisor container, give git and `gh` the bot's identity:
 
 ```bash
@@ -377,7 +377,6 @@ Checked Dec 15 against the Studio, pi and GitHub docs and the bridges' source; c
 - Whether Studio's `--disable-tools` also strips client `tools` (Phase 2). The live unit runs without it.
 - That Studio honours `max_tokens` and `chat_template_kwargs` from pi itself, not only from the test script (Phase 3 smoke test).
 - How `pi-delegate` completion notices behave in a Remote Control session, and how to pin it to a commit (Phase 4).
-- That repository rulesets work on a Free personal repo (Phase 6).
 
 ## Sources
 
