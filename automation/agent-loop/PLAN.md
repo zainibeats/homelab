@@ -144,7 +144,7 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 }
 ```
 
-Commit a copy with placeholders as `agent/pi/models.example.json`, so a model swap is a reviewed change to the example plus the live file.
+Commit a copy with placeholders as [`pi/models.example.json`](./pi/models.example.json), so a model swap is a reviewed change to the example plus the live file.
 
 3. Make it the default in `~/.pi/agent/settings.json`, so dispatches that set no model still go local:
 
@@ -171,7 +171,7 @@ Rules for this phase:
 Goal: Claude Code, run locally in the container, delegates a task to pi and reviews the result. Done when Claude reports pi's diff from a worktree back to you.
 
 1. The agent uses the existing homelab clone in the admin user's home on ai-box, which is separate from your workstation copy. Make sure it's on a clean, up-to-date `main`.
-2. Commit `agent/supervisor/compose.yaml`. It uses your contagent image. The repo and the vault clone are mounted at their host paths, as on the workstation, so the repo's `agent-memory` symlink resolves inside the container. The home directory is mounted whole, so the login (`~/.claude`, `~/.claude.json`) and pi config survive rebuilds:
+2. Commit [`compose.yaml`](./compose.yaml). It uses your contagent image. The repo and the vault clone are mounted at their host paths, as on the workstation, so the repo's `agent-memory` symlink resolves inside the container. The home directory is mounted whole, so the login (`~/.claude`, `~/.claude.json`) and pi config survive rebuilds:
 
 ```yaml
 services:
@@ -196,7 +196,7 @@ services:
 ```
 
 ```bash
-# agent/supervisor/.env (gitignored; host paths on ai-box)
+# automation/agent-loop/.env (gitignored; host paths on ai-box)
 REPO_DIR=/home/<admin-user>/homelab
 VAULT_DIR=/home/<admin-user>/repos/agent-memory
 ```
@@ -208,7 +208,7 @@ The repo clone's `.mcp.json` (gitignored) must not list the `obsidian` MCP serve
 3. Sign in once, interactively:
 
 ```bash
-docker compose -f agent/supervisor/compose.yaml up -d
+docker compose -f automation/agent-loop/compose.yaml up -d
 docker exec -it agent-supervisor claude
 # inside: /login, choose your claude.ai account, accept workspace trust, then /exit
 ```
@@ -341,15 +341,15 @@ The PR is the audit record: what was asked, what pi did, what checked it, and wh
 
 Goal: every model change is decided by numbers from your own tasks. Done when the current model has a recorded baseline.
 
-1. Write 5–10 tasks in `agent/evals/`, each a folder with `brief.md` (exactly what Claude would send pi) and `check.sh` (exits 0 on pass). Draw them from real work: add a Compose service, fix a lint error, update a version pin, write a runbook section in the vault.
-2. Add `agent/evals/run.sh`, which, for each task, creates a fresh worktree, runs `pi -p "$(cat brief.md)"` in it, runs `check.sh`, and logs the result.
-3. Record per run in `agent/evals/results.md`:
+1. Write 5–10 tasks in [`evals/`](./evals/), each a folder with `brief.md` (exactly what Claude would send pi) and `check.sh` (exits 0 on pass). Draw them from real work: add a Compose service, fix a lint error, update a version pin, write a runbook section in the vault.
+2. Add [`evals/run.sh`](./evals/run.sh), which, for each task, creates a fresh worktree, runs `pi -p "$(cat brief.md)"` in it, runs `check.sh`, and logs the result.
+3. Record per run in [`evals/results.md`](./evals/results.md):
 
 | Date | Studio model | Context / KV cache | Pass rate | Median time per task | Notes |
 | --- | --- | --- | --- | --- | --- |
 |  |  |  |  |  |  |
 
-4. To try a new model, load it in Studio, point pi at its id, and run the eval set. Open a PR that updates `agent/pi/models.example.json` with the numbers in its description, and merge only if it beats the baseline.
+4. To try a new model, load it in Studio, point pi at its id, and run the eval set. Open a PR that updates [`pi/models.example.json`](./pi/models.example.json) with the numbers in its description, and merge only if it beats the baseline.
 
 pi and Claude never change during a swap: only the model Studio serves and pi's model id move.
 
