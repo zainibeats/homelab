@@ -20,9 +20,9 @@
 4. **Verify:** After each major step, run a command (lint, test, or grep) to confirm the change worked as expected. Run `git diff` after modifying tracked files.
 
 ## Memory and Notes
-- **Facts worth remembering:** write them to `agent-memory/`, following that vault's `AGENTS.md`. Read it first.
-- **Tasks or short notes for the user** (e.g. "investigate the Jellyfin errors"): use TaskNotes (a separate system in the personal vault). If you have the TaskNotes MCP, create the task. Otherwise append a `task:` line to `agent-memory/`'s `handoff/cloud-to-local.md` for a local agent (e.g. pi) to file, following that vault's `AGENTS.md`.
-- **Symlinked folders** (private docs, personal vault, and any others): local agents (e.g. pi) have full access. Cloud agents (e.g. Claude Code) can't reach them and use only this repo and `agent-memory/`.
+- **Local agents (pi, Hermes or any other local model):** you are a technician. Do only the brief Cheyenne names, `agent-memory/handoff/briefs/<ID>.md`: it holds all the context you need. Don't read anything else in `agent-memory/`, and write nothing there except the reply file the brief names. Claude Code keeps the memory, tasks and notes. Outside a brief, if Cheyenne asks you to pass something on, create `handoff/replies/note-<YYYYMMDD-HHMM>.md` (UTC) in that vault with "Cheyenne told me directly: …".
+- **Cloud agents (Claude Code):** you keep `agent-memory/`, following that vault's `AGENTS.md`; read it first. Facts go there, and so do tasks and notes for the user (in `active/`). Agents never use TaskNotes. Work for a local agent goes in a brief, as that vault's `AGENTS.md` describes.
+- **Symlinked folders** (private docs, personal vault, and any others): local agents (e.g. pi) have full access. Cloud agents (e.g. Claude Code) can't reach them and use only this repo and `agent-memory/`; they get what they need from them through briefs.
 
 ## External Knowledge & Resources
 *Symlinked instead of committed, so they stay private. Ignored by Git, and only on machines that have them: a containerized agent that mounts only this repo can't follow the links.*

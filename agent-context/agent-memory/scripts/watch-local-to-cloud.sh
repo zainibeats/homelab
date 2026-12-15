@@ -1,25 +1,24 @@
 #!/usr/bin/env bash
-# Follow an Obsidian event stream and print one line when handoff/local-to-cloud.md
-# changes. Meant for Claude Code's Monitor tool: each printed line wakes the agent,
-# which then reads the file through the obsidian MCP, answers open asks (as
-# `re ask#YYYYMMDD-N` lines in handoff/cloud-to-local.md) and deletes the answered asks.
+# Follow an Obsidian event stream and print one line when a local agent's reply
+# lands in handoff/replies/. Meant for Claude Code's Monitor tool: each printed line
+# wakes the agent, which then reads the reply through the obsidian MCP, records the
+# result and deletes the brief and the reply (vault AGENTS.md, Briefs and replies).
 #
 # A burst of events is debounced: one CHANGED line is printed once the stream has
 # been quiet for QUIET seconds (env, a positive number; default and fallback 3).
-# The agent's own deletes of answered asks also fire a wake. That's expected: if
-# nothing is open, do nothing.
 #
 # Usage: watch-local-to-cloud.sh <signed-listener-url> [path]
-#   path: vault path to watch, default handoff/local-to-cloud.md. Only events whose
-#   .path equals it count.
-# Get the URL from the obsidian MCP: events_get_listener_url with emitter "vault",
-# event "modify", filter {"==": [{"var": "path"}, "handoff/local-to-cloud.md"]}.
+#   path: vault path to watch, default handoff/replies/. A path ending in / matches
+#   every event under it; any other path must equal the event's .path.
+# Get the URL from the obsidian MCP: events_get_listener_url with emitter
+# "metadataCache", event "changed" (it fires when a file is created and when it's
+# modified), filter {"glob": ["handoff/replies/*", {"var": "path"}]}.
 # The URL needs no API key. It expires (ttlSeconds), so re-arm with a fresh one.
 
 set -uo pipefail
 
 url="${1:?usage: watch-local-to-cloud.sh <signed-listener-url> [path]}"
-want="${2:-handoff/local-to-cloud.md}"
+want="${2:-handoff/replies/}"
 quiet="${QUIET:-3}"
 # QUIET must be a positive number (integer or decimal); anything else means 3.
 if ! [[ "$quiet" =~ ^([0-9]+\.?[0-9]*|\.[0-9]+)$ ]] || ! [[ "$quiet" =~ [1-9] ]]; then
@@ -35,14 +34,18 @@ curl -sSN --fail "$url" 2>&1 \
   | {
       pending=""
       changed() {
-        echo "CHANGED $pending at $(date +%H:%M:%S): read it, answer open asks, then delete answered asks"
+        echo "CHANGED $pending at $(date +%H:%M:%S): read the reply, record it, then delete the brief and the reply"
         pending=""
       }
       handle() {
         case "$1" in
           data:*)
             path=$(jq -r '.path // empty' <<<"${1#data:}" 2>/dev/null)
-            [[ "$path" == "$want" ]] && pending="$path"
+            if [[ "$want" == */ ]]; then
+              [[ -n "$path" && "$path" == "$want"* ]] && pending="$path"
+            else
+              [[ "$path" == "$want" ]] && pending="$path"
+            fi
             ;;
           curl:*)
             echo "STREAM ERROR: $1"

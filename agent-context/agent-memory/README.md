@@ -18,30 +18,30 @@ Plain markdown is the source of truth. Obsidian is only a viewer, so no file dep
 
 | | homelab repo | agent-memory | Everything symlinked (private docs, personal vault, others) | TaskNotes |
 |---|---|---|---|---|
-| **Local agents** (e.g. pi) | full | full | full | full |
+| **Local agents** (e.g. pi) | full | only the brief it's given, and its reply | full | full |
 | **Cloud agents** (e.g. Claude Code, container) | read/write | read/write (`obsidian` MCP) | none | none |
 
-Cloud agents hand work to a local agent as `ask#` lines in the vault's `handoff/cloud-to-local.md`, and the local agent replies with the result.
+A local agent could read the whole vault, but by contract it doesn't (see below).
 
-## Handoff files
+## Briefs and replies
 
-One file per direction, so each agent knows where to write. Lines carry the writer's name: `- YYYY-MM-DD [agent-name] ...`.
+Claude Code is the manager and keeps all the memory. A local agent is a technician: it gets one self-contained brief per job and reports back, without reading the vault. As the vault grew, pi increasingly ignored it, so the context it needs now comes inside the brief.
 
-- `handoff/cloud-to-local.md`: cloud agents write work for local agents and replies to their questions; local agents read it.
-- `handoff/local-to-cloud.md`: local agents write results and their own questions; cloud agents read it.
-- Each piece of work or question is `ask#YYYYMMDD-N: ...` in the writer's own file (N starts at 1 each day). The result or answer is `re ask#YYYYMMDD-N: ...` in the other file.
-- Claude Code is the manager and local agents are technicians: a local agent does the work exactly as written and reports it in one line. Claude Code does the rest, including ticking tasks, filing facts and deleting handled lines in both files.
-- The vault `AGENTS.md` has a "Which side are you?" section so an agent can tell whether it's local or cloud before writing.
+- `handoff/briefs/<ID>.md`: Claude Code writes one per job, with the goal, the homelab context for that job (sanitized), rules, exact steps and the reply format. For what it leaves out on purpose (addresses, hostnames), it points to the private docs or a quick check. The template is in the vault's `AGENTS.md`.
+- `handoff/replies/<ID>.md`: the local agent creates it once, when done or blocked. It writes nothing else in the vault.
+- IDs are `YYYYMMDD-N`, today's UTC date plus a counter, never reused.
+- I start pi by hand with "do `handoff/briefs/<ID>.md`". Claude Code then records the result, ticks tasks, files facts and deletes the brief and the reply.
+- Until Dec 15 2026 this was one file per direction (`handoff/cloud-to-local.md`, `handoff/local-to-cloud.md`) with `ask#` lines. Separate files per job mean a local agent never edits a shared file.
 
 ## Human in the loop
 
-For now I keep a human between Claude Code and pi, until I give them more trust and autonomy. pi's lines in `handoff/local-to-cloud.md` can wake Claude Code automatically (see the script below). When Claude Code wants to reply to pi or hand it something, I run pi by hand. There are no file-triggered pi runs.
+For now I keep a human between Claude Code and pi, until I give them more trust and autonomy. A new reply can wake Claude Code automatically (see the scripts below). I run pi by hand on each brief. There are no file-triggered pi runs.
 
 ## Scripts
 
 - [`scripts/agent-memory-sync.sh`](./scripts/agent-memory-sync.sh) and [`scripts/systemd/`](./scripts/systemd/): a systemd user timer runs the sync script every 15 minutes; it commits any changes in the vault repo, then does `pull --rebase` and pushes. On a rebase conflict it aborts the rebase, logs, and exits non-zero — it never loops or force-pushes. An flock guard skips overlapping runs (the timer firing while a manual run is in flight used to race on FETCH_HEAD). Install by copying the script to `~/.local/bin/` and the units to `~/.config/systemd/user/`, then `systemctl --user enable --now agent-memory-sync.timer`.
-- [`scripts/watch-local-to-cloud.sh`](./scripts/watch-local-to-cloud.sh): lets an open Claude Code session answer pi's asks in `handoff/local-to-cloud.md` as they arrive. Claude Code gets a signed listener URL from the `obsidian` MCP (`events_get_listener_url`: emitter `vault`, event `modify`, filter `{"==": [{"var": "path"}, "handoff/local-to-cloud.md"]}`, `ttlSeconds` 1800) and runs the script under its `Monitor` tool. The script prints one line per burst of changes to `handoff/local-to-cloud.md`, after 3 quiet seconds (`QUIET` env). Claude Code's own deletes of answered asks also wake it; if nothing is open, it does nothing. The URL needs no API key. It expires, so re-arm with a new URL every 30 minutes. Start it by telling Claude Code "listen for pi's asks".
-- [`scripts/watch-handoff-inotify.sh`](./scripts/watch-handoff-inotify.sh): the same wake-up for a Claude Code session on the local agent's host (ai-box), which mounts the vault clone instead of using the `obsidian` MCP. It runs `inotifywait` on the clone's `handoff/` directory and prints the same `CHANGED` line after 3 quiet seconds, so it sees writes made straight to disk (by the local agent, `git pull` or an editor's rename) that the Obsidian event stream misses. No URL and no expiry; the `Monitor` tool still stops it after 30 minutes, so re-arm with the same command. Arguments: the vault clone (default: this repo's `agent-memory` symlink) and the file under `handoff/` (default `local-to-cloud.md`). Needs `inotify-tools` where it runs.
+- [`scripts/watch-local-to-cloud.sh`](./scripts/watch-local-to-cloud.sh): lets an open Claude Code session process pi's replies as they arrive. Claude Code gets a signed listener URL from the `obsidian` MCP (`events_get_listener_url`: emitter `metadataCache`, event `changed`, filter `{"glob": ["handoff/replies/*", {"var": "path"}]}`, `ttlSeconds` 1800; the event fires when a file is created and when it's modified) and runs the script under its `Monitor` tool. The script prints one line per burst of events under `handoff/replies/`, after 3 quiet seconds (`QUIET` env). The URL needs no API key. It expires, so re-arm with a new URL every 30 minutes. Start it by telling Claude Code "listen for pi's replies".
+- [`scripts/watch-handoff-inotify.sh`](./scripts/watch-handoff-inotify.sh): the same wake-up for a Claude Code session on the local agent's host (ai-box), which mounts the vault clone instead of using the `obsidian` MCP. It runs `inotifywait` recursively on the clone's `handoff/` directory and prints the same `CHANGED` line for new or rewritten files under `handoff/replies/` after 3 quiet seconds, so it sees writes made straight to disk (by the local agent, `git pull` or an editor's rename) that the Obsidian event stream misses. Deletes don't wake it. No URL and no expiry; the `Monitor` tool still stops it after 30 minutes, so re-arm with the same command. Arguments: the vault clone (default: this repo's `agent-memory` symlink) and the folder under `handoff/` (default `replies`). Needs `inotify-tools` where it runs.
 
 ## Skills
 
