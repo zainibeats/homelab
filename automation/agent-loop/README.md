@@ -41,12 +41,12 @@ Containers can't reach Studio until the UFW rule in Phase 3 exists, because that
 **Phase 3–4: Supervisor container and pi**
 
 ```bash
-cp .env.example .env   # set CONTAGENT_IMAGE, REPO_DIR, VAULT_DIR
+cp .env.example .env   # set CONTAGENT_IMAGE, REPO_DIR, VAULT_DIR, HOST_UID, HOST_GID
 mkdir -p /srv/agent/home/.pi/agent
 cp pi/models.example.json /srv/agent/home/.pi/agent/models.json
 cp pi/settings.example.json /srv/agent/home/.pi/agent/settings.json
-chmod 600 /srv/agent/home/.pi/agent/models.json
-# edit both: <studio-api-key> and <studio-model-id>; set contextWindow to the max_context_length /v1/models reports
+# in both, replace <studio-model-id> with the id /v1/models reports (check below), and set
+# contextWindow to its max_context_length. The key stays in /srv/agent/home/.studio-key (mode 600).
 docker compose up -d --build
 # allow the stack's network to reach Studio (see Routing & Ports), then check from that network
 sudo ufw allow from "$(docker network inspect agent-loop_default -f '{{(index .IPAM.Config 0).Subnet}}')" to any port 8888 proto tcp

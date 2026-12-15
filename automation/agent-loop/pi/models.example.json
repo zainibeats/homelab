@@ -4,7 +4,7 @@
     "local": {
       "baseUrl": "http://host.docker.internal:8888/v1",
       "api": "openai-completions",
-      "apiKey": "<studio-api-key>",
+      "apiKey": "!cat /home/agent/.studio-key",
       "models": [
         {
           "id": "<studio-model-id>",

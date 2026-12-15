@@ -135,7 +135,7 @@ In v1, pi lives inside the supervisor container (Phase 4). The stack's [`Dockerf
 npm install -g --ignore-scripts @earendil-works/pi-coding-agent
 ```
 
-2. Add Studio as the local provider in `~/.pi/agent/models.json` ([pi models docs](https://docs.pi.dev/latest/models)). `id` is the model id from Phase 2; `apiKey` is the Studio key, which stays in `/srv/agent/home` on the VM and never goes in the repo:
+2. Add Studio as the local provider in `~/.pi/agent/models.json` ([pi models docs](https://docs.pi.dev/latest/models)). `id` is the model id from Phase 2; `apiKey` reads the Studio key from `/srv/agent/home/.studio-key` (mode 600, mounted as `/home/agent/.studio-key`), so neither the repo nor `models.json` holds it:
 
 ```json
 {
@@ -144,7 +144,7 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent
     "local": {
       "baseUrl": "http://host.docker.internal:8888/v1",
       "api": "openai-completions",
-      "apiKey": "<studio-api-key>",
+      "apiKey": "!cat /home/agent/.studio-key",
       "models": [
         {
           "id": "<studio-model-id>",
@@ -183,7 +183,7 @@ Rules for this phase:
 - Thinking: `reasoning: true` with `thinkingFormat: "qwen-chat-template"` makes pi send `chat_template_kwargs.enable_thinking`, false at level `off` and true at any other level. With `reasoning: false` pi sends nothing and Studio's default (thinking on) wins, which gives empty replies. `defaultThinkingLevel` is `medium` unless set, so the settings file sets `off`; `pi-delegate` also dispatches with thinking off. Checked Dec 15 against pi 1.10.0 with a mock server.
 - `maxTokensField: "max_tokens"`: pi otherwise sends `max_completion_tokens` to non-OpenAI URLs, which the Studio test didn't cover.
 - The compose file sets `PI_OFFLINE=1`: pi skips its startup calls to pi.dev (version check, model catalog), which it doesn't need with one local provider and which hang without internet.
-- `apiKey` also accepts `"$NAME"` (environment variable) or `"!command"`. The live file keeps the literal key; switch to `"$STUDIO_API_KEY"` only if the key moves into the container's environment.
+- `apiKey` accepts a literal, `"$NAME"` (environment variable) or `"!command"`. `"!cat /home/agent/.studio-key"` runs when pi needs the key, and pi trims the trailing newline (checked against pi 1.10.0 with a mock server).
 
 ## Phase 4: Supervisor container and pi handoff
 
