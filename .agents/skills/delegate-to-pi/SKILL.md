@@ -1,0 +1,71 @@
+---
+name: delegate-to-pi
+description: Hand a coding task to the local pi agent in its own git worktree, check and review its diff, then open a GitHub PR. Use in the agent-loop supervisor whenever a task should be done by pi rather than by Claude directly.
+---
+
+# Delegate to pi
+
+The procedure for every task handed to pi in the [agent loop](../../../automation/agent-loop/README.md). Claude plans, writes the brief, checks and reviews. pi writes the change. A PR that the owner approves gates the merge. Background is in [PLAN.md](../../../automation/agent-loop/PLAN.md), Phases 4 and 6.
+
+## Public by default
+
+The repo is public. The brief, pi's report, commit messages, the PR title and the PR body are all public. Never put IPs, hostnames, domains, ports, MAC addresses or IDs (VM IDs, serials, account IDs, tokens) in any of them. Use placeholders (`<host>`, `<port>`) or describe the thing by role ("the inference endpoint"). If a task can't be described without them, stop and ask the owner.
+
+## Procedure
+
+Run one task at a time: the GPU serves one pi worker. `<task>` is a short kebab-case slug, for example `add-tz-to-agent-loop`. `$REPO_DIR` and `$WORKTREES_DIR` are set in the container.
+
+1. **Worktree.** Start from an up-to-date `main`:
+
+   ```bash
+   git -C "$REPO_DIR" fetch origin main
+   git -C "$REPO_DIR" worktree add "$WORKTREES_DIR/<task>" -b agent/<task> origin/main
+   ```
+
+   Never check out, reset or stash in `$REPO_DIR` itself. It is a deployed clone.
+
+2. **Brief.** Write it to `$WORKTREES_DIR/.briefs/<task>.md` (run `mkdir -p` first), outside the worktree so it never gets committed. It contains:
+   - **Goal:** one or two sentences.
+   - **Files:** the exact repo-relative paths to read and to edit. pi gets no project context files, so name everything it needs.
+   - **Steps:** numbered and concrete. Spell out new text when it matters.
+   - **Check:** the command that proves the change works. Claude runs it, not pi.
+   - **Done when:** an observable result, and "change nothing else".
+
+   Follow the public rule above.
+
+3. **Dispatch.** Call `pi_dispatch` with `task_file` set to the brief's absolute path and `cwd` set to `$WORKTREES_DIR/<task>`. Leave `provider` and `model` unset, so pi uses its local default.
+   - Use `mode: "sync"`. Async completion notices come from a monitor that only runs in interactive CLI sessions, so a Remote Control session might never get one. For a long task, dispatch async and poll `pi_status`, then collect with `pi_result`.
+   - Keep the default tools (`read,write,edit`). Add `bash` only when the task itself has to run commands, and say why in the PR.
+
+4. **Check and review.** In the worktree, run the brief's check yourself and read `git -C "$WORKTREES_DIR/<task>" diff`. Compare the diff against the brief: right files, nothing extra, no secrets or identifiers.
+   - If something is wrong, steer with a follow-up dispatch: pass `resume_session_id` and a message saying exactly what to fix. Do this at most twice.
+   - Don't fix pi's work yourself. If it still fails after two follow-ups, stop at step 6.
+
+5. **Commit and PR.** Commit in the worktree, following [Commits](../../../docs/CONVENTIONS.md#commits) (Conventional Commits, subject line only). Then:
+
+   ```bash
+   cd "$WORKTREES_DIR/<task>"
+   git push -u origin agent/<task>
+   gh pr create --head agent/<task> --base main \
+     --title "<conventional commit subject>" \
+     --body-file <body-file>
+   ```
+
+   Write the body file outside the worktree, for example `$WORKTREES_DIR/.briefs/<task>.pr.md`. It has three sections: **Brief** (the brief as sent), **pi's report** (its summary and the files it changed), and **Checks** (each command and its result, and the number of follow-up dispatches). Then send the owner the PR link. Never merge it yourself.
+
+6. **On failure.** Don't push. Report to the owner what was asked, what pi changed, which check failed and its output. Leave the worktree for inspection.
+
+7. **Cleanup.** After the PR is merged or closed, or the owner discards a failed task:
+
+   ```bash
+   git -C "$REPO_DIR" worktree remove "$WORKTREES_DIR/<task>"
+   git -C "$REPO_DIR" branch -D agent/<task>
+   git push origin --delete agent/<task>   # if it was pushed and GitHub didn't delete it
+   rm -f "$WORKTREES_DIR/.briefs/<task>".*
+   ```
+
+## Rules
+
+- Never sign pi in to a cloud provider. pi only uses the `local` provider.
+- Never put secrets or the identifiers listed above in a brief, commit or PR. See "Public by default".
+- Never merge, and never push to `main`. The ruleset blocks it, and you must not try.
