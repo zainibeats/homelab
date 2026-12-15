@@ -36,15 +36,7 @@ systemctl --user daemon-reload && systemctl --user enable --now unsloth-studio.s
 sudo loginctl enable-linger "$USER"   # start at boot without a login
 ```
 
-Next, allow containers through UFW to Studio (see [Routing & Ports](#routing--ports)). Then check from a container, and note the `id` of the model with `loaded: true`:
-
-```bash
-read -rs STUDIO_API_KEY && export STUDIO_API_KEY
-docker run --rm --add-host=host.docker.internal:host-gateway curlimages/curl -s \
-  -H "Authorization: Bearer $STUDIO_API_KEY" http://host.docker.internal:8888/v1/models
-```
-
-Then send one chat request with a `tools` array and confirm the reply has `tool_calls` (PLAN.md, Phase 2).
+Containers can't reach Studio until the UFW rule in Phase 3 exists, because that rule needs the stack's network.
 
 **Phase 3–4: Supervisor container and pi**
 
@@ -56,6 +48,12 @@ cp pi/settings.example.json /srv/agent/home/.pi/agent/settings.json
 chmod 600 /srv/agent/home/.pi/agent/models.json
 # edit both: <studio-api-key> and <studio-model-id>; set contextWindow to the max_context_length /v1/models reports
 docker compose up -d --build
+# allow the stack's network to reach Studio (see Routing & Ports), then check from that network
+sudo ufw allow from "$(docker network inspect agent-loop_default -f '{{(index .IPAM.Config 0).Subnet}}')" to any port 8888 proto tcp
+read -rs STUDIO_API_KEY && export STUDIO_API_KEY
+docker run --rm --network agent-loop_default --add-host=host.docker.internal:host-gateway curlimages/curl -s \
+  -H "Authorization: Bearer $STUDIO_API_KEY" http://host.docker.internal:8888/v1/models   # note the id with loaded: true
+unset STUDIO_API_KEY
 docker exec -it -u agent agent-supervisor claude
 # inside: /login with your claude.ai account, accept workspace trust, then install the bridge:
 #   /plugin marketplace add LarryStanley/pi-delegate
@@ -112,7 +110,7 @@ Variables are documented in [`.env.example`](./.env.example). Beyond those:
 
 No published ports. The container reaches Studio at `host.docker.internal:8888` through `host-gateway`, and Remote Control only makes outbound HTTPS requests.
 
-That traffic arrives from the stack's bridge network, not the LAN, so the ai-box UFW rule for the LAN subnet doesn't cover it. After the first `docker compose up`, allow that subnet:
+That traffic arrives from the stack's bridge network, not the LAN, so the ai-box UFW rule for the LAN subnet doesn't cover it. After the first `docker compose up`, allow that subnet (Phase 3 runs this):
 
 ```bash
 sudo ufw allow from "$(docker network inspect agent-loop_default -f '{{(index .IPAM.Config 0).Subnet}}')" to any port 8888 proto tcp
