@@ -280,8 +280,10 @@ Requires=docker.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/usr/bin/docker exec -u agent agent-supervisor tmux new-session -d -s rc /home/agent/bin/rc-loop.sh
-ExecStop=/usr/bin/docker exec -u agent agent-supervisor tmux kill-session -t rc
+TimeoutStartSec=180
+ExecStartPre=/bin/sh -c 'until /usr/bin/docker exec agent-supervisor true 2>/dev/null; do sleep 3; done'
+ExecStart=/usr/bin/docker exec -u agent agent-supervisor sh -c 'tmux has-session -t rc 2>/dev/null || tmux new-session -d -s rc /home/agent/bin/rc-loop.sh'
+ExecStop=-/usr/bin/docker exec -u agent agent-supervisor tmux kill-session -t rc
 
 [Install]
 WantedBy=multi-user.target
@@ -290,6 +292,8 @@ WantedBy=multi-user.target
 ```bash
 sudo systemctl daemon-reload && sudo systemctl enable --now agent-rc.service
 ```
+
+At boot, Docker restarts the container shortly after `docker.service` is up, so `ExecStartPre` waits until `docker exec` works. Starting is idempotent. The unit can't see the container being recreated: after `docker compose up` replaces it, run `sudo systemctl restart agent-rc`.
 
 4. Turn on phone notifications: in the container run `claude`, then `/config`, and enable **Push when actions required** and **Push when Claude decides**. Sign in to the Claude app with the same account.
 5. Harden access: on your Pro/Max account settings, turn on **Require trusted devices**. Viewing or steering a session then needs an enrolled device and a sign-in no older than 18 hours.
