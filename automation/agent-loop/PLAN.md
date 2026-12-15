@@ -194,7 +194,7 @@ Goal: Claude Code, run locally in the container, delegates a task to pi and revi
 
 contagent's agent home is `/home/agent`, and its image includes tmux, `gh`, `jq` and Node (checked in the workstation image). Never set `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` or `CLAUDE_CODE_OAUTH_TOKEN` in this container: each one blocks Remote Control.
 
-The repo clone's `.mcp.json` (gitignored) must not list the `obsidian` MCP servers: here Claude reads and writes the vault files directly. For wake-ups when a line lands in `handoff/local-to-cloud.md`, run `agent-context/agent-memory/scripts/watch-handoff-inotify.sh` under the Monitor tool. It watches the vault clone's `handoff/` directory with `inotifywait`, which the image includes, instead of the obsidian MCP event stream that `watch-local-to-cloud.sh` follows.
+The repo clone's `.mcp.json` (gitignored) must not list the `obsidian` MCP servers: here Claude reads and writes the vault files directly. For wake-ups when a local agent's reply lands in `handoff/replies/` (vault `AGENTS.md`, Briefs and replies), run `agent-context/agent-memory/scripts/watch-handoff-inotify.sh` under the Monitor tool. It watches the vault clone's `handoff/` directory with `inotifywait`, which the image includes, instead of the obsidian MCP event stream that `watch-local-to-cloud.sh` follows.
 
 3. Sign in once, interactively:
 
