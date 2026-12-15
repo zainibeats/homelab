@@ -19,8 +19,8 @@ The loop:
 
 1. You send a task in the Claude app to the Remote Control session.
 2. Claude reads the repo and vault, plans, and writes a tight brief naming the exact files.
-3. Claude dispatches the brief to pi, which edits a worktree and runs the checks it was given.
-4. pi reports back; Claude reviews the diff and check output, then steers, retries or accepts.
+3. Claude dispatches the brief to pi, which edits a worktree.
+4. pi reports back; Claude runs the checks in the worktree, reviews the diff and check output, then steers, retries or accepts.
 5. Claude pushes a branch and opens a PR with `gh`.
 6. You review and approve the PR from your phone (GitHub app or web), then merge.
 
@@ -61,10 +61,10 @@ Status on ai-box:
 | VM with the GPU passed through | Done (Terraform, `terraform/proxmox/ai-box`) |
 | NVIDIA driver, `nvidia-smi` | Done (Studio runs on the GPU) |
 | Docker Engine and Compose | Done |
-| NVIDIA Container Toolkit | Not checked yet |
+| NVIDIA Container Toolkit | Done |
 | Directories for worktrees and the supervisor's home | To do |
 
-1. Check the toolkit. If the command fails, install it with step 4 of the ai-box README (Docker + NVIDIA Container Toolkit), then run it again:
+1. Check the toolkit (already working on ai-box; rerun after driver or Docker upgrades). If the command fails, install it with step 4 of the ai-box README (Docker + NVIDIA Container Toolkit), then run it again:
 
 ```bash
 sudo docker run --rm --gpus all debian:trixie-slim nvidia-smi
@@ -83,7 +83,7 @@ Goal: the supervisor container reaches Studio's OpenAI-compatible API, and Studi
 
 Studio already runs on ai-box (see the ai-box README): `unsloth studio -H 0.0.0.0 -p 8888`, API at `/v1`, keyed with a Bearer token made in Studio (avatar → Settings → API). Two gaps for the loop: it runs by hand, and containers must reach it.
 
-1. Run Studio as a service so it comes back after a reboot. A system unit, `/etc/systemd/system/unsloth-studio.service` (adjust `User` and the binary path to what `command -v unsloth` shows):
+1. Run Studio as a service so it comes back after a reboot. A system unit, `/etc/systemd/system/unsloth-studio.service`, tracked as [`systemd/unsloth-studio.service`](./systemd/unsloth-studio.service). The installer puts the binary at `~/.local/bin/unsloth`; adjust `User` and the path to what `command -v unsloth` shows:
 
 ```ini
 [Unit]
@@ -93,7 +93,7 @@ Wants=network-online.target
 
 [Service]
 User=<admin-user>
-ExecStart=<path-to>/unsloth studio -H 0.0.0.0 -p 8888 --disable-tools
+ExecStart=/home/<admin-user>/.local/bin/unsloth studio -H 0.0.0.0 -p 8888 --disable-tools
 Restart=on-failure
 
 [Install]
@@ -104,9 +104,9 @@ WantedBy=multi-user.target
 sudo systemctl daemon-reload && sudo systemctl enable --now unsloth-studio.service
 ```
 
-`--disable-tools` turns off Studio's own built-in tools, which the API docs recommend when the server is exposed. It doesn't affect function calling for clients. Keep port 8888 LAN-only with UFW (ai-box README, Firewall).
+Studio binds to `127.0.0.1` unless given `-H`. `--disable-tools` forces Studio's server-side tools (Python, terminal, web search) off on every endpoint; the docs recommend it whenever Studio is exposed. TODO: the docs don't say whether it also strips client `tools` from `/v1/chat/completions`. The tool-call test in step 3 runs with the flag on: if `tool_calls` vanish there, drop the flag and rely on UFW alone. The Studio docs don't cover systemd either, so check `journalctl -u unsloth-studio` after the first reboot. Keep port 8888 LAN-only with UFW (ai-box README, Firewall).
 
-2. Start with the model Studio already serves (a MoE model with a `q4_0` KV cache and partial CPU offload; pi needs 64k of context or more). Note the model id that `GET /v1/models` reports: pi uses that id.
+2. Start with the model Studio already serves (a MoE model with a `q4_0` KV cache and partial CPU offload; pi needs 64k of context or more). Note the model id that `GET /v1/models` reports for the entry with `loaded: true` (the docs' example looks like `gemma-4-26B-A4B-it-GGUF`): pi uses that id.
 3. Verify from a throwaway container. The supervisor reaches the host as `host.docker.internal`:
 
 ```bash
@@ -120,7 +120,7 @@ Then send one chat request with a `tools` array and confirm the reply contains a
 
 Goal: pi completes a small edit in a scratch repo using only the local Studio model. Done when the file change lands and no cloud provider was used.
 
-In v1, pi lives inside the supervisor container (Phase 4), so add these steps to your contagent image or run them in the container once. `~/.pi` lives in the agent's home, persisted at `/srv/agent/home`. The contagent image already has Node 24.
+In v1, pi lives inside the supervisor container (Phase 4). The stack's [`Dockerfile`](./Dockerfile) installs a pinned pi on top of the contagent image, so step 1 is for reference. `~/.pi` lives in the agent's home, persisted at `/srv/agent/home`. The contagent image already has Node 24.
 
 1. Install pi. The package moved from `@mariozechner/pi-coding-agent` to `@earendil-works/pi-coding-agent`:
 
@@ -138,7 +138,7 @@ npm install -g --ignore-scripts @earendil-works/pi-coding-agent
       "baseUrl": "http://host.docker.internal:8888/v1",
       "api": "openai-completions",
       "apiKey": "<studio-api-key>",
-      "models": [{ "id": "<studio-model-id>" }]
+      "models": [{ "id": "<studio-model-id>", "contextWindow": 65536 }]
     }
   }
 }
@@ -164,56 +164,30 @@ Rules for this phase:
 
 - Never run pi's `/login` for Anthropic or any other cloud provider. pi has one provider, `local`.
 - pi has no sandbox. In v1 it can touch whatever the supervisor container mounts, so Phase 4 mounts nothing that holds production credentials.
-- Not verified: the exact field names for context size in `models.json`, whether `apiKey` can name an environment variable instead of holding the key, and whether pi needs a one-time `/login` even when only a local provider exists. Check pi's Models Configuration page if the smoke test complains.
+- No `/login` is needed: an `apiKey` in `models.json` is enough for pi to resolve credentials ([pi models docs](https://docs.pi.dev/latest/models)).
+- Set `contextWindow` on the model to the context length Studio serves. pi assumes 128000 when it's missing and compacts too late. `maxTokens` (default 16384) caps output.
+- `apiKey` also accepts `"$NAME"` (environment variable) or `"!command"`. The live file keeps the literal key; switch to `"$STUDIO_API_KEY"` only if the key moves into the container's environment.
 
 ## Phase 4: Supervisor container and pi handoff
 
 Goal: Claude Code, run locally in the container, delegates a task to pi and reviews the result. Done when Claude reports pi's diff from a worktree back to you.
 
 1. The agent uses the existing homelab clone in the admin user's home on ai-box, which is separate from your workstation copy. Make sure it's on a clean, up-to-date `main`.
-2. Commit [`compose.yaml`](./compose.yaml). It uses your contagent image. The repo and the vault clone are mounted at their host paths, as on the workstation, so the repo's `agent-memory` symlink resolves inside the container. The home directory is mounted whole, so the login (`~/.claude`, `~/.claude.json`) and pi config survive rebuilds:
-
-```yaml
-services:
-  supervisor:
-    image: <contagent-image>   # or build: from your contagent repo
-    container_name: agent-supervisor
-    tty: true
-    stdin_open: true
-    restart: unless-stopped
-    working_dir: ${REPO_DIR}
-    extra_hosts:
-      - host.docker.internal:host-gateway
-    environment:
-      - HOST_UID=1000
-      - HOST_GID=1000
-      - AGENT_USER=agent
-    volumes:
-      - ${REPO_DIR}:${REPO_DIR}
-      - ${VAULT_DIR}:${VAULT_DIR}
-      - /srv/agent/worktrees:/workspace/worktrees
-      - /srv/agent/home:/home/agent
-```
-
-```bash
-# automation/agent-loop/.env (gitignored; host paths on ai-box)
-REPO_DIR=/home/<admin-user>/homelab
-VAULT_DIR=/home/<admin-user>/repos/agent-memory
-```
+2. Commit [`compose.yaml`](./compose.yaml), built from the [`Dockerfile`](./Dockerfile) (contagent plus pi and `inotify-tools`). The repo, the vault clone and the worktree directory are mounted at their host paths, as on the workstation, so the repo's `agent-memory` symlink resolves inside the container and the clone's worktree records stay valid on the host (a worktree mounted at another path looks missing to the host's `git worktree prune` and `git gc`, which would delete its records). The home directory is mounted whole, so the login (`~/.claude`, `~/.claude.json`) and pi config survive rebuilds. Host paths come from `.env` ([`.env.example`](./.env.example)).
 
 contagent's agent home is `/home/agent`, and its image includes tmux, `gh`, `jq` and Node (checked in the workstation image). Never set `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` or `CLAUDE_CODE_OAUTH_TOKEN` in this container: each one blocks Remote Control.
 
-The repo clone's `.mcp.json` (gitignored) must not list the `obsidian` MCP servers: here Claude reads and writes the vault files directly. For wake-ups when a line lands in `handoff/local-to-cloud.md`, run `agent-context/agent-memory/scripts/watch-handoff-inotify.sh` under the Monitor tool; it needs `inotify-tools` in the image.
+The repo clone's `.mcp.json` (gitignored) must not list the `obsidian` MCP servers: here Claude reads and writes the vault files directly. For wake-ups when a line lands in `handoff/local-to-cloud.md`, Claude needs a watcher under the Monitor tool. TODO: the existing `agent-context/agent-memory/scripts/watch-local-to-cloud.sh` follows the obsidian MCP event stream, which this container doesn't use; an `inotifywait`-based sibling still has to be written. The image already has `inotify-tools` for it.
 
 3. Sign in once, interactively:
 
 ```bash
-docker compose -f automation/agent-loop/compose.yaml up -d
+cd automation/agent-loop && docker compose up -d --build
 docker exec -it agent-supervisor claude
 # inside: /login, choose your claude.ai account, accept workspace trust, then /exit
 ```
 
-4. Install the pi bridge. I'd start with `pi-delegate`, a Claude Code plugin that drives `pi --mode rpc`. Its defaults were tuned for local models: thinking off, no bash tool, no context files ([repo](https://github.com/LarryStanley/pi-delegate)). In an interactive session:
+4. Install the pi bridge. I'd start with `pi-delegate`, a Claude Code plugin that drives `pi --mode rpc`. Its `pi_dispatch` tool takes the brief as a file (`task_file`, an absolute path) and pi's working directory (`cwd`) on every call, so each dispatch can target its own worktree. Its defaults were tuned for local models: thinking off, tools `read,write,edit` (no bash, so pi can't run the checks; Claude runs them), no context files ([repo](https://github.com/LarryStanley/pi-delegate)). Async dispatches announce completion through a monitor that runs only in interactive CLI sessions; in a Remote Control session use `mode: sync` or poll `pi_status`. In an interactive session:
 
 ```text
 /plugin marketplace add LarryStanley/pi-delegate
@@ -221,19 +195,19 @@ docker exec -it agent-supervisor claude
 /pi-delegate:setup
 ```
 
-Fallback: `pi-delegate-mcp`, which adds batches and mid-run steering ([repo](https://github.com/howznguyen/pi-delegate-mcp)):
+Fallback: `pi-delegate-mcp`, which adds batches and mid-run steering ([repo](https://github.com/howznguyen/pi-delegate-mcp)). It is read-only by default (`read, grep, find, ls`), so allow the edit tools:
 
 ```bash
-claude mcp add pi -e PI_DELEGATE_MODEL=local/<studio-model-id> -- npx -y pi-delegate-mcp
+claude mcp add pi -e PI_DELEGATE_MODEL=local/<studio-model-id> -e PI_DELEGATE_ALLOW_TOOLS=write,edit -- npx -y pi-delegate-mcp@0.1.1
 ```
 
-Both bridges are young, single-author projects (4 and 23 GitHub stars when checked). Expect to pin a version or fork one.
+Both bridges are young, single-author projects (4 and 25 GitHub stars when checked). `pi-delegate-mcp` is pinned above. `pi-delegate` has no tags yet; TODO: pin it to a commit (`c725334` when checked) or a fork.
 
-5. Add a `delegate-to-pi` skill in `.agents/skills/` that fixes the procedure Claude follows for every task:
-   1. Create a worktree: `git worktree add /workspace/worktrees/<task> -b agent/<task>`.
-   2. Write the brief: goal, the exact files to read and edit, the check to run, and what "done" means. No IPs, hostnames, domains, ports, MACs or IDs: the brief ends up in a public PR.
+5. Add a [`delegate-to-pi`](../../.agents/skills/delegate-to-pi/SKILL.md) skill in `.agents/skills/` that fixes the procedure Claude follows for every task:
+   1. Create a worktree: `git worktree add "$WORKTREES_DIR/<task>" -b agent/<task>`.
+   2. Write the brief to `$WORKTREES_DIR/.briefs/<task>.md`, outside the worktree: goal, the exact files to read and edit, the check to run, and what "done" means. No IPs, hostnames, domains, ports, MACs or IDs: the brief ends up in a public PR.
    3. Dispatch to pi with the worktree as its working directory; one task at a time.
-   4. Review `git diff` and the check output in the worktree; steer or re-dispatch at most twice.
+   4. Run the check in the worktree and review `git diff`; steer or re-dispatch at most twice.
    5. If it passes, commit and hand off to Phase 6. If not, report what failed instead of fixing it silently.
 6. Test locally first: `docker exec -it agent-supervisor claude`, then ask for a trivial change ("add a comment to README via pi"). Confirm the worktree, the diff and pi's report.
 
@@ -276,9 +250,9 @@ while true; do
 done
 ```
 
-Pass `REPO_DIR` into the container (add `- REPO_DIR=${REPO_DIR}` under `environment` in the compose file).
+The compose file passes `REPO_DIR` into the container. The tracked copy is [`rc-loop.sh`](./rc-loop.sh); install it with `install -m 755 rc-loop.sh "$AGENT_HOME_DIR/bin/"` (the stack README's Setup).
 
-3. Start it from the host with a systemd unit, `/etc/systemd/system/agent-rc.service`:
+3. Start it from the host with a systemd unit, `/etc/systemd/system/agent-rc.service`, tracked as [`systemd/agent-rc.service`](./systemd/agent-rc.service):
 
 ```ini
 [Unit]
@@ -302,7 +276,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now agent-rc.service
 
 4. Turn on phone notifications: in the container run `claude`, then `/config`, and enable **Push when actions required** and **Push when Claude decides**. Sign in to the Claude app with the same account.
 5. Harden access: on your Pro/Max account settings, turn on **Require trusted devices**. Viewing or steering a session then needs an enrolled device and a sign-in no older than 18 hours.
-6. Leave the permission mode at the default for now, so risky actions become approval prompts on your phone. Before the first start, create `/home/agent/rc-settings.json` containing just `{}`, because the loop passes it. Later, put a short allow list for routine commands (`git worktree`, `git diff`, `gh pr create`) in `rc-settings.json` once you know which prompts are noise.
+6. Leave the permission mode at the default for now, so risky actions become approval prompts on your phone. Before the first start, copy [`rc-settings.example.json`](./rc-settings.example.json) (an empty allow list) to `/home/agent/rc-settings.json`, because the loop passes it. Later, put a short allow list for routine commands (`git worktree`, `git diff`, `gh pr create`) in `rc-settings.json` once you know which prompts are noise.
 
 Capacity 2 lets two Claude sessions exist at once; the `delegate-to-pi` skill still runs one pi task at a time. If the login expires, the loop keeps failing: run `docker exec -it agent-supervisor claude`, `/login`, and it recovers on the next pass.
 
@@ -313,8 +287,8 @@ Goal: the agent can push `agent/*` branches and open PRs, but only you can merge
 GitHub doesn't let you approve your own PR, so the agent needs its own account: PRs it opens are then yours to approve.
 
 1. Create a machine user on GitHub for the agent (GitHub allows one machine account per person), and invite it to the homelab repo as a collaborator with **Write** access.
-2. Create a token for the bot. Fine-grained tokens cover only repos owned by the token's own account or its organizations, so for a collaborator on your personal repo use a classic token with the `repo` scope. The bot can reach only this one repo, so that's the token's whole reach. Store it on the VM only, in `/home/agent`.
-3. Protect `main` with a ruleset: require a pull request with 1 approval, block force pushes and deletions, and give only your account bypass, so you can keep pushing to `main` directly while the bot can't.
+2. Create a token for the bot. GitHub still lists contributing to repos where the user is a collaborator as a fine-grained token limitation, so use a classic token. Give it the `repo` and `read:org` scopes: `public_repo` would cover a public repo, but `gh auth login --with-token` rejects tokens without `repo` and `read:org`. The bot is a collaborator on only this one repo, so that's the token's whole write reach. Store it on the VM only, in `/home/agent`.
+3. Protect `main` with a ruleset: require a pull request with 1 approval, block force pushes and deletions. The bypass list takes roles, not users: add **Repository admin**, which on a personal repo is only you, so you can keep pushing to `main` directly while the bot (Write role) can't. TODO: rulesets on a Free personal repo weren't confirmed in the docs; check that the ruleset saves as Active.
 4. Inside the supervisor container, give git and `gh` the bot's identity:
 
 ```bash
@@ -333,7 +307,7 @@ gh pr create --head agent/<task> --base main \
 ```
 
 6. Review, approve and merge from your phone in the GitHub app. Deploys stay manual for now, as they are today. GitHub Actions with a self-hosted runner is a later step, and it needs care on a public repo (never run workflows from fork PRs on it).
-7. Clean up after a merge or rejection: `git worktree remove /workspace/worktrees/<task>` and delete the branch.
+7. Clean up after a merge or rejection: `git worktree remove "$WORKTREES_DIR/<task>"` and delete the branch.
 
 The PR is the audit record: what was asked, what pi did, what checked it, and who approved it. Agent commits carry the bot's identity, so the history shows which changes came from the loop. The token never leaves the VM; if it leaks, revoke it on GitHub and nothing else changes.
 
@@ -359,7 +333,7 @@ The four numbers worth watching in daily use too: Claude usage per task, pi's fi
 
 1. **More RAM.** If a bigger model needs more of its experts in system RAM, raise the VM to 48 GB (the host has 64 GB). If Studio can't tune the offload well enough, llama-server with `--n-cpu-moe` is a drop-in replacement behind the same API.
 2. **Scheduled runs.** A systemd timer runs `claude -p "<task>"` in the container, and a script posts the result to Matrix. `claude -p` draws from your subscription limits, so keep schedules few.
-3. **pi in its own container.** Mount only `/srv/agent/worktrees`, so pi can't read the main clone, the vault or the tokens.
+3. **pi in its own container.** Mount only the worktree directory, so pi can't read the main clone, the vault or the tokens.
 4. **Matrix as an input.** Claude Code Channels push chat messages into a running session; Telegram and Discord plugins exist and you can build your own ([docs](https://code.claude.com/docs/en/remote-control)). A Matrix channel would be custom work.
 5. **Hermes.** Already installed on ai-box. Bring it back only if you need a durable queue with retries.
 
@@ -378,11 +352,13 @@ The four numbers worth watching in daily use too: Claude usage per task, pi's fi
 
 ## Not verified
 
-- Whether the NVIDIA Container Toolkit is installed on ai-box (Phase 1).
-- Studio's model ids, its function-calling output, and whether it runs cleanly as a systemd service (Phase 2).
-- pi's context-size fields in `models.json`, whether `apiKey` can name an environment variable, and whether pi wants a one-time `/login` with only a local provider (Phase 3).
-- Whether `pi-delegate` lets Claude set pi's working directory per dispatch; the worktree step depends on it (Phase 4).
-- That fine-grained GitHub tokens still can't target a collaborator's access to another user's personal repo (Phase 6); if they can, use one scoped to the homelab repo instead of a classic token.
+Checked Dec 15 against the Studio, pi and GitHub docs and the bridges' source; corrections are in the phases above. Still open:
+
+- Whether Studio's `--disable-tools` also strips client `tools`, and whether Studio runs cleanly under systemd (Phase 2). The docs cover neither.
+- Studio's model id and its function-calling output for the loaded model (Phase 2): only the VM can answer.
+- How `pi-delegate` completion notices behave in a Remote Control session, and how to pin it to a commit (Phase 4).
+- An `inotifywait` watcher for `handoff/local-to-cloud.md` (Phase 4).
+- That repository rulesets work on a Free personal repo (Phase 6).
 
 ## Sources
 
