@@ -1,6 +1,6 @@
 # Agent Access
 
-Plan for giving local AI agents (pi, hermes) their own restricted identity on homelab hosts, instead of the `ansible` SSH key. Status: **draft, nothing applied yet.**
+How local AI agents (pi, Hermes) get their own restricted identity on homelab hosts, instead of the `ansible` SSH key.
 
 ## Goals
 
@@ -51,7 +51,7 @@ The playbook only creates the empty directory. Moving deployed stacks into it is
 
 ## Agent VMs (manual, not in Ansible)
 
-- hermes runs in a Proxmox VM; pi moves to one later. **Until pi moves, `agent` doesn't limit it**: pi runs as the admin user and has that user's keys and docker access.
+- Agents belong on the agent VM (ai-box): Hermes natively, pi inside the agent-loop supervisor container. **An agent running under a user that holds admin or `ansible` keys isn't limited by `agent`**, for example one installed on the admin's workstation: it has that user's keys and docker access.
 - Each VM holds only its own agent key. No `ansible` key, no admin keys.
 - Proxmox firewall on each agent VM: to homelab hosts, allow only `22/tcp`. Allow whatever else the agent needs (Forgejo, LLM endpoint, internet) explicitly.
 
