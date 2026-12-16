@@ -1,6 +1,6 @@
 # Proxmox AI Box
 
-Terraform for a Debian 13 VM on Proxmox VE with an NVIDIA GPU passed through, used to run local LLMs with Unsloth Studio (llama.cpp) for Hermes Agent. Instead of cloning a template, it builds the VM from the Debian cloud image with q35 + OVMF, which PCIe passthrough needs. Models live on a separate disk, so the OS can be rebuilt without downloading them again.
+Terraform for a Debian 13 VM on Proxmox VE with an NVIDIA GPU passed through, used to run local LLMs with Unsloth Studio (llama.cpp) for the [agent loop](../../../automation/agent-loop/README.md) and Hermes Agent. Instead of cloning a template, it builds the VM from the Debian cloud image with q35 + OVMF, which PCIe passthrough needs. Models live on a separate disk, so the OS can be rebuilt without downloading them again.
 
 **Runs on:** a Proxmox node with an NVIDIA GPU ready for passthrough
 
