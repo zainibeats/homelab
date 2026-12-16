@@ -46,13 +46,13 @@ Both call their task file a "brief", but they are separate paths.
 - Docker Engine with Compose and the NVIDIA Container Toolkit. Unsloth Studio must be installed for the admin user and have an API key (Studio: avatar → Settings → API).
 - A contagent image the VM can pull or has built.
 - A clone of this repo and of the agent-memory vault on the VM. The repo clone must be on a clean `main`.
-- A GitHub machine account for the agent (Setup, Phase 6).
+- A GitHub machine account for the agent (Setup, step 5).
 
 ## Setup
 
 Run these on the VM as the admin user, from this folder unless noted.
 
-**Phase 1: GPU and directories**
+**1. GPU and directories**
 
 ```bash
 sudo docker run --rm --gpus all debian:trixie-slim nvidia-smi
@@ -62,7 +62,7 @@ sudo chown -R "$USER:$USER" /srv/agent
 
 If you change `AGENT_HOME_DIR` or `WORKTREES_DIR` in `.env`, use those paths here and below.
 
-**Phase 2: Studio as a service**
+**2. Studio as a service**
 
 ```bash
 command -v unsloth   # the unit expects ~/.local/bin/unsloth
@@ -73,9 +73,9 @@ systemctl --user daemon-reload && systemctl --user enable --now unsloth-studio.s
 sudo loginctl enable-linger "$USER"   # start at boot without a login
 ```
 
-Containers can't reach Studio until the UFW rule in Phase 3 exists, because that rule needs the stack's network.
+Containers can't reach Studio until the UFW rule in step 3 exists, because that rule needs the stack's network.
 
-**Phase 3–4: Supervisor container and pi**
+**3. Supervisor container and pi**
 
 ```bash
 cp .env.example .env   # set CONTAGENT_IMAGE, REPO_DIR, VAULT_DIR, HOST_UID, HOST_GID
@@ -108,7 +108,7 @@ docker exec -it -u agent agent-supervisor bash -c \
 
 Then, in `docker exec -it -u agent agent-supervisor claude`, ask for a trivial change through the [`delegate-to-pi`](../../.agents/skills/delegate-to-pi/SKILL.md) skill. Confirm the worktree, the diff and pi's report.
 
-**Phase 5: Remote Control**
+**4. Remote Control**
 
 ```bash
 install -m 755 rc-loop.sh /srv/agent/home/bin/rc-loop.sh
@@ -121,7 +121,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now agent-rc.service
 
 Then, in the container's `claude`, open `/config` and turn on **Push when actions required** and **Push when Claude decides**, and sign in to the Claude app with the same account. On the claude.ai account, turn on **Require trusted devices**: viewing or steering a session then needs an enrolled device and a sign-in under 18 hours old.
 
-**Phase 6: GitHub PR gate**
+**5. GitHub PR gate**
 
 GitHub doesn't let you approve your own PR, so the agent opens PRs from its own account:
 
@@ -159,7 +159,7 @@ Variables are documented in [`.env.example`](./.env.example). Beyond those:
 
 No published ports. The container reaches Studio at `host.docker.internal:8888` through `host-gateway`, and Remote Control only makes outbound HTTPS requests.
 
-That traffic arrives from the stack's bridge network, not the LAN, so the ai-box UFW rule for the LAN subnet doesn't cover it. After the first `docker compose up`, allow that subnet (Phase 3 runs this):
+That traffic arrives from the stack's bridge network, not the LAN, so the ai-box UFW rule for the LAN subnet doesn't cover it. After the first `docker compose up`, allow that subnet (step 3 runs this):
 
 ```bash
 sudo ufw allow from "$(docker network inspect agent-loop_default -f '{{(index .IPAM.Config 0).Subnet}}')" to any port 8888 proto tcp
@@ -176,8 +176,8 @@ sudo ufw allow from "$(docker network inspect agent-loop_default -f '{{(index .I
 - **The Remote Control loop keeps restarting:** the login has probably expired. Run `docker exec -it -u agent agent-supervisor claude` and `/login`; the next pass recovers. Read the loop's output with `docker exec -it -u agent agent-supervisor tmux attach -t rc`.
 - **Remote Control refuses to start:** it needs a full claude.ai login; API keys and `claude setup-token` tokens are refused ([docs](https://code.claude.com/docs/en/remote-control)). After about 10 minutes without network it exits, and the loop restarts it.
 - **Remote Control gone after `docker compose up`:** recreating the container ends the tmux session, and systemd doesn't notice. Run `sudo systemctl restart agent-rc`.
-- **`Workspace not trusted`:** the first `claude remote-control` run in Phase 5 wasn't done by hand in `REPO_DIR`.
-- **pi times out or can't connect:** check the UFW rule above and `systemctl --user status unsloth-studio`, then run the `/v1/models` curl from Phase 2.
+- **`Workspace not trusted`:** the first `claude remote-control` run in step 4 wasn't done by hand in `REPO_DIR`.
+- **pi times out or can't connect:** check the UFW rule above and `systemctl --user status unsloth-studio`, then run the `/v1/models` curl from step 2.
 - **`pi` or `claude`: command not found** in `docker exec … bash -lc`: a login shell runs `/etc/profile`, which resets `PATH` and drops `/opt/npm-global/bin`. Use `bash -c`.
 - **Tool calls come back as plain text:** this is the model's chat template. Try another quant or model in Studio.
 - **pi's replies are empty or cut off:** the model spent its output on thinking. Check that the model entry has `reasoning: true` with `thinkingFormat: "qwen-chat-template"` and that `defaultThinkingLevel` is `off` (see Configuration).
