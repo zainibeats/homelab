@@ -1,6 +1,6 @@
 # Agent Access
 
-Plan for giving local AI agents (pi, hermes) their own restricted identity on homelab hosts, instead of the `ansible` SSH key. Status: **draft, nothing applied yet.**
+How local AI agents (pi, Hermes) get their own restricted identity on homelab hosts, instead of the `ansible` SSH key.
 
 ## Goals
 
@@ -51,9 +51,28 @@ The playbook only creates the empty directory. Moving deployed stacks into it is
 
 ## Agent VMs (manual, not in Ansible)
 
-- hermes runs in a Proxmox VM; pi moves to one later. **Until pi moves, `agent` doesn't limit it**: pi runs as the admin user and has that user's keys and docker access.
+- Agents belong on the agent VM (ai-box): Hermes natively, pi inside the agent-loop supervisor container. **An agent running under a user that holds admin or `ansible` keys isn't limited by `agent`**, for example one installed on the admin's workstation: it has that user's keys and docker access.
 - Each VM holds only its own agent key. No `ansible` key, no admin keys.
 - Proxmox firewall on each agent VM: to homelab hosts, allow only `22/tcp`. Allow whatever else the agent needs (Forgejo, LLM endpoint, internet) explicitly.
+
+## Proxmox API (read-only token)
+
+Agents read Proxmox through the API with a privilege-separated token that has only `PVEAuditor`, used by the [`proxmox-readonly`](../.agents/skills/proxmox-readonly/SKILL.md) skill. As root on the Proxmox host (`!` needs single quotes):
+
+```bash
+pveum user add agent@pve --comment "AI agents, read-only"
+pveum acl modify / --users agent@pve --roles PVEAuditor
+pveum user token add agent@pve <agent> --privsep 1 --comment "<agent> read-only"   # prints the secret once
+pveum acl modify / --tokens 'agent@pve!<agent>' --roles PVEAuditor
+```
+
+A privilege-separated token gets only what both its own ACL and its user's allow. Put the secret in the agent's own env file on its VM, never in a repo or vault. Test from the agent VM, verifying TLS with the host's CA (`/etc/pve/pve-root-ca.pem`), never `-k`:
+
+```bash
+curl -s --cacert pve-root-ca.pem -H 'Authorization: PVEAPIToken=agent@pve!<agent>=<secret>' https://<proxmox-host>:8006/api2/json/nodes
+```
+
+It returns the node list, and any write returns 403. Only the `PVEAPIToken=<user>!<token>=<secret>` header form works. If TLS fails on an IP after the host's address changed, the node certificate still lists the old IP: run `pvecm updatecerts --force` and restart `pveproxy` (same root CA). Revoke with `pveum user token remove agent@pve <agent>`.
 
 ## Git server (Forgejo)
 

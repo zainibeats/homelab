@@ -17,6 +17,18 @@ Rules for adding or changing anything in this repo. Stacks run straight from a c
 - A gitignored live copy of a compose file (e.g. `monitoring/monitoring-home/docker-compose.yml`) must keep the same `name:` line as its example.
 - To move a stack folder, follow [Moving a stack folder](./DEPLOYING.md#moving-a-stack-folder).
 
+## Where information goes
+
+Three stores, each with one job. Write a fact in one place only and link to it from the others. This repo may point to the private stores by name (e.g. "the address is in the private docs") but never copies from them.
+
+| Store | Visibility | Holds |
+| --- | --- | --- |
+| This repo | Public | How things are built and run: stacks, playbooks, Terraform, READMEs, runbooks. Sanitized: placeholders instead of real addresses, hostnames and IDs. Written for a reader who knows nothing else about the homelab. |
+| Private homelab docs | Private | Live facts: addresses, hostnames, hardware, inventory, network maps, environment-specific procedures. |
+| Agent memory | Private | For agents: decisions and their reasons, history, in-flight work and status, how agents behave. It links to this repo instead of repeating it. |
+
+A rule of thumb: if it would still be true and useful to a stranger cloning the repo, it goes here; if it's a live value, it goes in the private docs; if it's why, when or what's next, it goes in agent memory.
+
 ## Live files and examples
 
 - Live config, secrets, and state are never tracked: `.env`, `*.env`, live inventories, vault files, `terraform.tfvars`, `*.tfstate`, `acme.json`, data folders. Each has a tracked example next to it.

@@ -1,8 +1,32 @@
 # Agent Loop
 
-Claude Code supervises, pi does the work on a local model, and GitHub PRs gate every change. The supervisor container runs Claude Code (signed in with my subscription) under Remote Control so I can hand it tasks from my phone. Claude delegates edits to [pi](https://pi.dev) in a git worktree, and pi talks to Unsloth Studio on the host. The reasoning, decisions and open questions are in [PLAN.md](./PLAN.md). This README is the deploy order.
+Claude Code supervises, pi does the work on a local model, and GitHub PRs gate every change. The supervisor container runs Claude Code (signed in with my subscription) under Remote Control so I can hand it tasks from my phone. Claude delegates edits to [pi](https://pi.dev) in a git worktree, and pi talks to Unsloth Studio on the host.
 
 **Runs on:** the agent VM: a host with an NVIDIA GPU running Unsloth Studio natively (see the [ai-box README](../../terraform/proxmox/ai-box/README.md)).
+
+## How it works
+
+| Layer | Component |
+| --- | --- |
+| Trigger | Me, from the Claude app (phone or web), through Remote Control |
+| Supervisor | Claude Code in a contagent container, signed in with my subscription, run by `rc-loop.sh` under tmux and a systemd unit |
+| Bridge | [`pi-delegate`](https://github.com/LarryStanley/pi-delegate), a Claude Code plugin that drives `pi --mode rpc` |
+| Worker | pi in a git worktree, inside the same container |
+| Inference | Unsloth Studio on the host GPU, OpenAI-compatible API |
+| Gate | GitHub branch protection; the agent opens PRs from a bot account |
+
+1. I send a task to the Remote Control session.
+2. Claude plans and writes a brief naming the exact files, then dispatches it to pi in a fresh worktree.
+3. Claude runs the checks, reviews pi's diff, and steers or retries.
+4. Claude pushes an `agent/*` branch and opens a PR. I approve and merge from my phone.
+
+Design rules:
+
+- One pi task at a time: an 8 GB GPU serves one worker.
+- pi has one provider, the local Studio model. It never signs in to Claude or any cloud provider; only the `claude` binary uses the subscription.
+- pi has no sandbox and can touch whatever the container mounts, so the container holds no production credentials.
+- The repo is public, so briefs, pi's reports and PR text never contain IPs, hostnames, domains, ports, MACs or IDs.
+- The worker model is configuration: swapping it means loading another model in Studio and changing pi's model id ([`evals/`](./evals/README.md) decides whether it's better).
 
 ## Two ways Claude delegates
 
@@ -22,11 +46,11 @@ Both call their task file a "brief", but they are separate paths.
 - Docker Engine with Compose and the NVIDIA Container Toolkit. Unsloth Studio must be installed for the admin user and have an API key (Studio: avatar → Settings → API).
 - A contagent image the VM can pull or has built.
 - A clone of this repo and of the agent-memory vault on the VM. The repo clone must be on a clean `main`.
-- A GitHub machine account for the agent (PLAN.md, Phase 6).
+- A GitHub machine account for the agent (Setup, Phase 6).
 
 ## Setup
 
-Run these on the VM as the admin user, from this folder unless noted. Each phase's "done when" check is in [PLAN.md](./PLAN.md).
+Run these on the VM as the admin user, from this folder unless noted.
 
 **Phase 1: GPU and directories**
 
@@ -95,11 +119,17 @@ sudo install -m 644 systemd/agent-rc.service /etc/systemd/system/agent-rc.servic
 sudo systemctl daemon-reload && sudo systemctl enable --now agent-rc.service
 ```
 
-Then turn on push notifications in `/config` and **Require trusted devices** on your account (PLAN.md, Phase 5).
+Then, in the container's `claude`, open `/config` and turn on **Push when actions required** and **Push when Claude decides**, and sign in to the Claude app with the same account. On the claude.ai account, turn on **Require trusted devices**: viewing or steering a session then needs an enrolled device and a sign-in under 18 hours old.
 
 **Phase 6: GitHub PR gate**
 
-First create the bot account, its token and the ruleset on GitHub (PLAN.md, Phase 6). Then, with the bot's classic token saved in `/srv/agent/home/.gh-token` (mode 600):
+GitHub doesn't let you approve your own PR, so the agent opens PRs from its own account:
+
+1. Create a machine user for the agent and invite it to this repo as a collaborator with **Write** access.
+2. Create a **classic** token for it with the `repo` and `read:org` scopes. Fine-grained tokens can't contribute to repos where the user is only a collaborator, and `gh auth login --with-token` rejects tokens without those two scopes. The bot collaborates on this repo only, so that's the token's whole write reach. Save it as `/srv/agent/home/.gh-token` (mode 600).
+3. Protect `main` with a ruleset: require a pull request with 1 approval, block force pushes and deletions, and add the **Repository admin** role to the bypass list. On a personal repo that role is only you, so you can still push to `main` while the bot can't.
+
+Then give git and `gh` in the container the bot's identity:
 
 ```bash
 docker exec -it -u agent agent-supervisor bash -c '
@@ -109,16 +139,21 @@ docker exec -it -u agent agent-supervisor bash -c '
   git config --global url."https://github.com/".insteadOf "git@github.com:"'
 ```
 
+The host clone's `origin` is SSH, and the container has only the bot's HTTPS token. The `insteadOf` rule, in the container's git config only, sends GitHub SSH URLs over HTTPS.
+
 ## Configuration
 
 Variables are documented in [`.env.example`](./.env.example). Beyond those:
 
-- **Live files outside the repo:** pi's config is at `$AGENT_HOME_DIR/.pi/agent/` and holds the Studio key. The loop and its settings are at `$AGENT_HOME_DIR/bin/rc-loop.sh` and `$AGENT_HOME_DIR/rc-settings.json`. A model swap is a PR to [`pi/models.example.json`](./pi/models.example.json) plus the same edit to the live file (PLAN.md, Phase 7).
+- **Live files outside the repo:** pi's config is at `$AGENT_HOME_DIR/.pi/agent/` and holds the Studio key. The loop and its settings are at `$AGENT_HOME_DIR/bin/rc-loop.sh` and `$AGENT_HOME_DIR/rc-settings.json`. A model swap is a PR to [`pi/models.example.json`](./pi/models.example.json) plus the same edit to the live file, with eval numbers ([`evals/`](./evals/README.md)).
 - **pi version:** pinned by `PI_VERSION`. Bump it and rebuild with `docker compose up -d --build`.
 - **No Anthropic env vars:** never add `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` or `CLAUDE_CODE_OAUTH_TOKEN` to the container. Each one blocks Remote Control.
 - **`docker exec` needs `-u agent`:** it skips contagent's entrypoint, so without the flag Claude runs as root and looks for its login in `/root`.
 - **Repo `.mcp.json`:** it must not list the obsidian MCP servers. In the container, Claude reads the vault files directly.
-- **Evals:** run `evals/run.sh` inside the container and paste the row it prints into [`evals/results.md`](./evals/results.md).
+- **pi model entry:** `reasoning: true` with `thinkingFormat: "qwen-chat-template"` makes pi send `enable_thinking: false` at thinking level `off`. Without it, Studio's default (thinking on) spends the whole output budget on reasoning. `maxTokensField: "max_tokens"` stops pi sending `max_completion_tokens`, which non-OpenAI servers may ignore. Set `contextWindow` to the `max_context_length` that `/v1/models` reports; pi assumes 128000 otherwise.
+- **Bridge:** `pi_dispatch` takes the brief as a file (`task_file`) and a `cwd` per call. Its defaults suit local models: thinking off, tools `read,write,edit` (no bash; Claude runs the checks). Async completion notices only arrive in interactive CLI sessions, so in Remote Control use `mode: sync` or poll `pi_status`. `pi-delegate` has no release tags. Fallback bridge: [`pi-delegate-mcp`](https://github.com/howznguyen/pi-delegate-mcp), which is read-only unless `PI_DELEGATE_ALLOW_TOOLS=write,edit` is set.
+- **Permissions:** the loop runs in the default permission mode, so risky actions become approval prompts on your phone. `rc-settings.json` starts with an empty allow list; add routine commands (`git worktree`, `git diff`, `gh pr create`) once you know which prompts are noise.
+- **Evals:** run `evals/run.sh` inside the container and paste the row it prints into [`evals/results.md`](./evals/results.md). See [`evals/README.md`](./evals/README.md).
 
 ## Routing & Ports
 
@@ -139,9 +174,10 @@ sudo ufw allow from "$(docker network inspect agent-loop_default -f '{{(index .I
 ## Troubleshooting
 
 - **The Remote Control loop keeps restarting:** the login has probably expired. Run `docker exec -it -u agent agent-supervisor claude` and `/login`; the next pass recovers. Read the loop's output with `docker exec -it -u agent agent-supervisor tmux attach -t rc`.
+- **Remote Control refuses to start:** it needs a full claude.ai login; API keys and `claude setup-token` tokens are refused ([docs](https://code.claude.com/docs/en/remote-control)). After about 10 minutes without network it exits, and the loop restarts it.
 - **Remote Control gone after `docker compose up`:** recreating the container ends the tmux session, and systemd doesn't notice. Run `sudo systemctl restart agent-rc`.
 - **`Workspace not trusted`:** the first `claude remote-control` run in Phase 5 wasn't done by hand in `REPO_DIR`.
 - **pi times out or can't connect:** check the UFW rule above and `systemctl --user status unsloth-studio`, then run the `/v1/models` curl from Phase 2.
 - **`pi` or `claude`: command not found** in `docker exec … bash -lc`: a login shell runs `/etc/profile`, which resets `PATH` and drops `/opt/npm-global/bin`. Use `bash -c`.
 - **Tool calls come back as plain text:** this is the model's chat template. Try another quant or model in Studio.
-- **pi's replies are empty or cut off:** the model spent its output on thinking. Check that the model entry has `reasoning: true` with `thinkingFormat: "qwen-chat-template"` and that `defaultThinkingLevel` is `off` (PLAN.md, Phase 3).
+- **pi's replies are empty or cut off:** the model spent its output on thinking. Check that the model entry has `reasoning: true` with `thinkingFormat: "qwen-chat-template"` and that `defaultThinkingLevel` is `off` (see Configuration).

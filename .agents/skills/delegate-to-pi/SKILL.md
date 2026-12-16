@@ -5,7 +5,7 @@ description: Hand a coding task to the local pi agent in its own git worktree, c
 
 # Delegate to pi
 
-The procedure for every task handed to pi in the [agent loop](../../../automation/agent-loop/README.md). Claude plans, writes the brief, checks and reviews. pi writes the change. A PR that the owner approves gates the merge. Background is in [PLAN.md](../../../automation/agent-loop/PLAN.md), Phases 4 and 6.
+The procedure for every task handed to pi in the [agent loop](../../../automation/agent-loop/README.md). Claude plans, writes the brief, checks and reviews. pi writes the change. A PR that the owner approves gates the merge. Setup and background: the stack README.
 
 ## Public by default
 
