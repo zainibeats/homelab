@@ -62,13 +62,6 @@
           type: uptimekuma
           url: "http://{{HOMEPAGE_VAR_MONITOR_HOST}}:3001"
           slug: apps
-- Network:
-    - UDR7 Router:
-        href: https://account.ui.com
-        description: Remote Site Management
-        icon: ubiquiti.png
-        ping: "http://{{HOMEPAGE_VAR_ROUTER_HOST}}"
-
 - Management (Local):
     - Portainer:
         href: "https://{{HOMEPAGE_VAR_APP_HOST}}:9443"
@@ -110,7 +103,7 @@
     - Unsloth Studio:
         href: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8888"
         description: LLM Fine-Tuning & Serving
-        icon: unsloth.png
+        icon: sh-unsloth.png
         siteMonitor: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8888"
 - IoT and SmartHome:
     - Home Assistant:
