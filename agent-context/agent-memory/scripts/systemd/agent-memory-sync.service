@@ -3,7 +3,7 @@ Description=Auto-sync agent-memory vault repo (commit, pull --rebase, push)
 
 [Service]
 Type=oneshot
-ExecStart=/home/cheyenne/.local/bin/agent-memory-sync.sh
+ExecStart=%h/.local/bin/agent-memory-sync.sh
 
 [Install]
 WantedBy=default.target
