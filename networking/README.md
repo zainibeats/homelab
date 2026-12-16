@@ -6,7 +6,7 @@ Reverse proxy, dynamic DNS, and remote access stacks.
 
 ### Networking & Proxy
 - **[Traefik](./traefik/README.md)** - Edge router and reverse proxy with automated SSL via Cloudflare
-- **[DDClient](./ddclient/README.md)** - Dynamic DNS updater for Cloudflare using ddclient docker image
+- **[DDClient](./ddclient/README.md)** - Dynamic DNS updater for Cloudflare
 
 ### Remote Access
 - **[WireGuard](./wireguard/README.md)** - WireGuard VPN for secure remote access to homelab and services
