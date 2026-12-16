@@ -41,12 +41,6 @@ layout:
     tab: Home
     icon: mdi-hospital-box-#FFFFFF
 
-  Network:
-    style: row
-    columns: 1
-    tab: Home
-    icon: mdi-lan-#FFFFFF
-
   Arr Suite:
     style: row
     columns: 1
