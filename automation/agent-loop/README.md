@@ -4,6 +4,19 @@ Claude Code supervises, pi does the work on a local model, and GitHub PRs gate e
 
 **Runs on:** the agent VM: a host with an NVIDIA GPU running Unsloth Studio natively (see the [ai-box README](../../terraform/proxmox/ai-box/README.md)).
 
+## Two ways Claude delegates
+
+Both call their task file a "brief", but they are separate paths.
+
+| | Code work | Ops work |
+|---|---|---|
+| For | Changes to this repo | Host-side checks and changes, private-docs lookups, anything that isn't a PR to this repo |
+| Worker | pi, through `pi_dispatch` | pi by default; Hermes (on standby) when the job needs host access that pi, in its container, lacks |
+| Brief | `$WORKTREES_DIR/.briefs/<task>.md`, public (it goes in the PR) | `handoff/briefs/<ID>.md` in the agent-memory vault, private |
+| Started by | Claude, from the supervisor | Me, by hand: "do `handoff/briefs/<ID>.md`". No crons |
+| Result | A diff in a worktree; Claude checks it and opens a PR | A reply file, `handoff/replies/<ID>.md`; Claude records it |
+| Procedure | [delegate-to-pi skill](../../.agents/skills/delegate-to-pi/SKILL.md) | [Briefs and replies](../../agent-context/agent-memory/README.md#briefs-and-replies) |
+
 ## Prerequisites
 
 - Docker Engine with Compose and the NVIDIA Container Toolkit. Unsloth Studio must be installed for the admin user and have an API key (Studio: avatar → Settings → API).

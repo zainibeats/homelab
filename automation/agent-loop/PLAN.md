@@ -27,7 +27,7 @@ The loop:
 Decisions:
 
 - Agent VM = ai-box, the Debian 13 VM built by `terraform/proxmox/ai-box`, with the GPU passed through.
-- pi, not Hermes, is the worker (Dec 15): the three-tier you > Claude > pi workflow fits pi best. The Hermes migration is paused. Hermes returns only if a durable task queue is needed.
+- pi, not Hermes, is the worker (Dec 15): the three-tier you > Claude > pi workflow fits pi best. The Hermes migration is paused. (Dec 16) Meanwhile Hermes is on standby: an alternative technician for vault briefs that need host access, which pi lacks while it shares the supervisor's container. You run it by hand; no crons. A fuller Hermes role returns only if a durable task queue is needed.
 - Inference is the Unsloth Studio instance already running on ai-box, not a separate llama-server. It is llama.cpp with an OpenAI-compatible API, so pi talks to it like any local endpoint.
 - The homelab repo stays on GitHub (Dec 13 decision). The PR gate is GitHub, not Forgejo.
 - One pi task at a time: 8 GB of VRAM serves one worker.
@@ -48,7 +48,7 @@ The first version (Dec 14) assumed a fresh VM. What exists instead, and how the 
 | VM joined to NetBird | LAN only | Dropped. Remote Control needs only outbound HTTPS, and PR approval happens on GitHub |
 | Homelab repo and PR gate on Forgejo (`agent-bot`, `tea`, Forgejo Actions) | Homelab repo on GitHub only | Phase 6 rewritten for GitHub: a bot account, `gh`, branch protection |
 | Agent clone under `/srv/agent/repos` | An existing clone in the admin user's home | The supervisor uses that clone |
-| Hermes out of v1 | Hermes installed and configured on ai-box | Hermes stays installed but idle; the migration is paused, not undone |
+| Hermes out of v1 | Hermes installed and configured on ai-box | Hermes stays installed, on standby for vault briefs that need host access; the migration is paused, not undone |
 
 ## Phase 1: Agent VM and GPU
 
@@ -359,7 +359,7 @@ The four numbers worth watching in daily use too: Claude usage per task, pi's fi
 2. **Scheduled runs.** A systemd timer runs `claude -p "<task>"` in the container, and a script posts the result to Matrix. `claude -p` draws from your subscription limits, so keep schedules few.
 3. **pi in its own container.** Mount only the worktree directory, so pi can't read the main clone, the vault or the tokens.
 4. **Matrix as an input.** Claude Code Channels push chat messages into a running session; Telegram and Discord plugins exist and you can build your own ([docs](https://code.claude.com/docs/en/remote-control)). A Matrix channel would be custom work.
-5. **Hermes.** Already installed on ai-box. Bring it back only if you need a durable queue with retries.
+5. **Hermes.** Already installed on ai-box and on standby for vault briefs that need host access while pi is confined to its container. A fuller role only if you need a durable queue with retries.
 
 ## Risks
 

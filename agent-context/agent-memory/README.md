@@ -30,12 +30,14 @@ Claude Code is the manager and keeps all the memory. A local agent is a technici
 - `handoff/briefs/<ID>.md`: Claude Code writes one per job, with the goal, the homelab context for that job (sanitized), rules, exact steps and the reply format. For what it leaves out on purpose (addresses, hostnames), it points to the private docs or a quick check. The template is in the vault's `AGENTS.md`.
 - `handoff/replies/<ID>.md`: the local agent creates it once, when done or blocked. It writes nothing else in the vault.
 - IDs are `YYYYMMDD-N`, today's UTC date plus a counter, never reused.
-- I start pi by hand with "do `handoff/briefs/<ID>.md`". Claude Code then records the result, ticks tasks, files facts and deletes the brief and the reply.
+- I start the local agent by hand with "do `handoff/briefs/<ID>.md`". pi is the default. Hermes is on standby for jobs that need host access, since it runs as the host user and pi is confined to the supervisor's container (Dec 16 2026; temporary). Claude Code then records the result, ticks tasks, files facts and deletes the brief and the reply.
 - Until Dec 15 2026 this was one file per direction (`handoff/cloud-to-local.md`, `handoff/local-to-cloud.md`) with `ask#` lines. Separate files per job mean a local agent never edits a shared file.
 
 ## Human in the loop
 
-For now I keep a human between Claude Code and pi, until I give them more trust and autonomy. A new reply can wake Claude Code automatically (see the scripts below). I run pi by hand on each brief. There are no file-triggered pi runs.
+For now I keep a human between Claude Code and the local agents, until I give them more trust and autonomy. A new reply can wake Claude Code automatically (see the scripts below). I run each local agent by hand on a brief. There are no crons, timers or file-triggered runs, for pi or Hermes.
+
+Code changes to this repo take a different path: Claude Code dispatches pi straight into a worktree and opens a PR, with no vault brief. See [Two ways Claude delegates](../../automation/agent-loop/README.md#two-ways-claude-delegates).
 
 ## Scripts
 
