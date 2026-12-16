@@ -1,7 +1,5 @@
 # Claude + pi agent loop: phased build plan
 
-Dec 14, 2026, revised Dec 15 to match what's built on ai-box · Cheyenne
-
 ## Overview
 
 One agent VM (ai-box) runs the whole loop. Claude Code plans, supervises and reviews; pi does the work on a local model; GitHub PRs gate every change. You reach it from your phone through Claude Code Remote Control. Three tiers: you > Claude > pi.
@@ -27,44 +25,20 @@ The loop:
 Decisions:
 
 - Agent VM = ai-box, the Debian 13 VM built by `terraform/proxmox/ai-box`, with the GPU passed through.
-- pi, not Hermes, is the worker (Dec 15): the three-tier you > Claude > pi workflow fits pi best. The Hermes migration is paused. (Dec 16) Meanwhile Hermes is on standby: an alternative technician for vault briefs that need host access, which pi lacks while it shares the supervisor's container. You run it by hand; no crons. A fuller Hermes role returns only if a durable task queue is needed.
-- Inference is the Unsloth Studio instance already running on ai-box, not a separate llama-server. It is llama.cpp with an OpenAI-compatible API, so pi talks to it like any local endpoint.
-- The homelab repo stays on GitHub (Dec 13 decision). The PR gate is GitHub, not Forgejo.
+- The VM runs Debian 13 with 8 vCPU, 32 GB of RAM, an 80 GB boot disk and a separate models disk for Studio's Hugging Face cache. It stays on the LAN: Remote Control needs only outbound HTTPS, and PRs are approved on GitHub.
+- pi is the worker: it fits the three-tier you > Claude > pi loop. Hermes, also installed on the VM, is an optional technician for jobs that need host access pi lacks in the container; you start it by hand on a brief, never on a schedule.
+- Inference is Unsloth Studio, running natively on the VM, not a separate llama-server. It is llama.cpp with an OpenAI-compatible API, so pi talks to it like any local endpoint.
+- The homelab repo lives on GitHub, so GitHub is the PR gate.
 - One pi task at a time: 8 GB of VRAM serves one worker.
 - The worker model is config, not architecture. Swapping it means loading another model in Studio and updating pi's model id; nothing in Claude or the loop changes.
 - pi never signs in to Claude. Only the unmodified `claude` binary uses your subscription.
 - The repo is public, so PR titles and descriptions are public. Briefs and reports that go into a PR follow the same rule as the repo: no IPs, hostnames, domains, ports, MACs or IDs.
 
-## Differences from the original plan
-
-The first version (Dec 14) assumed a fresh VM. What exists instead, and how the plan changed:
-
-| Original assumption | What we have | Effect on the plan |
-| --- | --- | --- |
-| Ubuntu 24.04 LTS | Debian 13, from the Debian cloud image | Debian commands; the ai-box README has the driver and toolkit steps |
-| 48 GB RAM | 32 GB, 8 vCPU | Enough to start: Studio already serves the current MoE model with part of it offloaded to the CPU. The Proxmox host has 64 GB, so raise `memory_mb` later if a bigger model needs more |
-| 150 GB disk, models under `/srv/agent/models` | 80 GB boot disk plus a separate models disk at `/var/lib/models` (Studio's Hugging Face cache) | No GGUF download step; Studio manages models |
-| llama-server in Docker with MoE expert offload and a `worker` alias | Unsloth Studio, native, port 8888, Bearer API key | Phase 2 becomes "make Studio reachable and keep it running" |
-| VM joined to NetBird | LAN only | Dropped. Remote Control needs only outbound HTTPS, and PR approval happens on GitHub |
-| Homelab repo and PR gate on Forgejo (`agent-bot`, `tea`, Forgejo Actions) | Homelab repo on GitHub only | Phase 6 rewritten for GitHub: a bot account, `gh`, branch protection |
-| Agent clone under `/srv/agent/repos` | An existing clone in the admin user's home | The supervisor uses that clone |
-| Hermes out of v1 | Hermes installed and configured on ai-box | Hermes stays installed, on standby for vault briefs that need host access; the migration is paused, not undone |
-
 ## Phase 1: Agent VM and GPU
 
 Goal: a container on the VM can see the 3070 Ti. Done when `docker run --gpus all … nvidia-smi` prints the card.
 
-Status on ai-box:
-
-| Step | Status |
-| --- | --- |
-| VM with the GPU passed through | Done (Terraform, `terraform/proxmox/ai-box`) |
-| NVIDIA driver, `nvidia-smi` | Done (Studio runs on the GPU) |
-| Docker Engine and Compose | Done |
-| NVIDIA Container Toolkit | Done |
-| Directories for worktrees and the supervisor's home | To do |
-
-1. Check the toolkit (already working on ai-box; rerun after driver or Docker upgrades). If the command fails, install it with step 4 of the ai-box README (Docker + NVIDIA Container Toolkit), then run it again:
+1. Check the toolkit (rerun after driver or Docker upgrades). If the command fails, install it with step 4 of the ai-box README (Docker + NVIDIA Container Toolkit), then run it again:
 
 ```bash
 sudo docker run --rm --gpus all debian:trixie-slim nvidia-smi
@@ -81,9 +55,9 @@ sudo chown -R "$USER:$USER" /srv/agent
 
 Goal: the supervisor container reaches Studio's OpenAI-compatible API, and Studio survives reboots. Done when a tool-calling request from inside a container returns a well-formed tool call.
 
-Studio already runs on ai-box (see the ai-box README): `unsloth studio -H 0.0.0.0 -p 8888`, API at `/v1`, keyed with a Bearer token made in Studio (avatar → Settings → API). Two gaps for the loop: it runs by hand, and containers must reach it.
+Studio runs natively on the VM (see the ai-box README): `unsloth studio -H 0.0.0.0 -p 8888`, API at `/v1`, keyed with a Bearer token made in Studio (avatar → Settings → API). The loop needs it to run as a service and to be reachable from containers.
 
-1. Run Studio as a service so it comes back after a reboot. Done on ai-box: a user unit of the admin user, `~/.config/systemd/user/unsloth-studio.service`, enabled, with linger on so it starts at boot without a login. Tracked as [`systemd/unsloth-studio.service`](./systemd/unsloth-studio.service), matching the live unit:
+1. Run Studio as a user unit of the admin user, `~/.config/systemd/user/unsloth-studio.service`, with linger on so it starts at boot without a login. Tracked as [`systemd/unsloth-studio.service`](./systemd/unsloth-studio.service):
 
 ```ini
 [Unit]
@@ -111,9 +85,9 @@ sudo loginctl enable-linger "$USER"
 
 Studio binds to `127.0.0.1` unless given `-H`. A system unit can't order itself after a user unit, so `agent-rc.service` doesn't wait for Studio; pi only needs Studio when a task runs. Keep port 8888 LAN-only with UFW (ai-box README, Firewall).
 
-`--disable-tools` forces Studio's server-side tools (Python, terminal, web search) off on every endpoint, and the docs recommend it whenever Studio is exposed. The live unit runs without it, and client tool calls work that way (tested Dec 15). TODO: add the flag and rerun the tool-call test in step 3; keep it if `tool_calls` still come back.
+`--disable-tools` forces Studio's server-side tools (Python, terminal, web search) off on every endpoint, and the docs recommend it whenever Studio is exposed. Whether it also strips the client's `tools` is untested (see Open questions): add the flag, rerun the tool-call test in step 3, and keep it if `tool_calls` still come back.
 
-2. Start with the model Studio already serves. Note the model id that `GET /v1/models` reports for the entry with `loaded: true`: pi uses that id. Tested Dec 15 with a Qwen MoE GGUF at a ~1-bit quant (8 GB GPU, `q4_0` KV cache): `/v1/models` reports `max_context_length` 131k+, tool calls come back well formed in under a second, ~100 tokens/s. Studio serves it with reasoning on: a plain request spends the whole output budget on `reasoning_content` and returns empty `content`. `chat_template_kwargs.enable_thinking: false` (or `reasoning_effort: "none"`) turns it off per request, so pi must send it (Phase 3).
+2. Use the model Studio serves: note the id that `GET /v1/models` reports for the entry with `loaded: true`; pi uses that id. Studio serves Qwen-family models with reasoning on: a plain request spends the whole output budget on `reasoning_content` and returns empty `content`. `chat_template_kwargs.enable_thinking: false` (or `reasoning_effort: "none"`) turns it off per request, so pi must send it (Phase 3).
 3. Verify from a throwaway container. The supervisor reaches the host as `host.docker.internal`:
 
 ```bash
@@ -180,19 +154,19 @@ Rules for this phase:
 - pi has no sandbox. In v1 it can touch whatever the supervisor container mounts, so Phase 4 mounts nothing that holds production credentials.
 - No `/login` is needed: an `apiKey` in `models.json` is enough for pi to resolve credentials ([pi models docs](https://docs.pi.dev/latest/models)).
 - Set `contextWindow` on the model to the `max_context_length` that `/v1/models` reports, rounded down (Studio's `-c` can be larger than what fits). pi assumes 128000 when it's missing. `maxTokens` (default 16384) caps output.
-- Thinking: `reasoning: true` with `thinkingFormat: "qwen-chat-template"` makes pi send `chat_template_kwargs.enable_thinking`, false at level `off` and true at any other level. With `reasoning: false` pi sends nothing and Studio's default (thinking on) wins, which gives empty replies. `defaultThinkingLevel` is `medium` unless set, so the settings file sets `off`; `pi-delegate` also dispatches with thinking off. Checked Dec 15 against pi 1.10.0 with a mock server.
-- `maxTokensField: "max_tokens"`: pi otherwise sends `max_completion_tokens` to non-OpenAI URLs, which the Studio test didn't cover.
+- Thinking: `reasoning: true` with `thinkingFormat: "qwen-chat-template"` makes pi send `chat_template_kwargs.enable_thinking`, false at level `off` and true at any other level. With `reasoning: false` pi sends nothing and Studio's default (thinking on) wins, which gives empty replies. `defaultThinkingLevel` is `medium` unless set, so the settings file sets `off`; `pi-delegate` also dispatches with thinking off. (pi 1.10.0.)
+- `maxTokensField: "max_tokens"`: pi otherwise sends `max_completion_tokens` to non-OpenAI URLs, and Studio's support for that field is untested.
 - The compose file sets `PI_OFFLINE=1`: pi skips its startup calls to pi.dev (version check, model catalog), which it doesn't need with one local provider and which hang without internet.
-- `apiKey` accepts a literal, `"$NAME"` (environment variable) or `"!command"`. `"!cat /home/agent/.studio-key"` runs when pi needs the key, and pi trims the trailing newline (checked against pi 1.10.0 with a mock server).
+- `apiKey` accepts a literal, `"$NAME"` (environment variable) or `"!command"`. `"!cat /home/agent/.studio-key"` runs when pi needs the key, and pi trims the trailing newline (pi 1.10.0).
 
 ## Phase 4: Supervisor container and pi handoff
 
 Goal: Claude Code, run locally in the container, delegates a task to pi and reviews the result. Done when Claude reports pi's diff from a worktree back to you.
 
-1. The agent uses the existing homelab clone in the admin user's home on ai-box, which is separate from your workstation copy. Make sure it's on a clean, up-to-date `main`.
+1. The agent uses a homelab clone in the admin user's home on the VM, separate from your workstation copy. Make sure it's on a clean, up-to-date `main`.
 2. Commit [`compose.yaml`](./compose.yaml), built from the [`Dockerfile`](./Dockerfile) (contagent plus pi and `inotify-tools`). The repo, the vault clone and the worktree directory are mounted at their host paths, as on the workstation, so the repo's `agent-memory` symlink resolves inside the container and the clone's worktree records stay valid on the host (a worktree mounted at another path looks missing to the host's `git worktree prune` and `git gc`, which would delete its records). The home directory is mounted whole, so the login (`~/.claude`, `~/.claude.json`) and pi config survive rebuilds. Host paths come from `.env` ([`.env.example`](./.env.example)).
 
-contagent's agent home is `/home/agent`, and its image includes tmux, `gh`, `jq` and Node (checked in the workstation image). Never set `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` or `CLAUDE_CODE_OAUTH_TOKEN` in this container: each one blocks Remote Control.
+contagent's agent home is `/home/agent`, and its image includes tmux, `gh`, `jq` and Node. Never set `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` or `CLAUDE_CODE_OAUTH_TOKEN` in this container: each one blocks Remote Control.
 
 The repo clone's `.mcp.json` (gitignored) must not list the `obsidian` MCP servers: here Claude reads and writes the vault files directly. For wake-ups when a local agent's reply lands in `handoff/replies/` (vault `AGENTS.md`, Briefs and replies), run `agent-context/agent-memory/scripts/watch-handoff-inotify.sh` under the Monitor tool. It watches the vault clone's `handoff/` directory with `inotifywait`, which the image includes, instead of the obsidian MCP event stream that `watch-local-to-cloud.sh` follows.
 
@@ -204,7 +178,7 @@ docker exec -it -u agent agent-supervisor claude   # -u agent: docker exec skips
 # inside: /login, choose your claude.ai account, accept workspace trust, then /exit
 ```
 
-4. Install the pi bridge. I'd start with `pi-delegate`, a Claude Code plugin that drives `pi --mode rpc`. Its `pi_dispatch` tool takes the brief as a file (`task_file`, an absolute path) and pi's working directory (`cwd`) on every call, so each dispatch can target its own worktree. Its defaults were tuned for local models: thinking off, tools `read,write,edit` (no bash, so pi can't run the checks; Claude runs them), no context files ([repo](https://github.com/LarryStanley/pi-delegate)). Async dispatches announce completion through a monitor that runs only in interactive CLI sessions; in a Remote Control session use `mode: sync` or poll `pi_status`. In an interactive session:
+4. Install the pi bridge, `pi-delegate`: a Claude Code plugin that drives `pi --mode rpc`. Its `pi_dispatch` tool takes the brief as a file (`task_file`, an absolute path) and pi's working directory (`cwd`) on every call, so each dispatch can target its own worktree. Its defaults were tuned for local models: thinking off, tools `read,write,edit` (no bash, so pi can't run the checks; Claude runs them), no context files ([repo](https://github.com/LarryStanley/pi-delegate)). Async dispatches announce completion through a monitor that runs only in interactive CLI sessions; in a Remote Control session use `mode: sync` or poll `pi_status`. In an interactive session:
 
 ```text
 /plugin marketplace add LarryStanley/pi-delegate
@@ -218,7 +192,7 @@ Fallback: `pi-delegate-mcp`, which adds batches and mid-run steering ([repo](htt
 claude mcp add pi -e PI_DELEGATE_MODEL=local/<studio-model-id> -e PI_DELEGATE_ALLOW_TOOLS=write,edit -- npx -y pi-delegate-mcp@0.1.1
 ```
 
-Both bridges are young, single-author projects (4 and 25 GitHub stars when checked). `pi-delegate-mcp` is pinned above. `pi-delegate` has no tags yet; TODO: pin it to a commit (`c725334` when checked) or a fork.
+Both bridges are young, single-author projects. `pi-delegate-mcp` is pinned above. `pi-delegate` has no tags, so pin it to a commit or a fork (see Open questions).
 
 5. Add a [`delegate-to-pi`](../../.agents/skills/delegate-to-pi/SKILL.md) skill in `.agents/skills/` that fixes the procedure Claude follows for every task:
    1. Create a worktree: `git worktree add "$WORKTREES_DIR/<task>" -b agent/<task>`.
@@ -309,7 +283,7 @@ GitHub doesn't let you approve your own PR, so the agent needs its own account: 
 
 1. Create a machine user on GitHub for the agent (GitHub allows one machine account per person), and invite it to the homelab repo as a collaborator with **Write** access.
 2. Create a token for the bot. GitHub still lists contributing to repos where the user is a collaborator as a fine-grained token limitation, so use a classic token. Give it the `repo` and `read:org` scopes: `public_repo` would cover a public repo, but `gh auth login --with-token` rejects tokens without `repo` and `read:org`. The bot is a collaborator on only this one repo, so that's the token's whole write reach. Store it on the VM only, in `/home/agent`.
-3. Protect `main` with a ruleset: require a pull request with 1 approval, block force pushes and deletions. The bypass list takes roles, not users: add **Repository admin**, which on a personal repo is only you, so you can keep pushing to `main` directly while the bot (Write role) can't. Confirmed Dec 15 2026: the ruleset saves as Active on a Free personal repo.
+3. Protect `main` with a ruleset: require a pull request with 1 approval, block force pushes and deletions. The bypass list takes roles, not users: add **Repository admin**, which on a personal repo is only you, so you can keep pushing to `main` directly while the bot (Write role) can't. This works on a Free personal repo.
 4. Inside the supervisor container, give git and `gh` the bot's identity:
 
 ```bash
@@ -359,7 +333,7 @@ The four numbers worth watching in daily use too: Claude usage per task, pi's fi
 2. **Scheduled runs.** A systemd timer runs `claude -p "<task>"` in the container, and a script posts the result to Matrix. `claude -p` draws from your subscription limits, so keep schedules few.
 3. **pi in its own container.** Mount only the worktree directory, so pi can't read the main clone, the vault or the tokens.
 4. **Matrix as an input.** Claude Code Channels push chat messages into a running session; Telegram and Discord plugins exist and you can build your own ([docs](https://code.claude.com/docs/en/remote-control)). A Matrix channel would be custom work.
-5. **Hermes.** Already installed on ai-box and on standby for vault briefs that need host access while pi is confined to its container. A fuller role only if you need a durable queue with retries.
+5. **Hermes as a queue.** If the loop ever needs a durable task queue with retries, Hermes (already installed) could take a larger role.
 
 ## Risks
 
@@ -374,11 +348,9 @@ The four numbers worth watching in daily use too: Claude usage per task, pi's fi
 | Public repo | Briefs, reports and diffs in PRs are public | Sanitize briefs; the `delegate-to-pi` skill says so |
 | Anthropic changes subscription rules | Automated use could be metered differently | Interactive Remote Control is the most clearly allowed use; keep `claude -p` modest |
 
-## Not verified
+## Open questions
 
-Checked Dec 15 against the Studio, pi and GitHub docs and the bridges' source; corrections are in the phases above. Still open:
-
-- Whether Studio's `--disable-tools` also strips client `tools` (Phase 2). The live unit runs without it.
+- Whether Studio's `--disable-tools` also strips client `tools` (Phase 2).
 - That Studio honours `max_tokens` and `chat_template_kwargs` from pi itself, not only from the test script (Phase 3 smoke test).
 - How `pi-delegate` completion notices behave in a Remote Control session, and how to pin it to a commit (Phase 4).
 
