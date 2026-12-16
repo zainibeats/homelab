@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Redact network identifiers and secrets from a local agent's markdown reply.
+
+Usage: scrub-reply.py FILE [--domains a.com,b.org] [--quarantine DIR]
+Domains may also come from the SCRUB_DOMAINS env var (comma-separated).
+"""
+
+import argparse
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+
+def scrub(text: str, domains: list[str]) -> tuple[str, dict[str, int]]:
+    """Return (redacted_text, {category: count}) applying all redactions in order."""
+    counts = {}
+
+    def record(cat, n):
+        counts[cat] = counts.get(cat, 0) + n
+
+    # 1. private_key blocks
+    pattern = r"-----BEGIN [^\n]*PRIVATE KEY-----[\s\S]*?-----END [^\n]*PRIVATE KEY-----"
+    text, n = re.subn(pattern, "[REDACTED:private_key]", text)
+    if n:
+        record("private_key", n)
+
+    # 2. secrets
+    # Bearer tokens (before name-based pattern so "Bearer TOKEN=..." isn't double-matched)
+    text, n = re.subn(r"\bBearer\s+\S+", "Bearer [REDACTED:secret]", text)
+    if n:
+        record("secret", n)
+
+    # PVEAPIToken (special form before generic KEY/TOKEN/SECRET/PASSWORD pattern)
+    text, n = re.subn(
+        r"PVEAPIToken\s*=\s*\S+", "PVEAPIToken=[REDACTED:secret]", text
+    )
+    if n:
+        record("secret", n)
+
+    # Generic NAME=value where NAME contains TOKEN/KEY/SECRET/PASSWORD (case-insensitive)
+    text, n = re.subn(
+        r"([A-Za-z_][A-Za-z0-9_-]*(?:TOKEN|KEY|SECRET|PASSWORD)[A-Za-z0-9_-]*)\s*(?:=|:)\s*(\S+)",
+        r"\1=[REDACTED:secret]",
+        text,
+        flags=re.IGNORECASE,
+    )
+    if n:
+        record("secret", n)
+
+    # 3. MAC addresses (colon-separated or hyphen-separated)
+    text, n = re.subn(
+        r"\b(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}\b", "[REDACTED:mac]", text
+    )
+    if n:
+        record("mac", n)
+
+    text, n = re.subn(
+        r"\b(?:[0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2}\b", "[REDACTED:mac]", text
+    )
+    if n:
+        record("mac", n)
+
+    # 4. IPv4 with optional /prefix and/or :port, excluding longer dotted numbers
+    text, n = re.subn(
+        r"(?<![\d.])(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?!\d|\.\d)(?:/\d{1,2})?(?::\d{1,5}\b)?",
+        "[REDACTED:ipv4]",
+        text,
+    )
+    if n:
+        record("ipv4", n)
+
+    # 5. IPv6 addresses (at least two colons, at least one hex group of 1-4 chars)
+    # Order matters: full form first, then compressed forms
+    ipv6_pattern = (
+        r"(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}"          # full 8-group form
+        r"|(?:[0-9A-Fa-f]{1,4}:){1,7}:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4}){0,6})?"  # compressed with groups on both sides of ::
+        r"|::(?:[0-9A-Fa-f]{1,4}:)?[0-9A-Fa-f]{1,4}"          # leading :: form
+    )
+    text, n = re.subn(ipv6_pattern, "[REDACTED:ipv6]", text)
+    if n:
+        record("ipv6", n)
+
+    # 6. domains (each domain and its subdomains, case-insensitive, whole-name)
+    for domain in sorted(domains, key=len, reverse=True):
+        escaped = re.escape(domain.lower())
+        pattern = rf"\b(?:[a-zA-Z0-9-]+\.)*{escaped}\b"
+        text, n = re.subn(pattern, "[REDACTED:domain]", text, flags=re.IGNORECASE)
+        if n:
+            record("domain", n)
+
+    # 7. port numbers after specific prefixes
+    text, n = re.subn(
+        r"(-p\s+|--port[=\s]+|\b[Pp]ort\s+)(\d{1,5})\b", r"\1[REDACTED:port]", text
+    )
+    if n:
+        record("port", n)
+
+    return text, counts
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Redact secrets and network IDs from a reply.")
+    parser.add_argument("file", help="Path to the file to scrub")
+    parser.add_argument("--domains", help="Comma-separated domains (also from SCRUB_DOMAINS env)")
+    parser.add_argument("--quarantine", help="Move original to this dir, write redacted in place")
+    args = parser.parse_args()
+
+    # Collect domains
+    domain_strs = []
+    if args.domains:
+        domain_strs.extend(args.domains.split(","))
+    env_domains = os.environ.get("SCRUB_DOMAINS", "")
+    if env_domains:
+        domain_strs.extend(env_domains.split(","))
+    domains = [d.strip() for d in domain_strs if d.strip()]
+
+    try:
+        path = Path(args.file)
+        original_text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        print(f"scrub-reply: error reading {args.file}: {e}", file=sys.stderr)
+        sys.exit(2)
+
+    redacted, counts = scrub(original_text, domains)
+
+    # Summary line
+    if counts:
+        parts = ", ".join(f"{k}={v}" for k, v in sorted(counts.items()))
+        total = sum(counts.values())
+        print(f"scrub-reply: {total} redactions ({parts})", file=sys.stderr)
+    else:
+        print("scrub-reply: clean", file=sys.stderr)
+
+    if args.quarantine:
+        qdir = Path(args.quarantine)
+        try:
+            qdir.mkdir(parents=True, exist_ok=True)
+            quarantine_path = qdir / path.name
+            # Move original to quarantine dir
+            shutil.copy2(path, quarantine_path)
+            # Write redacted text in place
+            path.write_text(redacted, encoding="utf-8")
+        except OSError as e:
+            print(f"scrub-reply: error quarantining: {e}", file=sys.stderr)
+            sys.exit(2)
+
+    if args.quarantine is None:
+        # Print to stdout when not quarantining
+        sys.stdout.write(redacted)
+        if redacted and not redacted.endswith("\n"):
+            sys.stdout.write("\n")
+
+    sys.exit(1 if counts else 0)
+
+
+if __name__ == "__main__":
+    main()
