@@ -1,12 +1,8 @@
 # Agent Access
 
-How local AI agents (pi, Hermes) get their own restricted identity on homelab hosts, instead of the `ansible` SSH key.
+How local AI agents (pi, Hermes) get their own restricted identity on homelab hosts, instead of the `ansible` SSH key. Agents can inspect hosts (files, logs, container state) but can't change running services; changes reach hosts only through merged PRs that the admin deploys. Each agent has its own key, so it can be audited and revoked alone.
 
-## Goals
-
-- Agents can inspect hosts (files, logs, container state) but can't change running services.
-- Agents deploy only with explicit permission, and the deploy runs as `ansible` or as the admin, never with rights the agent holds.
-- Each agent has its own key, so it can be audited and revoked alone.
+Scope: `homelab_servers` only. Cloud hosts get no `agent` user. The Proxmox host gets a read-only API token instead (see below).
 
 ## Host side: `agent-access.yml`
 
@@ -42,18 +38,12 @@ Check sshd on each host first: an `AllowUsers` or `AllowGroups` line in `sshd_co
 
 ## Shared checkout at `/srv/homelab`
 
-The playbook only creates the empty directory. Moving deployed stacks into it is a separate, per-host migration:
-
-1. Clone main into `/srv/homelab` as a `homelab` member, with `git config core.sharedRepository group` so new git objects stay group-writable. Other users need `git config --global --add safe.directory /srv/homelab`.
-2. Move each stack with [Moving a stack folder](./DEPLOYING.md#moving-a-stack-folder). Compose `name:` stays the same, so volumes are kept.
-3. Set live secret files (`.env`, `*.env`, `acme.json`, …) to `0640` (or `0600`) with group `homelab`, so `agent` can't read them through the world-readable directory.
-4. The shared checkout only ever runs `git pull` of main ([Deploying](./DEPLOYING.md) rules apply). Agents work in their own clones on their VM.
+The playbook creates `/srv/homelab` (`root:homelab`, `2775`) but leaves it empty; deployed stacks haven't moved into it. Live secret files placed there must be `0640` (or `0600`) with group `homelab`, so `agent` can't read them through the world-readable directory.
 
 ## Agent VMs (manual, not in Ansible)
 
 - Agents belong on the agent VM (ai-box): Hermes natively, pi inside the agent-loop supervisor container. **An agent running under a user that holds admin or `ansible` keys isn't limited by `agent`**, for example one installed on the admin's workstation: it has that user's keys and docker access.
 - Each VM holds only its own agent key. No `ansible` key, no admin keys.
-- Proxmox firewall on each agent VM: to homelab hosts, allow only `22/tcp`. Allow whatever else the agent needs (Forgejo, LLM endpoint, internet) explicitly.
 
 ## Proxmox API (read-only token)
 
@@ -76,18 +66,6 @@ It returns the node list, and any write returns 403. Only the `PVEAPIToken=<user
 
 ## Git server (Forgejo)
 
-- One Forgejo account per agent, with write access to branches only.
-- Branch protection on main: no direct pushes, merges need the admin's approval. This enforces "no deploy without permission" on the git side, since hosts deploy from main.
-
-## Deploy flow
-
-1. Agent works in its own clone, pushes a branch, opens a PR.
-2. Admin reviews and merges.
-3. Admin (or an `ansible` run the admin starts) pulls main in `/srv/homelab` and runs compose.
-
-## Decisions
-
-- Hosts: `homelab_servers` only. Cloud hosts are excluded, so they get no agent user and agents get no `docker logs` there.
-- Sources: hosts pull the homelab repo from GitHub; private homelab docs and agent memory come from Forgejo.
-- `docker logs`: allowed for agents on local hosts.
-- `/srv/homelab` stays world-readable (`2775`) so agents can inspect configs. Live secret files must be `0640` with group `homelab` (see the shared checkout steps).
+- One Forgejo account per agent.
+- The private docs repo protects `main`: no direct pushes, and merges need the admin's approval. The agent-memory repo is unprotected, because its sync script pushes to `main` from every clone.
+- This repo is on GitHub; agents change it only through PRs (see [Agent Loop](../automation/agent-loop/README.md)).
