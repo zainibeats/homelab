@@ -2,6 +2,8 @@
 
 Forgejo is a self-hosted Git service with a web UI, SSH, a package registry and Actions. This stack runs the Forgejo LTS line with SQLite.
 
+**Runs on:** the app server
+
 ## Prerequisites
 
 - The [Traefik](../../networking/traefik/README.md) stack running on the same host (it creates the external `traefik-proxy` network).

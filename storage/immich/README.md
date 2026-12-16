@@ -2,6 +2,8 @@
 
 Immich is a high-performance, self-hosted photo and video backup solution with Google Photos-like features. Media lives on the NAS over NFS; the database stays on local storage.
 
+**Runs on:** the app server
+
 ## Prerequisites
 
 - The [Traefik](../../networking/traefik/README.md) stack running on the same host (it creates the external `traefik-proxy` network).

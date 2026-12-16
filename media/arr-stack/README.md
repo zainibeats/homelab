@@ -15,6 +15,8 @@ A collection of services for automating media downloads and organization, based 
 
 qBittorrent and Prowlarr share Gluetun's network namespace, so all their traffic goes through the VPN.
 
+**Runs on:** the app server
+
 ## Prerequisites
 
 - The [Traefik](../../networking/traefik/README.md) stack running on the same host (it creates the external `traefik-proxy` network).

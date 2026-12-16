@@ -2,6 +2,8 @@
 
 ConvertX is a self-hosted file conversion service with a web interface for converting between many file formats.
 
+**Runs on:** the app server
+
 ## Prerequisites
 
 - The [Traefik](../../networking/traefik/README.md) stack running on the same host (it creates the external `traefik-proxy` network).
