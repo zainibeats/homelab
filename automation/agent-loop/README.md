@@ -1,6 +1,6 @@
 # Agent Loop
 
-Claude Code supervises, pi does the work on a local model, and PRs on a private Forgejo repo gate every change. Forgejo mirrors `main` to the public GitHub repo. The supervisor container runs Claude Code (signed in with my subscription) under Remote Control so I can hand it tasks from my phone. Claude delegates edits to [pi](https://pi.dev) in a git worktree, and pi talks to Unsloth Studio on the host.
+Claude Code supervises, pi does the work on a local model, and PRs on a private Forgejo repo gate every change. Forgejo mirrors `main` to the public GitHub repo. The supervisor container, built on [contagent](https://github.com/zainibeats/contagent) (my container image for running a coding agent as an unprivileged user, with Claude Code, tmux, gh, git, jq and Node), runs Claude Code (signed in with my subscription) under Remote Control so I can hand it tasks from my phone. Claude delegates edits to [pi](https://pi.dev) in a git worktree, and pi talks to Unsloth Studio on the host.
 
 **Runs on:** the agent VM: a host with an NVIDIA GPU running Unsloth Studio natively (see the [ai-box README](../../terraform/proxmox/ai-box/README.md)).
 
@@ -8,11 +8,11 @@ Claude Code supervises, pi does the work on a local model, and PRs on a private 
 
 | Layer | Component |
 | --- | --- |
-| Trigger | Me, from the Claude app (phone or web), through Remote Control |
-| Supervisor | Claude Code in a contagent container, signed in with my subscription, run by `rc-loop.sh` under tmux and a systemd unit |
+| Trigger | Me, from the Claude app (phone or web), through [Remote Control](https://code.claude.com/docs/en/remote-control) |
+| Supervisor | Claude Code in a [contagent](https://github.com/zainibeats/contagent) container, signed in with my subscription, run by `rc-loop.sh` under tmux and a systemd unit |
 | Bridge | [`pi-delegate`](https://github.com/LarryStanley/pi-delegate), a Claude Code plugin that drives `pi --mode rpc` |
 | Worker | pi in a git worktree, inside the same container |
-| Inference | Unsloth Studio on the host GPU, OpenAI-compatible API |
+| Inference | [Unsloth Studio](https://unsloth.ai) on the host GPU, OpenAI-compatible API |
 | Gate | Forgejo branch protection; the agent opens PRs from a bot account. A push mirror publishes `main` to GitHub |
 
 1. I send a task to the Remote Control session.
@@ -35,7 +35,7 @@ Both call their task file a "brief", but they are separate paths.
 | | Code work | Ops work |
 |---|---|---|
 | For | Changes to this repo | Host-side checks and changes, private-docs lookups, anything that isn't a PR to this repo |
-| Worker | pi, through `pi_dispatch` | pi by default; Hermes (on standby) when the job needs host access that pi, in its container, lacks |
+| Worker | pi, through `pi_dispatch` | pi by default; [Hermes Agent](https://hermes-agent.nousresearch.com) (on standby) when the job needs host access that pi, in its container, lacks |
 | Brief | `$WORKTREES_DIR/.briefs/<task>.md`, public (it goes in the PR) | `handoff/briefs/<ID>.md` in the agent-memory vault, private |
 | Started by | Claude, from the supervisor | Me, by hand: "do `handoff/briefs/<ID>.md`". No crons |
 | Result | A diff in a worktree; Claude checks it and opens a PR | A reply file, `handoff/replies/<ID>.md`; Claude records it |
@@ -44,7 +44,7 @@ Both call their task file a "brief", but they are separate paths.
 ## Prerequisites
 
 - Docker Engine with Compose and the NVIDIA Container Toolkit. Unsloth Studio must be installed for the admin user and have an API key (Studio: avatar → Settings → API).
-- A contagent image the VM can pull or has built.
+- A [contagent](https://github.com/zainibeats/contagent) image the VM can pull or has built.
 - A clone of this repo and of the agent-memory vault on the VM. The repo clone must be on a clean `main`.
 - The repo on a Forgejo server, mirrored to GitHub, and a Forgejo account for the agent (Setup, step 5).
 
