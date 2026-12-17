@@ -36,9 +36,30 @@ Variables are documented in [`.env.example`](./.env.example). SQLite stays on lo
 
 ## Data & Backups
 
-- `DATA_DIR` → `/data` - Repositories, LFS, attachments, `gitea/conf/app.ini`. Back this up.
-- `DB_DIR` → `/db` - SQLite database. Back up with `forgejo dump` or while the stack is stopped.
+- `DATA_DIR` → `/data` - Repositories, LFS, attachments, `gitea/conf/app.ini` (with the instance secrets) and the SSH host keys. It sits on the NAS, so back it up with a TrueNAS periodic snapshot task on its dataset (daily at 07:15, kept 14 days).
+- `DB_DIR` → `/db` - SQLite database, on local disk. Backed up daily by [`scripts/forgejo-db-backup.sh`](./scripts/forgejo-db-backup.sh), below.
 - `/etc/timezone`, `/etc/localtime` (read-only) - Host timezone.
+
+### Database backup
+
+[`forgejo-db-backup.sh`](./scripts/forgejo-db-backup.sh) copies the database with SQLite's online backup, so Forgejo keeps running. It checks the copy with `PRAGMA integrity_check`, gzips it into a folder on the NAS, keeps the newest 14 and exits non-zero on any failure. It refuses to write unless the folder is on an NFS mount. A [systemd timer](./scripts/systemd/) runs it daily at 07:00 host time, before the 07:15 snapshot. Forgejo's [backup docs](https://forgejo.org/docs/latest/admin/setup/backup/) recommend a file backup of the SQLite database over `forgejo dump`.
+
+Install on the host running the stack:
+
+```bash
+sudo apt install sqlite3
+sudo install -m 755 scripts/forgejo-db-backup.sh /usr/local/bin/
+sudo install -m 644 scripts/forgejo-db-backup.env.example /etc/default/forgejo-db-backup
+sudo install -m 644 scripts/systemd/forgejo-db-backup.* /etc/systemd/system/
+# edit /etc/default/forgejo-db-backup, and User= in the service (USER_UID from .env)
+sudo -u '#<USER_UID>' mkdir -p <BACKUP_DIR>
+sudo systemctl daemon-reload
+sudo systemctl start forgejo-db-backup.service   # one run now, then check:
+systemctl status forgejo-db-backup.service
+sudo systemctl enable --now forgejo-db-backup.timer
+```
+
+Restore: stop the stack, `gunzip -c <backup>.db.gz > <DB_DIR>/forgejo.db` (owned by `USER_UID:USER_GID`), restore `DATA_DIR` from the matching snapshot if needed, start the stack, then run `docker exec -u git forgejo forgejo doctor check --all`. If SSH logins fail afterwards, run the "update the SSH authorized keys" task under Site administration → Monitoring → Cron tasks.
 
 ## Troubleshooting
 
