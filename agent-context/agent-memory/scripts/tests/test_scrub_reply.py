@@ -207,3 +207,152 @@ class TestScrub(TestCase):
             self.assertEqual(result.returncode, 0)
             # File should stay untouched (no quarantine dir created for clean file)
             self.assertEqual(src.read_text(encoding="utf-8"), original_content)
+
+    def test_alias_plain_name(self):
+        aliases = {"alpha-node": "host-a", "beta-box": "host-b"}
+        text = "Connect to alpha-node and beta-box"
+        result, counts = scrub(text, ["example.test"], aliases)
+        self.assertIn("host-a", result)
+        self.assertIn("host-b", result)
+        self.assertNotIn("alpha-node", result)
+        self.assertNotIn("beta-box", result)
+        self.assertEqual(counts.get("alias"), 2)
+
+    def test_alias_case_insensitive(self):
+        aliases = {"alpha-node": "host-a"}
+        text = "Connect to ALPHA-NODE"
+        result, counts = scrub(text, ["example.test"], aliases)
+        self.assertIn("host-a", result)
+        self.assertNotIn("ALPHA-NODE", result)
+
+    def test_alias_fqdn(self):
+        aliases = {"alpha-node": "host-a"}
+        text = "Connect to alpha-node.example.test"
+        result, counts = scrub(text, ["example.test"], aliases)
+        self.assertIn("host-a", result)
+        self.assertNotIn("alpha-node", result)
+        self.assertNotIn("[REDACTED:domain]", result)
+
+    def test_alias_whole_name_only(self):
+        aliases = {"alpha-node": "host-a"}
+        text = "alpha-node2 and xalpha-node are fine"
+        result, counts = scrub(text, ["example.test"], aliases)
+        self.assertEqual(result, text)
+        self.assertNotIn("alias", counts)
+
+    def test_alias_no_aliases_arg(self):
+        # Existing callers with two args must still work
+        text = "Connect to alpha-node.example.test"
+        result, counts = scrub(text, ["example.test"])
+        self.assertIn("[REDACTED:domain]", result)
+        self.assertNotIn("alpha-node", result.lower())
+
+    def test_load_aliases_basic(self):
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
+            f.write("# comment line\n")
+            f.write("\n")
+            f.write("alpha-node host-a\n")
+            f.write("beta-box   host-b\n")
+            path = f.name
+        try:
+            result = mod.load_aliases(path)
+            self.assertEqual(result["alpha-node"], "host-a")
+            self.assertEqual(result["beta-box"], "host-b")
+            self.assertEqual(len(result), 2)
+        finally:
+            os.unlink(path)
+
+    def test_load_aliases_raises_on_three_fields(self):
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
+            f.write("alpha-node host-a extra\n")
+            path = f.name
+        try:
+            with self.assertRaises(ValueError):
+                mod.load_aliases(path)
+        finally:
+            os.unlink(path)
+
+    def test_cli_with_aliases_flag(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = Path(tmpdir) / "reply.md"
+            alias_file = Path(tmpdir) / "aliases.txt"
+            src.write_text("Connect to alpha-node\n", encoding="utf-8")
+            alias_file.write_text("alpha-node host-a\n", encoding="utf-8")
+
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT_PATH), str(src), "--aliases", str(alias_file)],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("host-a", result.stdout)
+
+    def test_cli_with_aliases_env(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = Path(tmpdir) / "reply.md"
+            alias_file = Path(tmpdir) / "aliases.txt"
+            src.write_text("Connect to alpha-node\n", encoding="utf-8")
+            alias_file.write_text("alpha-node host-a\n", encoding="utf-8")
+
+            env = os.environ.copy()
+            env["SCRUB_ALIASES"] = str(alias_file)
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT_PATH), str(src)],
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("host-a", result.stdout)
+
+    def test_cli_missing_alias_file_exits2(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            src = Path(tmpdir) / "reply.md"
+            src.write_text("Connect to alpha-node\n", encoding="utf-8")
+
+            result = subprocess.run(
+                [sys.executable, str(SCRIPT_PATH), str(src), "--aliases", "/nonexistent/path.txt"],
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("error reading aliases", result.stderr)
+
+    def test_alias_with_backslash(self):
+        # An alias containing a backslash should be inserted literally,
+        # not interpreted as a regex replacement group.
+        aliases = {"alpha-node": r"h\1x"}
+        text = "Connect to alpha-node"
+        result, counts = scrub(text, ["example.test"], aliases)
+        self.assertIn(r"h\1x", result)
+        self.assertNotIn("alpha-node", result)
+
+    def test_alias_with_port(self):
+        aliases = {"alpha-node": "host-a"}
+        text = "Connect to alpha-node:2222"
+        result, counts = scrub(text, ["example.test"], aliases)
+        self.assertIn("host-a:[REDACTED:port]", result)
+        self.assertNotIn("2222", result)
+        self.assertEqual(counts.get("alias"), 1)
+        self.assertEqual(counts.get("port"), 1)
+
+    def test_alias_fqdn_with_port(self):
+        aliases = {"alpha-node": "host-a"}
+        text = "Connect to alpha-node.example.test:8006"
+        result, counts = scrub(text, ["example.test"], aliases)
+        self.assertIn("host-a:[REDACTED:port]", result)
+        self.assertNotIn("8006", result)
+
+    def test_load_aliases_error_no_line_content(self):
+        # The ValueError message must not contain the line's text (hostname leak)
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
+            f.write("alpha-node host-a extra\n")
+            path = f.name
+        try:
+            with self.assertRaises(ValueError) as ctx:
+                mod.load_aliases(path)
+            msg = str(ctx.exception)
+            self.assertNotIn("alpha-node", msg)
+            self.assertIn("expected 2 fields", msg)
+        finally:
+            os.unlink(path)

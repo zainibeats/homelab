@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Redact network identifiers and secrets from a local agent's markdown reply.
 
-Usage: scrub-reply.py FILE [--domains a.com,b.org] [--quarantine DIR]
+Usage: scrub-reply.py FILE [--domains a.com,b.org] [--aliases FILE] [--quarantine DIR]
 Domains may also come from the SCRUB_DOMAINS env var (comma-separated).
+Aliases may be given via --aliases or the SCRUB_ALIASES env var.
 """
 
 import argparse
@@ -13,12 +14,62 @@ import sys
 from pathlib import Path
 
 
-def scrub(text: str, domains: list[str]) -> tuple[str, dict[str, int]]:
+def load_aliases(path: str) -> dict[str, str]:
+    """Load alias mappings from a file. Returns {real_name: alias}.
+
+    Format: one mapping per line, '<real-name> <alias>' separated by whitespace.
+    Blank lines and lines starting with '#' are ignored.
+    Any other line that doesn't split into exactly two fields raises ValueError.
+    """
+    aliases = {}
+    try:
+        content = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise ValueError(f"cannot read {path}: {e}") from e
+
+    for lineno, line in enumerate(content.splitlines(), 1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        parts = stripped.split()
+        if len(parts) != 2:
+            raise ValueError(f"line {lineno}: expected 2 fields, got {len(parts)}")
+        aliases[parts[0]] = parts[1]
+    return aliases
+
+
+def scrub(text: str, domains: list[str], aliases: dict[str, str] | None = None) -> tuple[str, dict[str, int]]:
     """Return (redacted_text, {category: count}) applying all redactions in order."""
     counts = {}
 
     def record(cat, n):
         counts[cat] = counts.get(cat, 0) + n
+
+    # 0. alias replacement (before private_key)
+    if aliases:
+        for real_name in sorted(aliases.keys(), key=len, reverse=True):
+            escaped_real = re.escape(real_name.lower())
+            if domains:
+                domain_parts = "|".join(re.escape(d.lower()) for d in sorted(domains, key=len, reverse=True))
+                suffix = rf"(?:\.(?:{domain_parts}))?"
+            else:
+                suffix = ""
+            port_suffix = r"(?::(\d{1,5})\b)?"
+            pattern = rf"(?<![A-Za-z0-9-]){escaped_real}{suffix}{port_suffix}(?![A-Za-z0-9-])"
+            alias_val = aliases[real_name]
+
+            def _alias_repl(m):
+                if m.group(1) is not None:
+                    return f"{alias_val}:[REDACTED:port]"
+                return alias_val
+
+            # Count port matches from original text before substitution
+            port_count = sum(1 for m in re.finditer(pattern, text, flags=re.IGNORECASE) if m.group(1))
+            text, n = re.subn(pattern, _alias_repl, text, flags=re.IGNORECASE)
+            if n:
+                record("alias", n)
+            if port_count:
+                record("port", port_count)
 
     # 1. private_key blocks
     pattern = r"-----BEGIN [^\n]*PRIVATE KEY-----[\s\S]*?-----END [^\n]*PRIVATE KEY-----"
@@ -104,6 +155,7 @@ def main():
     parser = argparse.ArgumentParser(description="Redact secrets and network IDs from a reply.")
     parser.add_argument("file", help="Path to the file to scrub")
     parser.add_argument("--domains", help="Comma-separated domains (also from SCRUB_DOMAINS env)")
+    parser.add_argument("--aliases", help="Path to alias file (also from SCRUB_ALIASES env)")
     parser.add_argument("--quarantine", help="Move original to this dir, write redacted in place")
     args = parser.parse_args()
 
@@ -116,6 +168,16 @@ def main():
         domain_strs.extend(env_domains.split(","))
     domains = [d.strip() for d in domain_strs if d.strip()]
 
+    # Collect aliases
+    alias_path = args.aliases or os.environ.get("SCRUB_ALIASES", "")
+    aliases_dict = None
+    if alias_path:
+        try:
+            aliases_dict = load_aliases(alias_path)
+        except ValueError as e:
+            print(f"scrub-reply: error reading aliases: {e}", file=sys.stderr)
+            sys.exit(2)
+
     try:
         path = Path(args.file)
         original_text = path.read_text(encoding="utf-8")
@@ -123,7 +185,7 @@ def main():
         print(f"scrub-reply: error reading {args.file}: {e}", file=sys.stderr)
         sys.exit(2)
 
-    redacted, counts = scrub(original_text, domains)
+    redacted, counts = scrub(original_text, domains, aliases_dict)
 
     # Summary line
     if counts:
