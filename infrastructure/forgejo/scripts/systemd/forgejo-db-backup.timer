@@ -2,8 +2,9 @@
 Description=Back up Forgejo's SQLite database daily at 07:00
 
 [Timer]
-# Host local time. The NAS snapshot task on the git dataset runs at 07:15.
-OnCalendar=*-*-* 07:00:00
+# Pinned to a timezone, because the host's clock may run in UTC.
+# The NAS snapshot task on the git dataset runs at 07:15 in the same zone.
+OnCalendar=*-*-* 07:00:00 America/Los_Angeles
 Persistent=true
 Unit=forgejo-db-backup.service
 

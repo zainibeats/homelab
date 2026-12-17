@@ -42,7 +42,7 @@ Variables are documented in [`.env.example`](./.env.example). SQLite stays on lo
 
 ### Database backup
 
-[`forgejo-db-backup.sh`](./scripts/forgejo-db-backup.sh) copies the database with SQLite's online backup, so Forgejo keeps running. It checks the copy with `PRAGMA integrity_check`, gzips it into a folder on the NAS, keeps the newest 14 and exits non-zero on any failure. It refuses to write unless the folder is on an NFS mount. A [systemd timer](./scripts/systemd/) runs it daily at 07:00 host time, before the 07:15 snapshot. Forgejo's [backup docs](https://forgejo.org/docs/latest/admin/setup/backup/) recommend a file backup of the SQLite database over `forgejo dump`.
+[`forgejo-db-backup.sh`](./scripts/forgejo-db-backup.sh) copies the database with SQLite's online backup, so Forgejo keeps running. It checks the copy with `PRAGMA integrity_check`, gzips it into a folder on the NAS, keeps the newest 14 and exits non-zero on any failure. It refuses to write unless the folder is on an NFS mount. A [systemd timer](./scripts/systemd/) runs it daily at 07:00 Pacific, pinned in the timer because a host clock may be UTC, before the 07:15 snapshot. Check that the NAS's snapshot schedule uses the same timezone. Forgejo's [backup docs](https://forgejo.org/docs/latest/admin/setup/backup/) recommend a file backup of the SQLite database over `forgejo dump`.
 
 Install on the host running the stack:
 
