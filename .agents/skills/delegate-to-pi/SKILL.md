@@ -1,15 +1,15 @@
 ---
 name: delegate-to-pi
-description: Hand a coding task to the local pi agent in its own git worktree, check and review its diff, then open a GitHub PR. Use in the agent-loop supervisor whenever a task should be done by pi rather than by Claude directly.
+description: Hand a coding task to the local pi agent in its own git worktree, check and review its diff, then open a PR on Forgejo. Use in the agent-loop supervisor whenever a task should be done by pi rather than by Claude directly.
 ---
 
 # Delegate to pi
 
-The procedure for every task handed to pi in the [agent loop](../../../automation/agent-loop/README.md). Claude plans, writes the brief, checks and reviews. pi writes the change. A PR that the owner approves gates the merge. Setup and background: the stack README.
+The procedure for every task handed to pi in the [agent loop](../../../automation/agent-loop/README.md). Claude plans, writes the brief, checks and reviews. pi writes the change. A PR on the private Forgejo repo, which the owner approves, gates the merge; Forgejo then mirrors `main` to the public GitHub repo. Setup and background: the stack README.
 
 ## Public by default
 
-The repo is public. The brief, pi's report, commit messages, the PR title and the PR body are all public. Never put IPs, hostnames, domains, ports, MAC addresses or IDs (VM IDs, serials, account IDs, tokens) in any of them. Use placeholders (`<host>`, `<port>`) or describe the thing by role ("the inference endpoint"). If a task can't be described without them, stop and ask the owner.
+The repo is public: every merged commit reaches GitHub through the mirror. Treat the brief, pi's report, commit messages, the PR title and the PR body as public too. Never put IPs, hostnames, domains, ports, MAC addresses or IDs (VM IDs, serials, account IDs, tokens) in any of them. Use placeholders (`<host>`, `<port>`) or describe the thing by role ("the inference endpoint"). If a task can't be described without them, stop and ask the owner.
 
 ## Procedure
 
@@ -18,8 +18,8 @@ Run one task at a time: the GPU serves one pi worker. `<task>` is a short kebab-
 1. **Worktree.** Start from an up-to-date `main`:
 
    ```bash
-   git -C "$REPO_DIR" fetch origin main
-   git -C "$REPO_DIR" worktree add "$WORKTREES_DIR/<task>" -b agent/<task> origin/main
+   git -C "$REPO_DIR" fetch forgejo main
+   git -C "$REPO_DIR" worktree add "$WORKTREES_DIR/<task>" -b agent/<task> forgejo/main
    ```
 
    Never check out, reset or stash in `$REPO_DIR` itself. It is a deployed clone.
@@ -62,10 +62,12 @@ Run one task at a time: the GPU serves one pi worker. `<task>` is a short kebab-
    git -c user.name="$(git config --global user.name)" -c user.email="$(git config --global user.email)" \
      commit -m "<conventional commit subject>"
    git log -1 --format='%an <%ae>'   # must show the bot account
-   git push -u origin agent/<task>
-   gh pr create --head agent/<task> --base main \
-     --title "<conventional commit subject>" \
-     --body-file <body-file>
+   git push -u forgejo agent/<task>
+   . ~/.config/forgejo.env
+   jq -n --arg t "<conventional commit subject>" --rawfile b <body-file> \
+     '{head: "agent/<task>", base: "main", title: $t, body: $b}' |
+     curl -sf -X POST -H "Authorization: token $FORGEJO_TOKEN" -H 'Content-Type: application/json' \
+       -d @- "$FORGEJO_URL/api/v1/repos/$FORGEJO_REPO/pulls" | jq -r .html_url
    ```
 
    Write the body file outside the worktree, for example `$WORKTREES_DIR/.briefs/<task>.pr.md`. It has three sections: **Brief** (the brief as sent), **pi's report** (its summary and the files it changed), and **Checks** (each command and its result, and the number of follow-up dispatches). Then send the owner the PR link. Never merge it yourself.
@@ -77,7 +79,7 @@ Run one task at a time: the GPU serves one pi worker. `<task>` is a short kebab-
    ```bash
    git -C "$REPO_DIR" worktree remove "$WORKTREES_DIR/<task>"   # --force for a discarded task with uncommitted changes
    git -C "$REPO_DIR" branch -D agent/<task>
-   git push origin --delete agent/<task>   # if it was pushed and GitHub didn't delete it
+   git push forgejo --delete agent/<task>   # if it was pushed and Forgejo didn't delete it
    rm -f "$WORKTREES_DIR/.briefs/<task>".*
    ```
 

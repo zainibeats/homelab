@@ -68,4 +68,4 @@ It returns the node list, and any write returns 403. Only the `PVEAPIToken=<user
 
 - One Forgejo account per agent.
 - The private docs repo protects `main`: no direct pushes, and merges need the admin's approval. The agent-memory repo is unprotected, because its sync script pushes to `main` from every clone.
-- This repo is on GitHub; agents change it only through PRs (see [Agent Loop](../automation/agent-loop/README.md)).
+- This repo's source of truth is a private Forgejo repo; a push mirror publishes `main` (only) to GitHub. Agents change it only through PRs on Forgejo (see [Agent Loop](../automation/agent-loop/README.md)).

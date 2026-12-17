@@ -1,6 +1,6 @@
 # Agent Loop
 
-Claude Code supervises, pi does the work on a local model, and GitHub PRs gate every change. The supervisor container runs Claude Code (signed in with my subscription) under Remote Control so I can hand it tasks from my phone. Claude delegates edits to [pi](https://pi.dev) in a git worktree, and pi talks to Unsloth Studio on the host.
+Claude Code supervises, pi does the work on a local model, and PRs on a private Forgejo repo gate every change. Forgejo mirrors `main` to the public GitHub repo. The supervisor container runs Claude Code (signed in with my subscription) under Remote Control so I can hand it tasks from my phone. Claude delegates edits to [pi](https://pi.dev) in a git worktree, and pi talks to Unsloth Studio on the host.
 
 **Runs on:** the agent VM: a host with an NVIDIA GPU running Unsloth Studio natively (see the [ai-box README](../../terraform/proxmox/ai-box/README.md)).
 
@@ -13,19 +13,19 @@ Claude Code supervises, pi does the work on a local model, and GitHub PRs gate e
 | Bridge | [`pi-delegate`](https://github.com/LarryStanley/pi-delegate), a Claude Code plugin that drives `pi --mode rpc` |
 | Worker | pi in a git worktree, inside the same container |
 | Inference | Unsloth Studio on the host GPU, OpenAI-compatible API |
-| Gate | GitHub branch protection; the agent opens PRs from a bot account |
+| Gate | Forgejo branch protection; the agent opens PRs from a bot account. A push mirror publishes `main` to GitHub |
 
 1. I send a task to the Remote Control session.
 2. Claude plans and writes a brief naming the exact files, then dispatches it to pi in a fresh worktree.
 3. Claude runs the checks, reviews pi's diff, and steers or retries.
-4. Claude pushes an `agent/*` branch and opens a PR. I approve and merge from my phone.
+4. Claude pushes an `agent/*` branch to Forgejo and opens a PR there. I approve and merge, and the mirror updates GitHub's `main`.
 
 Design rules:
 
 - One pi task at a time: an 8 GB GPU serves one worker.
 - pi has one provider, the local Studio model. It never signs in to Claude or any cloud provider; only the `claude` binary uses the subscription.
 - pi has no sandbox and can touch whatever the container mounts, so the container holds no production credentials.
-- The repo is public, so briefs, pi's reports and PR text never contain IPs, hostnames, domains, ports, MACs or IDs.
+- The repo is public (every merged commit reaches GitHub), so briefs, pi's reports and PR text never contain IPs, hostnames, domains, ports, MACs or IDs.
 - The worker model is configuration: swapping it means loading another model in Studio and changing pi's model id ([`evals/`](./evals/README.md) decides whether it's better).
 
 ## Two ways Claude delegates
@@ -46,7 +46,7 @@ Both call their task file a "brief", but they are separate paths.
 - Docker Engine with Compose and the NVIDIA Container Toolkit. Unsloth Studio must be installed for the admin user and have an API key (Studio: avatar → Settings → API).
 - A contagent image the VM can pull or has built.
 - A clone of this repo and of the agent-memory vault on the VM. The repo clone must be on a clean `main`.
-- A GitHub machine account for the agent (Setup, step 5).
+- The repo on a Forgejo server, mirrored to GitHub, and a Forgejo account for the agent (Setup, step 5).
 
 ## Setup
 
@@ -121,25 +121,27 @@ sudo systemctl daemon-reload && sudo systemctl enable --now agent-rc.service
 
 Then, in the container's `claude`, open `/config` and turn on **Push when actions required** and **Push when Claude decides**, and sign in to the Claude app with the same account. On the claude.ai account, turn on **Require trusted devices**: viewing or steering a session then needs an enrolled device and a sign-in under 18 hours old.
 
-**5. GitHub PR gate**
+**5. Forgejo PR gate**
 
-GitHub doesn't let you approve your own PR, so the agent opens PRs from its own account:
+The repo's source of truth is a private repo on Forgejo. Its push mirror publishes `main` to GitHub, and only `main`: agent branches and PRs stay private.
 
-1. Create a machine user for the agent and invite it to this repo as a collaborator with **Write** access.
-2. Create a **classic** token for it with the `repo` and `read:org` scopes. Fine-grained tokens can't contribute to repos where the user is only a collaborator, and `gh auth login --with-token` rejects tokens without those two scopes. The bot collaborates on this repo only, so that's the token's whole write reach. Save it as `/srv/agent/home/.gh-token` (mode 600).
-3. Protect `main` with a ruleset: require a pull request with 1 approval, block force pushes and deletions, and add the **Repository admin** role to the bypass list. On a personal repo that role is only you, so you can still push to `main` while the bot can't.
+1. On Forgejo, create the repo by migrating it from GitHub with full history, so both `main` branches match commit for commit. Protect `main`: only you push, and merging needs your approval.
+2. Create a Forgejo account for the agent and add it to the repo as a collaborator with **Write**. Signed in as that account, create a token with repository read and write, scoped to this repo.
+3. Write the token where the container can read it, as `/srv/agent/home/.config/forgejo.env` (mode 600): `FORGEJO_URL=<forgejo-url>`, `FORGEJO_REPO=<owner>/<repo>`, `FORGEJO_TOKEN=<token>`, and `FORGEJO_USER=<agent-account>` if it isn't `claude-code`. Claude reads it as `~/.config/forgejo.env` and never prints the token.
+4. Push mirror: on GitHub, create a fine-grained token for this repo only with **Contents** and **Workflows** read and write. On the Forgejo repo, add a push mirror to the GitHub repo with that token, **Branch filter** `main` (empty would publish every branch) and sync on push. Check: push a throwaway branch to Forgejo; it must not appear on GitHub.
+5. Lock GitHub: its `main` ruleset keeps **Repository admin** on the bypass list (the mirror's token acts as you), and the agent has no write access there.
 
-Then give git and `gh` in the container the bot's identity:
+Then give git in the container a Forgejo remote and the token:
 
 ```bash
 docker exec -it -u agent agent-supervisor bash -c '
-  git config --global user.name "<bot-account>"
-  git config --global user.email "<bot-account-id>+<bot-account>@users.noreply.github.com"
-  gh auth login --with-token < /home/agent/.gh-token && gh auth setup-git
-  git config --global url."https://github.com/".insteadOf "git@github.com:"'
+  cd "$REPO_DIR"
+  git remote add forgejo <forgejo-url>/<owner>/<repo>.git
+  install -D -m 700 automation/agent-loop/git-credential-forgejo ~/bin/git-credential-forgejo
+  git config --global credential.<forgejo-url>.helper "$HOME/bin/git-credential-forgejo"'
 ```
 
-The host clone's `origin` is SSH, and the container has only the bot's HTTPS token. The `insteadOf` rule, in the container's git config only, sends GitHub SSH URLs over HTTPS.
+The host clone's `origin` stays GitHub, which is where deployed clones pull from. Worktrees start from `forgejo/main` and push to `forgejo`. Commits keep the bot's GitHub no-reply identity, because commit metadata becomes public through the mirror. PRs go through the Forgejo API, since `gh` only talks to GitHub (see [delegate-to-pi](../../.agents/skills/delegate-to-pi/SKILL.md)).
 
 ## Configuration
 
@@ -152,7 +154,7 @@ Variables are documented in [`.env.example`](./.env.example). Beyond those:
 - **Repo `.mcp.json`:** it must not list the obsidian MCP servers. In the container, Claude reads the vault files directly.
 - **pi model entry:** `reasoning: true` with `thinkingFormat: "qwen-chat-template"` makes pi send `enable_thinking: false` at thinking level `off`. Without it, Studio's default (thinking on) spends the whole output budget on reasoning. `maxTokensField: "max_tokens"` stops pi sending `max_completion_tokens`, which non-OpenAI servers may ignore. Set `contextWindow` to the `max_context_length` that `/v1/models` reports; pi assumes 128000 otherwise.
 - **Bridge:** `pi_dispatch` takes the brief as a file (`task_file`) and a `cwd` per call. Its defaults are thinking off and tools `read,write,edit`, but [delegate-to-pi](../../.agents/skills/delegate-to-pi/SKILL.md) adds `bash` and a short preamble: tested on the local model, pi without bash can't run its own checks and fails or claims they pass. Async completion notices only arrive in interactive CLI sessions, so in Remote Control use `mode: sync` or poll `pi_status`. `pi-delegate` has no release tags. Fallback bridge: [`pi-delegate-mcp`](https://github.com/howznguyen/pi-delegate-mcp), which is read-only unless `PI_DELEGATE_ALLOW_TOOLS=write,edit` is set.
-- **Permissions:** the loop runs in the default permission mode, so risky actions become approval prompts on your phone. `rc-settings.json` starts with an empty allow list; add routine commands (`git worktree`, `git diff`, `gh pr create`) once you know which prompts are noise.
+- **Permissions:** the loop runs in the default permission mode, so risky actions become approval prompts on your phone. `rc-settings.json` starts with an empty allow list; add routine commands (`git worktree`, `git diff`, `git push forgejo`) once you know which prompts are noise.
 - **Evals:** run `evals/run.sh` inside the container and paste the row it prints into [`evals/results.md`](./evals/results.md). See [`evals/README.md`](./evals/README.md).
 
 ## Routing & Ports
@@ -167,7 +169,7 @@ sudo ufw allow from "$(docker network inspect agent-loop_default -f '{{(index .I
 
 ## Data & Backups
 
-- `AGENT_HOME_DIR` (`/srv/agent/home`) holds the Claude login, pi config with the Studio key, the gh token and the loop files. Back it up, and treat it as secret.
+- `AGENT_HOME_DIR` (`/srv/agent/home`) holds the Claude login, pi config with the Studio key, the Forgejo token (`.config/forgejo.env`) and the loop files. Back it up, and treat it as secret.
 - `WORKTREES_DIR` (`/srv/agent/worktrees`) holds task worktrees and briefs (`.briefs/`). It's disposable once the PRs are merged or closed.
 - The repo and vault clones are backed up wherever they normally are.
 
