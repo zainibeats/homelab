@@ -1,0 +1,18 @@
+# Install as /etc/systemd/system/agent-loop-firewall.service on the agent VM, with
+# firewall.sh at /usr/local/sbin/agent-loop-firewall and its settings in
+# /etc/default/agent-loop-firewall (see the stack README, Routing & Ports).
+# After `docker compose up` recreates the network, run: sudo systemctl restart agent-loop-firewall
+[Unit]
+Description=Limit the agent-loop network to Forgejo and DNS on the LAN
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+TimeoutStartSec=240
+ExecStart=/usr/local/sbin/agent-loop-firewall start
+ExecStop=/usr/local/sbin/agent-loop-firewall stop
+
+[Install]
+WantedBy=multi-user.target

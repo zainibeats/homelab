@@ -167,6 +167,18 @@ That traffic arrives from the stack's bridge network, not the LAN, so the ai-box
 sudo ufw allow from "$(docker network inspect agent-loop_default -f '{{(index .IPAM.Config 0).Subnet}}')" to any port 8888 proto tcp
 ```
 
+The container may reach the internet (Claude, GitHub) and the host itself (Studio), but on the LAN only Forgejo's HTTPS and the DNS servers. [`firewall.sh`](./firewall.sh) puts those limits in an `AGENT-LOOP` chain that `DOCKER-USER` jumps to for the stack's subnet, and [`systemd/agent-loop-firewall.service`](./systemd/agent-loop-firewall.service) applies them at boot, after Docker:
+
+```bash
+sudo install -m 755 firewall.sh /usr/local/sbin/agent-loop-firewall
+printf 'FORGEJO_HOST=%s\nDNS_SERVERS="%s"\n' '<forgejo-host>' '<lan-dns-ip>' | sudo tee /etc/default/agent-loop-firewall
+sudo install -m 644 systemd/agent-loop-firewall.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now agent-loop-firewall
+sudo iptables -S DOCKER-USER && sudo iptables -S AGENT-LOOP
+```
+
+If you added rules to `DOCKER-USER` by hand before, delete them first (`sudo iptables -L DOCKER-USER --line-numbers`, then `sudo iptables -D DOCKER-USER <n>`). After `docker compose up` recreates the network, run `sudo systemctl restart agent-loop-firewall`. Check from the container: Forgejo answers, and any other LAN address times out.
+
 ## Data & Backups
 
 - `AGENT_HOME_DIR` (`/srv/agent/home`) holds the Claude login, pi config with the Studio key, the Forgejo token (`.config/forgejo.env`) and the loop files. Back it up, and treat it as secret.
