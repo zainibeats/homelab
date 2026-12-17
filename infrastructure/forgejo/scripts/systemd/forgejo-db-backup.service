@@ -1,0 +1,12 @@
+[Unit]
+Description=Back up Forgejo's SQLite database to the NAS
+After=docker.service network-online.target remote-fs.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Edit: the USER_UID from the stack's .env, so SQLite's files keep their owner.
+User=SET_TO_USER_UID
+EnvironmentFile=/etc/default/forgejo-db-backup
+ExecStart=/usr/local/bin/forgejo-db-backup.sh
+Nice=10
