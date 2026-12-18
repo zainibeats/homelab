@@ -11,6 +11,8 @@ A read-only web page for the agent-memory vault: active efforts with their open 
 
 ## Setup
 
+To see it first without a vault, render the fictional [example vault](../../agent-context/agent-memory/example-vault/): `python3 ../../agent-context/agent-memory/scripts/vault-dashboard.py ../../agent-context/agent-memory/example-vault --out /tmp/demo.html`.
+
 ```bash
 cp .env.example .env    # vault path, owner, LAN address
 docker compose up -d

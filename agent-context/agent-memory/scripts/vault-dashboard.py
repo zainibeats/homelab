@@ -31,11 +31,19 @@ def parse_frontmatter(lines):
         return {}, 0
     for i in range(1, len(lines)):
         if lines[i].strip() == "---":
-            meta = {}
+            meta, last = {}, None
             for line in lines[1:i]:
                 m = re.match(r"^([A-Za-z][\w-]*)\s*:\s*(.*)$", line)
                 if not m:
+                    # Continuation of the previous key: "  - item" or a folded line
+                    item = re.match(r"^\s+-\s+(.*)$", line)
+                    if last and item:
+                        prev = meta[last] if isinstance(meta[last], list) else []
+                        meta[last] = prev + [item.group(1).strip().strip("'\"")]
+                    elif last and line.strip() and line[:1].isspace() and isinstance(meta[last], str):
+                        meta[last] = (meta[last] + " " + line.strip()).strip()
                     continue
+                last = m.group(1).lower()
                 key, val = m.group(1).lower(), m.group(2).strip()
                 if val.startswith("[") and val.endswith("]"):
                     val = [v.strip().strip("'\"") for v in val[1:-1].split(",") if v.strip()]
@@ -103,6 +111,8 @@ def collect(vault):
 
 
 def last_commit(vault):
+    if not (vault / ".git").exists():  # not its own repo (e.g. the example vault)
+        return None, ""
     try:
         out = subprocess.run(
             ["git", "-C", str(vault), "log", "-1", "--format=%cI%x09%s"],
