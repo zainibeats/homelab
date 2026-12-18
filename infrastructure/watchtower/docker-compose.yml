@@ -14,6 +14,7 @@ services:
     networks:
       - watchtower_net
 
+# Pinned subnet: Docker's default pick clashed with a real LAN range.
 networks:
   watchtower_net:
     driver: bridge

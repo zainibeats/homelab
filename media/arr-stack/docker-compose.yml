@@ -19,11 +19,6 @@ services:
       - /mnt/nfs/apps/arr/gluetun:/gluetun
     env_file:
       - .env
-    healthcheck:
-      test: ping -c 1 www.mullvad.net || exit 1
-      interval: 20s
-      timeout: 10s
-      retries: 5
     restart: unless-stopped
 
   qbittorrent:
@@ -189,9 +184,7 @@ services:
     init: true
     container_name: seerr
     environment:
-      - LOG_LEVEL=debug
       - TZ=${TZ}
-      - PORT=5055 #optional
     ports:
       - 5055:5055
     volumes:

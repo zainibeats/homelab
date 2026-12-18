@@ -52,7 +52,6 @@ Neko shares Gluetun's network namespace, so Gluetun publishes its ports:
 
 - `8880` → `8080` - Neko web interface.
 - `52000-52100/udp` - WebRTC media.
-- Gluetun sits on `neko-network` (`172.77.0.0/24`) at `172.77.0.2`.
 - The Application Server's Traefik reaches Neko through the file-based routes in `networking/traefik/config/dynamic/application-server*.yml`.
 
 ## Data & Backups
@@ -62,6 +61,6 @@ Neko shares Gluetun's network namespace, so Gluetun publishes its ports:
 
 ## Troubleshooting
 
-- Neko never starts: it waits for Gluetun's health check (`ping www.mullvad.net`). Check `docker logs gluetun-neko` for VPN errors.
+- Neko never starts: it waits for Gluetun's built-in health check. Check `docker logs gluetun-neko` for VPN errors.
 - Video connects but stays black or fails: confirm `NEKO_WEBRTC_NAT1TO1` and that the UDP range is reachable.
 - See the [Neko documentation](https://neko.m1k1o.net/docs/v3/quick-start).
