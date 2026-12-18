@@ -34,7 +34,7 @@ See the [Watchtower documentation](https://watchtower.nickfedor.com/) for every 
 
 ## Routing & Ports
 
-None. Watchtower needs only the Docker socket and publishes no ports.
+None. Watchtower runs on its own `watchtower_net` bridge (`172.28.0.0/24`) and publishes no ports. The subnet is pinned because the one Docker picked by default clashed with a real network on the LAN.
 
 ## Data & Backups
 
