@@ -5,8 +5,6 @@ services:
     image: prom/node-exporter:latest
     container_name: node-exporter
     restart: unless-stopped
-    networks:
-      - monitoring
     ports:
       - 9100:9100
     volumes:
@@ -18,10 +16,3 @@ services:
       - '--path.rootfs=/rootfs'
       - '--path.sysfs=/host/sys'
       - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
-
-volumes:
-  prometheus_data: {}
-
-networks:
-  monitoring:
-    driver: bridge

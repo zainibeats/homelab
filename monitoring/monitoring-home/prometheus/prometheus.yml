@@ -4,7 +4,6 @@ global:
 scrape_configs:
   # Job for Prometheus itself
   - job_name: "prometheus"
-    scrape_interval: 1m
     static_configs:
       - targets: ["prometheus:9090"]
   - job_name: "cadvisor"
@@ -15,7 +14,7 @@ scrape_configs:
   # --- PI 5 Metrics ---
   - job_name: "pi5-node"
     static_configs:
-      - targets: ["node-exporter:9100"] # Node exporter on Application Server
+      - targets: ["node-exporter:9100"] # Node exporter in this stack, on the Pi 5
         labels:
           instance: "raspberry-pi-5"
 
@@ -25,10 +24,6 @@ scrape_configs:
       - targets: ["<APPLICATION_SERVER_IP>:9100"] # Node exporter on Application Server
         labels:
           instance: "application-server"
-
-  # - job_name: 'application-server-cadvisor'
-  # static_configs:
-  # - targets: ['<APPLICATION_SERVER_IP>:8081'] # cAdvisor on Application Server
 
   # --- Desktop Workstation Metrics ---
   - job_name: "desktop-node"
@@ -40,7 +35,7 @@ scrape_configs:
   # --- TrueNAS Metrics ---
   - job_name: "tn-node"
     static_configs:
-      - targets: ["<TN_IP>:9100"] # Node exporter on RPi
+      - targets: ["<TN_IP>:9100"] # Node exporter on TrueNAS
         labels:
           instance: "truenas-scale"
 

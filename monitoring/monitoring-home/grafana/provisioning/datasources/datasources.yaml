@@ -1,0 +1,11 @@
+apiVersion: 1
+
+# Add Prometheus (http://prometheus:9090) in Grafana's UI; it isn't provisioned
+# here so an existing UI-made Prometheus datasource stays as it is.
+datasources:
+  - name: Loki
+    type: loki
+    access: proxy
+    url: http://loki:3100
+    isDefault: true
+    editable: false

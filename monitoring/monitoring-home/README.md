@@ -1,6 +1,6 @@
 # Monitoring (Home)
 
-The on-prem monitoring stack: Prometheus for metrics, Loki and Promtail for logs, Grafana for dashboards, Node Exporter for host metrics, and cAdvisor (with Redis) for container metrics. It is based on [brandonleegit/OpenSourceMonitoring](https://github.com/brandonleegit/OpenSourceMonitoring). The OCI stack is in [monitoring-oci](../monitoring-oci/README.md).
+The on-prem monitoring stack: Prometheus for metrics, Loki and Promtail for logs, Grafana for dashboards, Node Exporter for host metrics, and cAdvisor for container metrics. It is based on [brandonleegit/OpenSourceMonitoring](https://github.com/brandonleegit/OpenSourceMonitoring). The OCI stack is in [monitoring-oci](../monitoring-oci/README.md).
 
 ## Prerequisites
 
@@ -8,8 +8,7 @@ The on-prem monitoring stack: Prometheus for metrics, Loki and Promtail for logs
 - Host directories for Prometheus and Grafana data, owned by UID/GID `1000`:
 
   ```bash
-  mkdir -p ~/promgrafnode/prometheus
-  mkdir -p ~/promgrafnode/grafana/provisioning/datasources
+  mkdir -p ~/promgrafnode/prometheus ~/promgrafnode/grafana
   ```
 
 ## Setup
@@ -25,7 +24,7 @@ docker compose up -d
 
 On every other machine to be monitored, run only Node Exporter with the standalone [`node-exporter/docker-compose.yml`](./node-exporter/docker-compose.yml) (`docker compose up -d` in that folder), then add the machine as a target in `prometheus.yml`.
 
-Grafana provisions only the Loki datasource (as the default) through its entrypoint. Add Prometheus (`http://prometheus:9090`) in Grafana under **Connections → Data sources**.
+Grafana provisions only the Loki datasource (as the default), from [`grafana/provisioning/`](./grafana/provisioning/datasources/datasources.yaml). Add Prometheus (`http://prometheus:9090`) in Grafana under **Connections → Data sources**.
 
 ## Configuration
 
@@ -45,15 +44,13 @@ Other settings are fixed in the compose file:
 - `9100` - Node Exporter metrics (`/metrics`).
 - `3100` - Loki.
 - `8080` - cAdvisor.
-- `6379` - Redis (used by cAdvisor).
 - Networks: `monitoring` (internal bridge) and `traefik-proxy` (external, Grafana only).
 
 ## Data & Backups
 
 - `~/promgrafnode/prometheus` - Prometheus TSDB and config. Back up `prometheus.yml`; the TSDB is optional.
 - `~/promgrafnode/grafana` - Grafana database (dashboards, users). Back this up.
-- `~/promgrafnode/grafana/provisioning/datasources` - Datasource provisioning files.
-- Loki and Redis keep data inside their containers (no volumes); it is lost when they are recreated.
+- Loki keeps data inside its container (no volume); it is lost when it is recreated.
 - Read-only host mounts: `/proc`, `/sys`, `/` (Node Exporter, cAdvisor), `/var/log` (Promtail), `/var/lib/docker` (cAdvisor).
 
 ## Troubleshooting
