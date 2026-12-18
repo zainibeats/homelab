@@ -1,0 +1,18 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "local": {
+      "baseUrl": "http://host.docker.internal:8888/v1",
+      "api": "openai-completions",
+      "apiKey": "!cat /keys/studio-key",
+      "models": [
+        {
+          "id": "<studio-model-id>",
+          "contextWindow": 131072,
+          "reasoning": true,
+          "compat": { "thinkingFormat": "qwen-chat-template", "maxTokensField": "max_tokens" }
+        }
+      ]
+    }
+  }
+}
