@@ -32,3 +32,10 @@ services:
       - ${VAULT_DIR:?set VAULT_DIR in .env}:${VAULT_DIR}
       - ${WORKTREES_DIR:-/srv/agent/worktrees}:${WORKTREES_DIR:-/srv/agent/worktrees}
       - ${AGENT_HOME_DIR:-/srv/agent/home}:/home/agent
+
+# A fixed subnet, so the firewall and the UFW rule for Studio stay valid.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${AGENT_SUBNET:?set AGENT_SUBNET in .env}
