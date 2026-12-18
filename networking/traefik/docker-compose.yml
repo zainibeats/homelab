@@ -12,8 +12,6 @@ services:
     ports:
       - 80:80
       - 443:443
-    env_file:
-      - .env
     environment:
       CF_DNS_API_TOKEN: ${CF_DNS_API_TOKEN}
     volumes:

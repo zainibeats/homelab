@@ -1,12 +1,5 @@
 name: neko
 
-networks:
-  neko-network:
-    name: neko-network
-    ipam:
-      config:
-        - subnet: 172.77.0.0/24
-
 services:
   gluetun:
     image: qmcgaw/gluetun
@@ -16,9 +9,6 @@ services:
       - NET_ADMIN
     devices:
       - /dev/net/tun:/dev/net/tun
-    networks:
-      neko-network:
-        ipv4_address: 172.77.0.2
     ports:
       - "8880:8080" # Neko web interface
       - "52000-52100:52000-52100/udp" # WebRTC media streaming
@@ -26,11 +16,6 @@ services:
       - ./gluetun:/gluetun
     env_file:
       - .env
-    healthcheck:
-      test: ping -c 1 www.mullvad.net || exit 1
-      interval: 20s
-      timeout: 10s
-      retries: 5
   neko:
     image: ghcr.io/m1k1o/neko/nvidia-brave:latest
     restart: unless-stopped
