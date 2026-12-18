@@ -1,6 +1,6 @@
 # Local Worker
 
-pi in a locked-down container that does the host-side jobs the [agent loop](../agent-loop/README.md)'s supervisor can't: it holds the read-only host keys and the private docs, so the supervisor never does. It runs one brief at a time from the agent-memory vault, on the local model in Unsloth Studio, and its reply is scrubbed before the supervisor can read it. Work in progress: this covers the image; the firewall, the run script and the keys come next.
+pi in a locked-down container that does the host-side jobs the [agent loop](../agent-loop/README.md)'s supervisor can't: it holds the read-only host keys and the private docs, so the supervisor never does. It runs one brief at a time from the agent-memory vault, on the local model in Unsloth Studio, and its reply is scrubbed before the supervisor can read it. Work in progress: the image and the run script are done; the host keys come next, and a firewall that limits the worker to the hosts it reads is planned.
 
 **Runs on:** the agent VM, next to the supervisor container (see the [ai-box README](../../terraform/proxmox/ai-box/README.md)).
 
@@ -36,9 +36,27 @@ Put the Studio API key in `/srv/local-worker/keys/studio-key` (owner `local-work
 
 Never run it with `up`: it's a one-shot container, started per brief.
 
+### Running a brief
+
+[`run-brief.sh`](./run-brief.sh) runs one brief and publishes only the scrubbed reply. Install it and its settings once:
+
+```bash
+sudo install -m 755 run-brief.sh /usr/local/sbin/local-worker-run-brief
+sudo install -m 600 local-worker.env.example /etc/default/local-worker
+sudoedit /etc/default/local-worker
+```
+
+Then, for each brief Claude Code writes to the vault:
+
+```bash
+sudo local-worker-run-brief 20261218-1
+```
+
+It refuses a brief that already ran or while another is running, runs pi with a timeout, writes the start and finish times itself, and scrubs the reply with the alias table before writing `handoff/replies/<ID>-local-worker.md`. pi's original reply and its log stay in `/srv/local-worker/raw/`. If the scrubber fails, nothing reaches the vault. The lock can't see Hermes, which shares the GPU: don't run both at once.
+
 ## Configuration
 
-See [`.env.example`](./.env.example). The container gets only what the compose file mounts: the private docs and the briefs folder read-only, `keys/` and pi's config read-only, and `out/` writable. It has no Docker socket and no access to the repo or the rest of the vault, so pi can't write into the vault, and the 15-minute vault sync never commits a reply that hasn't been scrubbed.
+See [`.env.example`](./.env.example) for the container and [`local-worker.env.example`](./local-worker.env.example) for the run script. The container gets only what the compose file mounts: the private docs and the briefs folder read-only, `keys/` and pi's config read-only, and `out/` writable. It has no Docker socket and no access to the repo or the rest of the vault, so pi can't write into the vault, and the 15-minute vault sync never commits a reply that hasn't been scrubbed.
 
 ## Routing & Ports
 
