@@ -23,9 +23,9 @@ all:
         # playbooks/agent-access.yml: one key per agent, so each can be revoked alone.
         # from (optional) pins the key to the agent VM's IP.
         agent_ssh_keys:
-          - name: hermes
-            key: ssh-ed25519 HERMES_PUBLIC_KEY
-            from: HERMES_VM_IP
+          - name: local-worker
+            key: ssh-ed25519 LOCAL_WORKER_PUBLIC_KEY
+            from: AGENT_VM_IP
           - name: pi
             key: ssh-ed25519 PI_PUBLIC_KEY
         # Existing users who may write to /srv/homelab. Never the agent user.
