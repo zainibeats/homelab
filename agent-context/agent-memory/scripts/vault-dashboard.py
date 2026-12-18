@@ -13,7 +13,6 @@ import datetime as dt
 import html
 import http.server
 import re
-import subprocess
 import sys
 import urllib.parse
 from pathlib import Path
@@ -60,7 +59,7 @@ def parse_doc(path, rel):
     text = path.read_text(encoding="utf-8", errors="replace")
     lines = text.splitlines()
     meta, start = parse_frontmatter(lines)
-    title, section, fenced = None, "", False
+    section, fenced = "", False
     tasks, notes = [], []
     for line in lines[start:]:
         if FENCE_RE.match(line):
@@ -70,10 +69,7 @@ def parse_doc(path, rel):
             continue
         h = HEADING_RE.match(line)
         if h:
-            if len(h.group(1)) == 1 and title is None:
-                title = h.group(2).strip()
-            else:
-                section = h.group(2).strip()
+            section = h.group(2).strip()
             continue
         t = TASK_RE.match(line)
         if t:
@@ -81,25 +77,21 @@ def parse_doc(path, rel):
                 "done": t.group(2) != " ",
                 "text": t.group(3).strip(),
                 "indent": len(t.group(1).expandtabs(2)) // 2,
-                "section": section,
             })
             continue
         if section.lower() == "notes":
             n = NOTE_RE.match(line)
             if n:
                 notes.append({"date": n.group(1), "who": n.group(2) or "", "text": n.group(3).strip()})
-    stem = path.stem
     return {
         "rel": rel,
-        "stem": stem,
+        "stem": path.stem,
         "folder": rel.split("/")[0] if "/" in rel else "",
-        "title": title or meta.get("name") or stem,
         "meta": meta,
         "tasks": tasks,
         "notes": notes,
         "body": lines[start:],
         "mtime": dt.datetime.fromtimestamp(path.stat().st_mtime, dt.timezone.utc),
-        "size": len(text.encode("utf-8")),
     }
 
 
@@ -111,20 +103,6 @@ def collect(vault):
             continue
         docs.append(parse_doc(path, "/".join(parts)))
     return docs
-
-
-def last_commit(vault):
-    if not (vault / ".git").exists():  # not its own repo (e.g. the example vault)
-        return None, ""
-    try:
-        out = subprocess.run(
-            ["git", "-C", str(vault), "log", "-1", "--format=%cI%x09%s"],
-            capture_output=True, text=True, timeout=5, check=True,
-        ).stdout.strip()
-        when, _, subject = out.partition("\t")
-        return dt.datetime.fromisoformat(when).astimezone(dt.timezone.utc), subject
-    except Exception:
-        return None, ""
 
 
 # ---------- rendering helpers ----------
@@ -406,11 +384,7 @@ def layout(title, body, data, now):
     counts = (f"{active} active · {nb} brief{'s' if nb != 1 else ''} out · "
               f"{nr} repl{'ies' if nr != 1 else 'y'} waiting")
     newest = max((d["mtime"] for d in data["docs"]), default=None)
-    commit_at, commit_subject = data.get("commit", (None, ""))
-    if commit_at:
-        sync = f"last vault commit {ago(commit_at, now)}: {esc(commit_subject)}"
-    else:  # no git (e.g. in the container): newest file change instead
-        sync = f"last change {ago(newest, now)}"
+    sync = f"last change {ago(newest, now)}"
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -587,7 +561,6 @@ def route(vault, path):
     """Return (status, html) for a request path. Notes are looked up by name, never by file path."""
     now = dt.datetime.now(dt.timezone.utc)
     data = load(vault)
-    data["commit"] = last_commit(vault)
     path = urllib.parse.unquote(path.split("?", 1)[0].split("#", 1)[0])
     if path in ("/", "/index.html"):
         return 200, dashboard(data, now)

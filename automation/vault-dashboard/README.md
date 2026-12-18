@@ -34,5 +34,4 @@ None: the vault is mounted read-only and each page is built on request.
 
 ## Troubleshooting
 
-- The header says "last change" instead of "last vault commit": expected in the container, which has no git. It shows the newest file change instead.
 - A 500 page shows the render error; the container keeps serving.
