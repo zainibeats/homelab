@@ -6,6 +6,7 @@
 - **Context First:** Prioritize project files and the External Knowledge & Resources section over general knowledge.
 - **Ambiguity:** Ask for clarification immediately if user intent is unclear.
 - **Safety:** Do not perform destructive operations (deleting files, overwriting large configs) without confirming the current state first.
+- **Remove before adding:** The goal is less to maintain, not more. Before proposing anything, ask what could be pruned, automated or removed instead, and choose the option with the fewest moving parts. New services and standard tools (k3s, CI runners, Ansible, Terraform) are fine when they replace manual work; custom scripts and glue are the exception, kept small and single-purpose.
 - **Incremental Changes:** Always make smaller, iterative changes instead of large sweeping edits, writes, or tool calls in one pass.
 - **Standards:**
   - Follow [`docs/CONVENTIONS.md`](./docs/CONVENTIONS.md) for stack layout, naming, and documentation.
