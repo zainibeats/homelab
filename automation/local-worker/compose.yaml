@@ -16,9 +16,12 @@ services:
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
-    # pi writes its session files under $HOME; keep them in memory.
+    # pi writes its state and session files under $HOME; keep them in memory.
+    # ~/.pi/agent gets its own tmpfs: the config files mounted into it would
+    # otherwise leave the folder root-owned and pi couldn't write there.
     tmpfs:
       - /home/worker:uid=${WORKER_UID:-1001},gid=${WORKER_GID:-1001},mode=700
+      - /home/worker/.pi/agent:uid=${WORKER_UID:-1001},gid=${WORKER_GID:-1001},mode=700
       - /tmp
     environment:
       - HOME=/home/worker
