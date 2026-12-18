@@ -1,0 +1,12 @@
+name: kokoro-tts
+
+services:
+  kokoro-tts:
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:${KOKORO_VERSION:-v0.10.0}
+    container_name: kokoro-tts
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # Hermes runs on the same host, so the API stays on loopback: nothing on the LAN.
+    ports:
+      - 127.0.0.1:${PORT:-8880}:8880
