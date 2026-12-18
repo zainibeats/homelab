@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Render the agent-memory vault as one read-only HTML dashboard.
+"""Serve the agent-memory vault as a read-only web dashboard.
 
-Never writes to the vault. Standard library only.
+Pages: / (active efforts, backburner, briefs paired with replies), /effort/<name>,
+/brief/<id> and /reply/<id>. Rebuilt from the vault on every request. Never writes
+to the vault. Standard library only.
 
-  vault-dashboard.py <vault> --out dashboard.html     # write the page once
-  vault-dashboard.py <vault> --serve 8080             # rebuild on every request
+  vault-dashboard.py <vault> --serve 8080
 """
 
 import argparse
@@ -14,6 +15,7 @@ import http.server
 import re
 import subprocess
 import sys
+import urllib.parse
 from pathlib import Path
 
 TASK_RE = re.compile(r"^(\s*)- \[( |x|X)\] (.*)$")
@@ -95,6 +97,7 @@ def parse_doc(path, rel):
         "meta": meta,
         "tasks": tasks,
         "notes": notes,
+        "body": lines[start:],
         "mtime": dt.datetime.fromtimestamp(path.stat().st_mtime, dt.timezone.utc),
         "size": len(text.encode("utf-8")),
     }
@@ -130,8 +133,11 @@ def esc(s):
     return html.escape(str(s), quote=True)
 
 
-def inline(text, known):
-    """Escape, then render `code`, **bold**, [[links]] and [text](url)."""
+def inline(text, links):
+    """Escape, then render `code`, **bold**, [[links]] and [text](url).
+
+    links maps a note stem to its page URL; other wikilinks render as plain text.
+    """
     parts = re.split(r"(`[^`]+`)", text)
     out = []
     for part in parts:
@@ -143,18 +149,98 @@ def inline(text, known):
 
         def wiki(m):
             target, _, alias = m.group(1).partition("|")
+            stem = html.unescape(target).split("#")[0].split("/")[-1]
             label = alias or target
-            stem = target.split("#")[0].split("/")[-1]
-            if stem in known.get("anchored", ()):
-                return f'<a class="wl" href="#doc-{esc(stem)}">{label}</a>'
-            if stem in known.get("all", ()):
-                return f'<span class="wl">{label}</span>'
-            return f'<span class="wl dead" title="no such note">{label}</span>'
+            url = links.get(stem)
+            return f'<a href="{esc(url)}">{label}</a>' if url else f'<span class="wl">{label}</span>'
 
         s = re.sub(r"\[\[([^\]]+)\]\]", wiki, s)
         s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2" rel="noreferrer">\1</a>', s)
         out.append(s)
     return "".join(out)
+
+
+LIST_RE = re.compile(r"^(\s*)([-*+]|\d+[.)])\s+(.*)$")
+CHECK_RE = re.compile(r"^\[( |x|X)\]\s+(.*)$")
+
+
+def markdown(lines, links):
+    """Render the markdown the vault uses: headings, lists, checkboxes, code, paragraphs.
+
+    The first level-1 heading is skipped: the page shows the note's name instead.
+    """
+    out, para, code = [], [], []
+    state = {"list": None, "fenced": False, "h1": False}
+
+    def flush_para():
+        if para:
+            out.append(f"<p>{inline(' '.join(para), links)}</p>")
+            para.clear()
+
+    def close_list():
+        if state["list"]:
+            out.append(f"</{state['list']}>")
+            state["list"] = None
+
+    for line in lines:
+        if state["fenced"]:
+            if FENCE_RE.match(line):
+                out.append(f"<pre><code>{esc(chr(10).join(code))}</code></pre>")
+                code.clear()
+                state["fenced"] = False
+            else:
+                code.append(line)
+            continue
+        if FENCE_RE.match(line):
+            flush_para()
+            close_list()
+            state["fenced"] = True
+            continue
+        if not line.strip():
+            flush_para()
+            close_list()
+            continue
+        h = HEADING_RE.match(line)
+        if h:
+            flush_para()
+            close_list()
+            level = len(h.group(1))
+            if level == 1 and not state["h1"]:
+                state["h1"] = True
+                continue
+            tag = f"h{min(level + 1, 6)}"
+            out.append(f"<{tag}>{inline(h.group(2).strip(), links)}</{tag}>")
+            continue
+        m = LIST_RE.match(line)
+        if m:
+            flush_para()
+            marker = m.group(2)
+            tag = "ol" if marker[0].isdigit() else "ul"
+            if state["list"] != tag:
+                close_list()
+                out.append(f"<{tag}>")
+                state["list"] = tag
+            indent = len(m.group(1).expandtabs(2)) // 2
+            text, cls = m.group(3), []
+            c = CHECK_RE.match(text)
+            if c:
+                text = c.group(2)
+                cls.append("task done" if c.group(1) != " " else "task")
+            value = f' value="{int(marker[:-1])}"' if tag == "ol" else ""
+            style = f' style="margin-left:{indent * 1.5}em"' if indent else ""
+            cls_attr = f' class="{" ".join(cls)}"' if cls else ""
+            out.append(f"<li{cls_attr}{value}{style}>{inline(text, links)}</li>")
+            continue
+        if state["list"] and line[:1].isspace() and out[-1].endswith("</li>"):
+            out[-1] = out[-1][:-5] + " " + inline(line.strip(), links) + "</li>"
+            continue
+        close_list()
+        para.append(line.strip())
+    if state["fenced"]:
+        out.append(f"<pre><code>{esc(chr(10).join(code))}</code></pre>")
+    flush_para()
+    close_list()
+    return "\n".join(out)
 
 
 def ago(when, now):
@@ -181,263 +267,349 @@ def is_backburner(task):
     return "backburner" in task["text"].lower()
 
 
-# ---------- page ----------
+# ---------- model ----------
 
-def render(vault):
-    now = dt.datetime.now(dt.timezone.utc)
-    today = now.date()
+REPLY_ID_RE = re.compile(r"^(\d{8}-\d+)")
+STATUS_LINE_RE = re.compile(r"^\s*status:\s*`?([\w-]+)", re.IGNORECASE)
+
+
+def reply_status(doc):
+    for line in doc["body"]:
+        m = STATUS_LINE_RE.match(line)
+        if m:
+            return m.group(1).lower()
+    return str(doc["meta"].get("status", "")).lower() or "?"
+
+
+def load(vault):
     docs = collect(vault)
-    commit_at, commit_subject = last_commit(vault)
+    efforts = {d["stem"]: d for d in docs if d["folder"] == "active"}
+    briefs = {d["stem"]: d for d in docs if d["rel"].startswith("handoff/briefs/")}
+    replies = {d["stem"]: d for d in docs if d["rel"].startswith("handoff/replies/")}
+    links = {}
+    for stem in replies:
+        links[stem] = f"/reply/{stem}"
+    for stem in briefs:
+        links[stem] = f"/brief/{stem}"
+    for stem in efforts:
+        links[stem] = f"/effort/{stem}"
+    # Pair each reply with the brief it answers, by the brief ID that starts its name.
+    reply_for, orphans = {}, []
+    for stem, d in sorted(replies.items()):
+        m = REPLY_ID_RE.match(stem)
+        if m and m.group(1) in briefs:
+            reply_for.setdefault(m.group(1), d)
+        else:
+            orphans.append(d)
+    return {
+        "docs": docs, "efforts": efforts, "briefs": briefs, "replies": replies,
+        "links": links, "reply_for": reply_for, "orphans": orphans,
+    }
 
-    active = [d for d in docs if d["folder"] == "active"]
-    library = [d for d in docs if d["folder"] in ("areas", "topics")]
-    briefs = [d for d in docs if d["rel"].startswith("handoff/briefs/")]
-    replies = [d for d in docs if d["rel"].startswith("handoff/replies/")]
-    # Wiki links jump to notes shown on the page; other existing notes render as plain names.
-    known = {"all": {d["stem"] for d in docs}, "anchored": {d["stem"] for d in active + library}}
 
-    open_tasks = [(d, t) for d in active for t in d["tasks"] if not t["done"]]
-    backburner = [(d, t) for d, t in open_tasks if is_backburner(t)]
-    now_tasks = [(d, t) for d, t in open_tasks if not is_backburner(t)]
-    notes = sorted(
-        ((d, n) for d in docs for n in d["notes"]),
-        key=lambda x: x[1]["date"], reverse=True,
-    )[:40]
+def progress(d):
+    total = len(d["tasks"])
+    done = sum(t["done"] for t in d["tasks"])
+    return done, total, (int(100 * done / total) if total else 0)
 
-    def badge(text, kind=""):
-        return f'<span class="badge {kind}">{esc(text)}</span>'
 
-    # Active efforts
-    cards = []
-    for d in sorted(active, key=lambda d: str(d["meta"].get("updated", "")), reverse=True):
-        m = d["meta"]
-        total = len(d["tasks"])
-        done = sum(t["done"] for t in d["tasks"])
-        pct = int(100 * done / total) if total else 0
-        upd = m.get("updated", "")
-        age = days_since(upd, today)
-        badges = [badge(m.get("status", "?"), "st-" + esc(m.get("status", "")))]
-        if m.get("owner"):
-            badges.append(badge(m["owner"], "owner"))
-        if age is not None and age > STALE_DAYS:
-            badges.append(badge(f"stale {age}d", "warn"))
-        deps = m.get("depends_on") or []
-        if isinstance(deps, str):
-            deps = [deps]
-        dep_html = ""
-        if deps:
-            dep_html = '<div class="deps">waits on ' + ", ".join(
-                inline(f"[[{x}]]", known) for x in deps) + "</div>"
-        open_list = "".join(
-            f'<li class="task{" bb" if is_backburner(t) else ""}" style="margin-left:{t["indent"]}em">'
-            f'{inline(t["text"], known)}</li>'
-            for t in d["tasks"] if not t["done"]
-        ) or '<li class="muted">No open tasks</li>'
-        done_list = "".join(
-            f'<li class="task done" style="margin-left:{t["indent"]}em">{inline(t["text"], known)}</li>'
-            for t in d["tasks"] if t["done"]
-        )
-        recent = "".join(
-            f'<li><span class="date">{esc(n["date"])}</span> {badge(n["who"], "who") if n["who"] else ""} '
-            f'{inline(n["text"], known)}</li>'
-            for n in sorted(d["notes"], key=lambda n: n["date"], reverse=True)[:5]
-        )
-        cards.append(f"""
-<article class="card" id="doc-{esc(d['stem'])}" data-search="{esc((d['stem'] + ' ' + str(m.get('description', ''))).lower())}">
-  <header>
-    <h3>{esc(d['stem'])}</h3>
-    <div class="badges">{''.join(badges)}</div>
-  </header>
-  <p class="desc">{inline(str(m.get('description', '')), known)}</p>
-  {dep_html}
-  <div class="progress" title="{done} of {total} tasks done"><div style="width:{pct}%"></div></div>
-  <div class="meta">{done}/{total} done &middot; updated {esc(upd or '?')}</div>
-  <details open><summary>Open tasks ({total - done})</summary><ul>{open_list}</ul></details>
-  {f'<details><summary>Done ({done})</summary><ul>{done_list}</ul></details>' if done else ''}
-  {f'<details><summary>Recent notes</summary><ul class="notes">{recent}</ul></details>' if recent else ''}
-</article>""")
+def sorted_efforts(efforts):
+    """Blocked first, then the rest, then done; newest update first within each group."""
+    def group(d):
+        status = str(d["meta"].get("status", "")).lower()
+        return 0 if status == "blocked" else 2 if status == "done" else 1
+    by_date = sorted(efforts, key=lambda d: str(d["meta"].get("updated", "")), reverse=True)
+    return sorted(by_date, key=group)
 
-    def task_rows(items):
-        if not items:
-            return '<p class="muted">None.</p>'
-        rows = "".join(
-            f'<li data-search="{esc((d["stem"] + " " + t["text"]).lower())}">'
-            f'<a class="src" href="#doc-{esc(d["stem"])}">{esc(d["stem"])}</a> {inline(t["text"], known)}</li>'
-            for d, t in items
-        )
-        return f'<ul class="flat">{rows}</ul>'
 
-    note_rows = "".join(
-        f'<li data-search="{esc((d["stem"] + " " + n["text"]).lower())}">'
-        f'<span class="date">{esc(n["date"])}</span> '
-        f'<a class="src" href="#doc-{esc(d["stem"])}">{esc(d["stem"])}</a> '
-        f'{badge(n["who"], "who") if n["who"] else ""} {inline(n["text"], known)}</li>'
-        for d, n in notes
-    ) or '<li class="muted">No notes.</li>'
+def deps_of(d):
+    deps = d["meta"].get("depends_on") or []
+    return [deps] if isinstance(deps, str) else deps
 
-    def handoff_rows(items, kind):
-        if not items:
-            return f'<p class="muted">No {kind}.</p>'
-        return '<ul class="flat">' + "".join(
-            f'<li><code>{esc(d["stem"])}</code> {esc(d["meta"].get("description", ""))}'
-            f' <span class="muted">({ago(d["mtime"], now)})</span></li>'
-            for d in items
-        ) + "</ul>"
 
-    lib_rows = "".join(
-        f'<tr id="doc-{esc(d["stem"])}" data-search="{esc((d["stem"] + " " + str(d["meta"].get("description", ""))).lower())}">'
-        f'<td><code>{esc(d["rel"])}</code></td><td>{esc(d["meta"].get("status", ""))}</td>'
-        f'<td>{esc(d["meta"].get("updated", ""))}</td><td>{inline(str(d["meta"].get("description", "")), known)}</td></tr>'
-        for d in sorted(library, key=lambda d: d["rel"])
-    )
+# ---------- pages ----------
 
-    stats = [
-        ("Active efforts", len(active)),
-        ("Open tasks", len(now_tasks)),
-        ("Backburner", len(backburner)),
-        ("Briefs out", len(briefs)),
-        ("Replies waiting", len(replies)),
-    ]
-    stat_html = "".join(f'<div class="stat"><b>{v}</b><span>{esc(k)}</span></div>' for k, v in stats)
+CSS = """
+:root { --bg: #1a1a1a; --panel: #222222; --hover: #2a2a2a; --ink: #e6e3dc; --muted: #8c8a84;
+  --line: #333333; --accent: #d97757; --warn: #e5734b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 14px/1.55 ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+header.top { border-bottom: 1px solid var(--line); padding: 12px 24px; display: flex; flex-wrap: wrap;
+  gap: 4px 20px; align-items: baseline; }
+header.top .home { color: var(--ink); font-weight: 700; }
+header.top .home::before { content: "> "; color: var(--accent); }
+.counts { color: var(--ink); }
+.sync { color: var(--muted); margin-left: auto; font-size: 12px; }
+main { padding: 20px 24px 60px; max-width: 1400px; margin: 0 auto; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+h2 { font-size: 12px; font-weight: 400; text-transform: uppercase; letter-spacing: .12em; color: var(--muted);
+  margin: 0 0 8px; }
+h2::before { content: "# "; color: var(--accent); }
+.rows { border: 1px solid var(--line); background: var(--panel); }
+.row { display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; padding: 9px 12px;
+  border-top: 1px solid var(--line); color: var(--ink); }
+.row:first-child { border-top: none; }
+a.row:hover { background: var(--hover); text-decoration: none; }
+.row .name { flex: 1 1 14ch; font-weight: 700; overflow-wrap: anywhere; }
+.row .cell { color: var(--muted); white-space: nowrap; }
+.row .wide { flex: 1 1 100%; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.row.dim { opacity: .5; }
+.st { white-space: nowrap; }
+.st-active { color: var(--accent); }
+.st-blocked, .warn { color: var(--warn); }
+.st-done, .st-waiting { color: var(--muted); }
+.bar { display: inline-block; width: 60px; height: 6px; background: var(--line); vertical-align: middle;
+  margin-right: 6px; }
+.bar > span { display: block; height: 100%; background: var(--accent); }
+details { margin-top: 16px; border: 1px solid var(--line); background: var(--panel); }
+summary { cursor: pointer; padding: 9px 12px; color: var(--ink); list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::before { content: "+ "; color: var(--accent); }
+details[open] > summary::before { content: "- "; }
+details > .inner { padding: 0 12px 10px; border-top: 1px solid var(--line); }
+details .rows { border: none; background: none; }
+details .row { padding: 8px 0; }
+ul, ol { margin: 8px 0; padding-left: 22px; }
+li { margin: 3px 0; }
+li.task { list-style: "[ ] "; }
+li.task.done { list-style: "[x] "; color: var(--muted); }
+li.bb { color: var(--muted); }
+.title { margin: 0; font-size: 20px; }
+.desc { color: var(--muted); margin: 4px 0 12px; }
+.meta { color: var(--muted); }
+.back { display: inline-block; margin-bottom: 14px; }
+.doc h3, .doc h4, .doc h5, .doc h6 { font-size: 14px; margin: 18px 0 6px; color: var(--accent); }
+.doc h3::before { content: "## "; } .doc h4::before { content: "### "; }
+.doc p { margin: 8px 0; }
+code { background: #2c2c2c; padding: 1px 4px; overflow-wrap: anywhere; }
+pre { background: #111; border: 1px solid var(--line); padding: 10px 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; }
+.notes .date { color: var(--muted); margin-right: 6px; }
+.who { color: var(--accent); margin-right: 6px; }
+.muted { color: var(--muted); }
+"""
+
+
+def layout(title, body, data, now):
+    efforts = data["efforts"].values()
+    active = sum(1 for d in efforts if str(d["meta"].get("status", "")).lower() != "done")
+    nb, nr = len(data["briefs"]), len(data["replies"])
+    counts = (f"{active} active · {nb} brief{'s' if nb != 1 else ''} out · "
+              f"{nr} repl{'ies' if nr != 1 else 'y'} waiting")
+    newest = max((d["mtime"] for d in data["docs"]), default=None)
+    commit_at, commit_subject = data.get("commit", (None, ""))
     if commit_at:
         sync = f"last vault commit {ago(commit_at, now)}: {esc(commit_subject)}"
     else:  # no git (e.g. in the container): newest file change instead
-        newest = max((d["mtime"] for d in docs), default=None)
         sync = f"last change {ago(newest, now)}"
-
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agent memory</title>
-<style>
-:root {{
-  --bg: #f6f5f1; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e3e1da;
-  --accent: #2f6f5e; --accent-soft: #e2efe9; --warn: #a3541b; --warn-soft: #f8e7da; --code: #f0eee8;
-}}
-@media (prefers-color-scheme: dark) {{
-  :root {{
-    --bg: #151614; --panel: #1e201d; --ink: #e8e6df; --muted: #9a988f; --line: #2f322d;
-    --accent: #7cc4ad; --accent-soft: #233a32; --warn: #e4a06d; --warn-soft: #3a2a1d; --code: #2a2c28;
-  }}
-}}
-* {{ box-sizing: border-box; }}
-body {{ margin: 0; background: var(--bg); color: var(--ink);
-  font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }}
-header.top {{ position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line);
-  padding: 14px 24px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }}
-header.top h1 {{ margin: 0; font-size: 18px; letter-spacing: .01em; }}
-header.top .sync {{ color: var(--muted); font-size: 13px; }}
-nav a {{ color: var(--ink); text-decoration: none; margin-right: 14px; font-size: 14px; }}
-nav a:hover {{ color: var(--accent); }}
-input[type=search] {{ margin-left: auto; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--panel); color: var(--ink); min-width: 220px; }}
-main {{ padding: 20px 24px 60px; max-width: 1400px; margin: 0 auto; }}
-.stats {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 28px; }}
-.stat {{ background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }}
-.stat b {{ display: block; font-size: 26px; font-variant-numeric: tabular-nums; }}
-.stat span {{ color: var(--muted); font-size: 13px; }}
-h2 {{ font-size: 15px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 34px 0 12px; }}
-.grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }}
-.card {{ background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }}
-.card header {{ display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }}
-.card h3 {{ margin: 0; font-size: 16px; }}
-.desc {{ margin: 6px 0 8px; color: var(--muted); font-size: 14px; }}
-.deps {{ font-size: 13px; color: var(--warn); margin-bottom: 8px; }}
-.badges {{ display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }}
-.badge {{ font-size: 11px; padding: 1px 7px; border-radius: 99px; background: var(--code); color: var(--muted); white-space: nowrap; }}
-.badge.st-active {{ background: var(--accent-soft); color: var(--accent); }}
-.badge.warn {{ background: var(--warn-soft); color: var(--warn); }}
-.badge.who {{ font-family: ui-monospace, monospace; }}
-.progress {{ height: 5px; background: var(--code); border-radius: 99px; overflow: hidden; }}
-.progress div {{ height: 100%; background: var(--accent); }}
-.meta {{ font-size: 12px; color: var(--muted); margin: 4px 0 6px; }}
-details {{ margin-top: 6px; }}
-summary {{ cursor: pointer; font-size: 13px; font-weight: 600; }}
-ul {{ margin: 6px 0; padding-left: 18px; }}
-li {{ margin: 3px 0; font-size: 14px; }}
-li.task.done {{ color: var(--muted); text-decoration: line-through; text-decoration-color: var(--line); }}
-li.task.bb {{ color: var(--muted); }}
-ul.flat {{ list-style: none; padding: 0; }}
-ul.flat li {{ background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 6px 0; }}
-a.src {{ font-size: 12px; font-family: ui-monospace, monospace; color: var(--accent); text-decoration: none; margin-right: 6px; }}
-a.wl {{ color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }}
-.wl.dead {{ color: var(--muted); text-decoration: line-through; }}
-span.wl {{ border-bottom: none; color: inherit; font-weight: 500; }}
-code {{ font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; background: var(--code);
-  padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }}
-.date {{ font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); margin-right: 4px; }}
-.muted {{ color: var(--muted); }}
-.cols {{ display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }}
-@media (max-width: 800px) {{ .cols {{ grid-template-columns: 1fr; }} .grid {{ grid-template-columns: 1fr; }} }}
-table {{ width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }}
-td {{ padding: 8px 12px; border-top: 1px solid var(--line); font-size: 14px; vertical-align: top; }}
-.hidden {{ display: none !important; }}
-:target {{ outline: 2px solid var(--accent); outline-offset: 2px; }}
-</style>
+<title>{esc(title)} · agent memory</title>
+<style>{CSS}</style>
 </head>
 <body>
 <header class="top">
-  <h1>Agent memory</h1>
-  <span class="sync">{sync} &middot; rendered {now:%Y-%m-%d %H:%M} UTC</span>
-  <nav><a href="#active">Active</a><a href="#now">Open</a><a href="#backburner">Backburner</a><a href="#notes">Notes</a><a href="#handoff">Handoff</a><a href="#library">Library</a></nav>
-  <input type="search" id="q" placeholder="Filter…" autocomplete="off">
+  <a class="home" href="/">agent memory</a>
+  <span class="counts">{counts}</span>
+  <span class="sync">{sync} · rendered {now:%Y-%m-%d %H:%M} UTC</span>
 </header>
 <main>
-<section class="stats">{stat_html}</section>
-
-<h2 id="active">Active efforts</h2>
-<div class="grid">{''.join(cards) or '<p class="muted">No active files.</p>'}</div>
-
-<div class="cols">
-  <section><h2 id="now">Open tasks</h2>{task_rows(now_tasks)}</section>
-  <section><h2 id="backburner">Backburner</h2>{task_rows(backburner)}</section>
-</div>
-
-<h2 id="notes">Recent notes</h2>
-<ul class="flat">{note_rows}</ul>
-
-<h2 id="handoff">Handoff</h2>
-<div class="cols">
-  <section><h3>Briefs out</h3>{handoff_rows(briefs, "briefs")}</section>
-  <section><h3>Replies waiting</h3>{handoff_rows(replies, "replies")}</section>
-</div>
-
-<h2 id="library">Areas and topics</h2>
-<table><tbody>{lib_rows}</tbody></table>
+{body}
 </main>
-<script>
-const q = document.getElementById('q');
-q.addEventListener('input', () => {{
-  const v = q.value.trim().toLowerCase();
-  document.querySelectorAll('[data-search]').forEach(el => {{
-    el.classList.toggle('hidden', v !== '' && !el.dataset.search.includes(v) && !el.textContent.toLowerCase().includes(v));
-  }});
-}});
-</script>
 </body>
 </html>
 """
 
 
+def status_span(status):
+    s = str(status or "?").lower()
+    return f'<span class="st st-{esc(s)}">{esc(s)}</span>'
+
+
+def bar(pct):
+    return f'<span class="bar"><span style="width:{pct}%"></span></span>'
+
+
+def dashboard(data, now):
+    today = now.date()
+    links = data["links"]
+    rows = []
+    for d in sorted_efforts(data["efforts"].values()):
+        m = d["meta"]
+        status = str(m.get("status", "?")).lower()
+        done, total, pct = progress(d)
+        upd = m.get("updated", "")
+        flags = []
+        age = days_since(upd, today)
+        if status != "done" and age is not None and age > STALE_DAYS:
+            flags.append(f'<span class="warn">stale {age}d</span>')
+        deps = deps_of(d)
+        if deps:
+            flags.append("waits on " + ", ".join(esc(x) for x in deps))
+        rows.append(
+            f'<a class="row{" dim" if status == "done" else ""}" href="/effort/{esc(d["stem"])}">'
+            f'<span class="name">{esc(d["stem"])}</span>'
+            f'{status_span(status)}'
+            f'<span class="cell">{esc(m.get("owner", ""))}</span>'
+            f'<span class="cell">{bar(pct)}{done}/{total}</span>'
+            f'<span class="cell">{esc(upd or "?")}</span>'
+            + (f'<span class="wide">{" · ".join(flags)}</span>' if flags else "")
+            + "</a>"
+        )
+    efforts_html = "".join(rows) or '<div class="row muted">No active efforts.</div>'
+
+    bb = [(d, t) for d in sorted_efforts(data["efforts"].values())
+          for t in d["tasks"] if not t["done"] and is_backburner(t)]
+    bb_rows = "".join(
+        f'<div class="row"><a class="cell" href="/effort/{esc(d["stem"])}">{esc(d["stem"])}</a>'
+        f'<span class="wide">{inline(t["text"], links)}</span></div>'
+        for d, t in bb
+    ) or '<div class="row muted">None.</div>'
+
+    hand = []
+    for stem, d in sorted(data["briefs"].items()):
+        reply = data["reply_for"].get(stem)
+        if reply:
+            state = (f'<a class="cell" href="/reply/{esc(reply["stem"])}">reply in: '
+                     f'{status_span(reply_status(reply))}</a>')
+        else:
+            state = '<span class="st st-waiting">waiting</span>'
+        hand.append(
+            f'<div class="row"><a class="name" href="/brief/{esc(stem)}">{esc(stem)}</a>{state}'
+            f'<span class="wide">{esc(d["meta"].get("description", ""))} · {ago(d["mtime"], now)}</span></div>'
+        )
+    for d in data["orphans"]:
+        hand.append(
+            f'<div class="row"><a class="name" href="/reply/{esc(d["stem"])}">{esc(d["stem"])}</a>'
+            f'<span class="cell">reply: {status_span(reply_status(d))}</span>'
+            f'<span class="wide">{esc(d["meta"].get("description", ""))} · {ago(d["mtime"], now)}</span></div>'
+        )
+    hand_html = "".join(hand) or '<div class="row muted">No briefs or replies.</div>'
+
+    body = f"""<div class="layout">
+<section>
+  <h2>Active efforts</h2>
+  <div class="rows">{efforts_html}</div>
+  <details><summary>Backburner ({len(bb)})</summary><div class="inner"><div class="rows">{bb_rows}</div></div></details>
+</section>
+<aside>
+  <h2>Handoff</h2>
+  <div class="rows">{hand_html}</div>
+</aside>
+</div>"""
+    return layout("dashboard", body, data, now)
+
+
+def effort_page(d, data, now):
+    links = data["links"]
+    m = d["meta"]
+    done, total, pct = progress(d)
+    meta = [f"{done}/{total} done", status_span(m.get("status", "?"))]
+    if m.get("owner"):
+        meta.append(esc(m["owner"]))
+    meta.append(f"updated {esc(m.get('updated') or '?')}")
+    deps = deps_of(d)
+    if deps:
+        meta.append("waits on " + ", ".join(inline(f"[[{x}]]", links) for x in deps))
+
+    def task_list(tasks):
+        return "<ul>" + "".join(
+            f'<li class="task{" done" if t["done"] else ""}{" bb" if is_backburner(t) and not t["done"] else ""}"'
+            + (f' style="margin-left:{t["indent"] * 1.5}em"' if t["indent"] else "")
+            + f'>{inline(t["text"], links)}</li>'
+            for t in tasks
+        ) + "</ul>"
+
+    open_t = [t for t in d["tasks"] if not t["done"]]
+    done_t = [t for t in d["tasks"] if t["done"]]
+    notes = sorted(d["notes"], key=lambda n: n["date"], reverse=True)
+    notes_html = '<ul class="notes">' + "".join(
+        f'<li><span class="date">{esc(n["date"])}</span>'
+        + (f'<span class="who">[{esc(n["who"])}]</span>' if n["who"] else "")
+        + f'{inline(n["text"], links)}</li>'
+        for n in notes
+    ) + "</ul>"
+    empty = '<p class="muted">None.</p>'
+    body = f"""<a class="back" href="/">&lt; dashboard</a>
+<h1 class="title">{esc(d['stem'])}</h1>
+<p class="desc">{inline(str(m.get('description', '')), links)}</p>
+<div class="meta">{bar(pct)}{' · '.join(meta)}</div>
+<details><summary>Open tasks ({len(open_t)})</summary><div class="inner">{task_list(open_t) if open_t else empty}</div></details>
+<details><summary>Done ({len(done_t)})</summary><div class="inner">{task_list(done_t) if done_t else empty}</div></details>
+<details><summary>Notes ({len(notes)})</summary><div class="inner">{notes_html if notes else empty}</div></details>"""
+    return layout(d["stem"], body, data, now)
+
+
+def handoff_page(d, kind, data, now):
+    links = data["links"]
+    m = d["meta"]
+    meta = [esc(kind)]
+    if kind == "brief":
+        reply = data["reply_for"].get(d["stem"])
+        meta.append(f'reply in: <a href="/reply/{esc(reply["stem"])}">{esc(reply["stem"])}</a> '
+                    f'{status_span(reply_status(reply))}' if reply else '<span class="st st-waiting">waiting</span>')
+    else:
+        meta.append(f"status {status_span(reply_status(d))}")
+        bid = REPLY_ID_RE.match(d["stem"])
+        if bid and bid.group(1) in data["briefs"]:
+            meta.append(f'answers <a href="/brief/{esc(bid.group(1))}">{esc(bid.group(1))}</a>')
+    meta.append(f"updated {esc(m.get('updated') or '?')}")
+    meta.append(f"file changed {ago(d['mtime'], now)}")
+    body = f"""<a class="back" href="/">&lt; dashboard</a>
+<h1 class="title">{esc(d['stem'])}</h1>
+<p class="desc">{inline(str(m.get('description', '')), links)}</p>
+<div class="meta">{' · '.join(meta)}</div>
+<div class="doc">{markdown(d['body'], links)}</div>"""
+    return layout(d["stem"], body, data, now)
+
+
+def not_found(data, now):
+    body = '<a class="back" href="/">&lt; dashboard</a><h1 class="title">not found</h1>'
+    return layout("not found", body, data, now)
+
+
+PAGE_RE = re.compile(r"/(effort|brief|reply)/([^/]+)")
+
+
+def route(vault, path):
+    """Return (status, html) for a request path. Notes are looked up by name, never by file path."""
+    now = dt.datetime.now(dt.timezone.utc)
+    data = load(vault)
+    data["commit"] = last_commit(vault)
+    path = urllib.parse.unquote(path.split("?", 1)[0].split("#", 1)[0])
+    if path in ("/", "/index.html"):
+        return 200, dashboard(data, now)
+    m = PAGE_RE.fullmatch(path)
+    if m:
+        kind, stem = m.groups()
+        if kind == "effort" and stem in data["efforts"]:
+            return 200, effort_page(data["efforts"][stem], data, now)
+        if kind == "brief" and stem in data["briefs"]:
+            return 200, handoff_page(data["briefs"][stem], "brief", data, now)
+        if kind == "reply" and stem in data["replies"]:
+            return 200, handoff_page(data["replies"][stem], "reply", data, now)
+    return 404, not_found(data, now)
+
+
 def serve(vault, port, bind):
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.path.split("?")[0] not in ("/", "/index.html"):
-                self.send_error(404)
-                return
             try:
-                body = render(vault).encode("utf-8")
-                code = 200
+                code, page = route(vault, self.path)
             except Exception as e:  # show the error, keep serving
-                body = f"<pre>render failed: {esc(e)}</pre>".encode("utf-8")
-                code = 500
+                code, page = 500, f"<pre>render failed: {esc(e)}</pre>"
+            body = page.encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
-            self.send_header("Content-Security-Policy",
-                             "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'")
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -451,20 +623,14 @@ def serve(vault, port, bind):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Read-only HTML dashboard for the agent-memory vault.")
+    ap = argparse.ArgumentParser(description="Read-only web dashboard for the agent-memory vault.")
     ap.add_argument("vault", type=Path)
-    g = ap.add_mutually_exclusive_group(required=True)
-    g.add_argument("--out", type=Path, help="write the page to this file")
-    g.add_argument("--serve", type=int, metavar="PORT", help="serve the page, rebuilt per request")
-    ap.add_argument("--bind", default="0.0.0.0", help="address to listen on with --serve")
+    ap.add_argument("--serve", type=int, metavar="PORT", required=True, help="port to serve on")
+    ap.add_argument("--bind", default="0.0.0.0", help="address to listen on")
     args = ap.parse_args()
     if not (args.vault / "AGENTS.md").is_file():
         ap.error(f"{args.vault} doesn't look like the vault (no AGENTS.md)")
-    if args.out:
-        args.out.write_text(render(args.vault), encoding="utf-8")
-        print(f"vault-dashboard: wrote {args.out}", file=sys.stderr)
-    else:
-        serve(args.vault, args.serve, args.bind)
+    serve(args.vault, args.serve, args.bind)
 
 
 if __name__ == "__main__":
