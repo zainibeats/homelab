@@ -78,7 +78,7 @@ Containers can't reach Studio until the UFW rule in step 3 exists, because that 
 **3. Supervisor container and pi**
 
 ```bash
-cp .env.example .env   # set CONTAGENT_IMAGE, REPO_DIR, VAULT_DIR, HOST_UID, HOST_GID
+cp .env.example .env   # set CONTAGENT_IMAGE, REPO_DIR, VAULT_DIR, AGENT_SUBNET, HOST_UID, HOST_GID
 mkdir -p /srv/agent/home/.pi/agent
 cp pi/models.example.json /srv/agent/home/.pi/agent/models.json
 cp pi/settings.example.json /srv/agent/home/.pi/agent/settings.json
@@ -86,7 +86,7 @@ cp pi/settings.example.json /srv/agent/home/.pi/agent/settings.json
 # contextWindow to its max_context_length. The key stays in /srv/agent/home/.studio-key (mode 600).
 docker compose up -d --build
 # allow the stack's network to reach Studio (see Routing & Ports), then check from that network
-sudo ufw allow from "$(docker network inspect agent-loop_default -f '{{(index .IPAM.Config 0).Subnet}}')" to any port 8888 proto tcp
+sudo ufw allow from <AGENT_SUBNET> to any port 8888 proto tcp
 read -rs STUDIO_API_KEY && export STUDIO_API_KEY
 docker run --rm --network agent-loop_default --add-host=host.docker.internal:host-gateway curlimages/curl -s \
   -H "Authorization: Bearer $STUDIO_API_KEY" http://host.docker.internal:8888/v1/models   # note the id with loaded: true
@@ -170,23 +170,23 @@ Variables are documented in [`.env.example`](./.env.example). Beyond those:
 
 No published ports. The container reaches Studio at `host.docker.internal:8888` through `host-gateway`, and Remote Control only makes outbound HTTPS requests.
 
-That traffic arrives from the stack's bridge network, not the LAN, so the ai-box UFW rule for the LAN subnet doesn't cover it. After the first `docker compose up`, allow that subnet (step 3 runs this):
+That traffic arrives from the stack's bridge network (`AGENT_SUBNET`), not the LAN, so the ai-box UFW rule for the LAN subnet doesn't cover it. Allow that subnet (step 3 runs this):
 
 ```bash
-sudo ufw allow from "$(docker network inspect agent-loop_default -f '{{(index .IPAM.Config 0).Subnet}}')" to any port 8888 proto tcp
+sudo ufw allow from <AGENT_SUBNET> to any port 8888 proto tcp
 ```
 
 The container may reach the internet (Claude, GitHub) and the host itself (Studio), but on the LAN only Forgejo's HTTPS and the DNS servers. [`firewall.sh`](./firewall.sh) puts those limits in an `AGENT-LOOP` chain that `DOCKER-USER` jumps to for the stack's subnet, and [`systemd/agent-loop-firewall.service`](./systemd/agent-loop-firewall.service) applies them at boot, after Docker:
 
 ```bash
 sudo install -m 755 firewall.sh /usr/local/sbin/agent-loop-firewall
-printf 'FORGEJO_HOST=%s\nDNS_SERVERS="%s"\n' '<forgejo-host>' '<lan-dns-ip>' | sudo tee /etc/default/agent-loop-firewall
+printf 'FORGEJO_HOST=%s\nDNS_SERVERS="%s"\nAGENT_SUBNET=%s\n' '<forgejo-host>' '<lan-dns-ip>' '<AGENT_SUBNET>' | sudo tee /etc/default/agent-loop-firewall
 sudo install -m 644 systemd/agent-loop-firewall.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now agent-loop-firewall
 sudo iptables -S DOCKER-USER && sudo iptables -S AGENT-LOOP
 ```
 
-If you added rules to `DOCKER-USER` by hand before, delete them first (`sudo iptables -L DOCKER-USER --line-numbers`, then `sudo iptables -D DOCKER-USER <n>`). After `docker compose up` recreates the network, run `sudo systemctl restart agent-loop-firewall`. Check from the container: Forgejo answers, and any other LAN address times out.
+If you added rules to `DOCKER-USER` by hand before, delete them first (`sudo iptables -L DOCKER-USER --line-numbers`, then `sudo iptables -D DOCKER-USER <n>`). Check from the container: Forgejo answers, and any other LAN address times out.
 
 ## Data & Backups
 
