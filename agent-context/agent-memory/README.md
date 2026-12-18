@@ -54,6 +54,7 @@ There are no crons, timers or file-triggered runs for local agents. Code changes
 ## Skills
 
 - [`skills/reflect/`](./skills/reflect/SKILL.md): at the end of a session, when told to "reflect" or "update memory", proposes vault edits from the conversation, with a quoted source for each, and writes only what I approve. Symlinked into `.agents/skills/reflect`, so Claude Code and pi share it.
+- [`skills/refresh/`](./skills/refresh/SKILL.md): when told to "refresh" or clean up memory, closes finished `active/` files, condenses long notes, keeps each meaning in one file, and sends a fact-check brief for claims only a local agent can verify. Changes to the rules go to me first. Symlinked into `.agents/skills/refresh`.
 
 ## The contract
 
