@@ -12,6 +12,7 @@ Rules for adding or changing anything in this repo. Stacks run straight from a c
 
 ## Compose
 
+- Name compose files `docker-compose.yml` (examples: `docker-compose.example.yml`), unless copied as-is from an upstream repo.
 - Every compose file sets a top-level `name:`. For a new stack, use its folder name.
 - Never change an existing `name:`, even if the folder moves or is renamed. It prefixes volume and network names, so a change makes named volumes look empty. Some names differ from their folder (e.g. `infrastructure/homepage-admin` is `name: admin-instance`).
 - A gitignored live copy of a compose file (e.g. `monitoring/monitoring-home/docker-compose.yml`) must keep the same `name:` line as its example.
