@@ -60,7 +60,20 @@ See [`.env.example`](./.env.example) for the container and [`local-worker.env.ex
 
 ## Routing & Ports
 
-No published ports. It reaches Studio through `host.docker.internal`, which UFW blocks until the firewall rules for `WORKER_SUBNET` exist (next step). The worker must have no internet access: only the homelab hosts it reads and Studio.
+No published ports. The worker must have no internet access: only Studio and the homelab hosts it reads.
+
+- Studio: through `host.docker.internal`. That traffic goes to the host itself, so it passes UFW's `INPUT` rules, and needs one UFW rule from `WORKER_SUBNET` to the Studio port.
+- Everything else leaves through Docker forwarding. [`firewall.sh`](./firewall.sh) puts it in a `LOCAL-WORKER` chain, jumped to from `DOCKER-USER` for `WORKER_SUBNET`: it allows each `<ip>:<port>` in `ALLOW` (SSH on the hosts, the Proxmox API, Prometheus) and drops the rest, the internet included. It touches only its own chain and jump, so other rules in `DOCKER-USER` (such as the agent-loop's) stay as they are. Don't declare `DOCKER-USER` in UFW's `after.rules`: `ufw reload` would then empty the whole chain.
+
+```bash
+sudo install -m 755 firewall.sh /usr/local/sbin/local-worker-firewall
+printf 'WORKER_SUBNET=%s\nALLOW="%s"\n' '<worker-subnet-cidr>' '<ip>:<port> <ip>:<port>' | sudo tee /etc/default/local-worker-firewall
+sudo install -m 644 systemd/local-worker-firewall.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now local-worker-firewall
+sudo iptables -S DOCKER-USER && sudo iptables -S LOCAL-WORKER
+```
+
+Docker's own resolver answers DNS for the container from the host, so names still resolve; the worker uses addresses, and this chain blocks any connection to what it resolves.
 
 ## Data & Backups
 
@@ -68,4 +81,4 @@ No published ports. It reaches Studio through `host.docker.internal`, which UFW 
 
 ## Troubleshooting
 
-None yet.
+- After changing `ALLOW` or `WORKER_SUBNET`: `sudo systemctl restart local-worker-firewall`.
