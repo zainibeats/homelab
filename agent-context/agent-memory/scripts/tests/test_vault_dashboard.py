@@ -48,8 +48,8 @@ class TestExampleVault(TestCase):
         for path in ("/", "/effort/photo-backup"):
             self.assertNotIn("<details open", get(EXAMPLE, path)[1])
 
-    def test_backburner(self):
-        self.assertIn("<summary>Backburner (1)</summary>", self.page)
+    def test_parked(self):
+        self.assertIn("<summary>Parked (1)</summary>", self.page)
         self.assertIn("alert when a nightly dump is missing", self.page)
 
     def test_handoff(self):
@@ -130,7 +130,7 @@ class TestEdgeCases(TestCase):
         code, page = get(empty, "/")
         self.assertEqual(code, 200)
         self.assertIn("No active efforts.", page)
-        self.assertIn("Backburner (0)", page)
+        self.assertIn("Parked (0)", page)
 
     def test_escapes_html(self):
         self.write("active/evil.md",

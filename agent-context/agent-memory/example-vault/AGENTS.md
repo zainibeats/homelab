@@ -24,7 +24,7 @@ An example of the contract a real vault keeps here. The real one is longer and p
 ## Active work
 
 - Frontmatter as below, plus `status: active | blocked | done`, `owner:` and, only while the effort mostly waits on another, `depends_on: [<stem>]`.
-- `## Tasks`: `- [ ] what (who)`. Tick, don't delete. A deferred idea is an open task starting "Backburner".
+- `## Tasks`: `- [ ] what (who)`. Tick, don't delete. A deferred idea is an open task starting "Parked"; a whole effort set aside gets `status: parked`.
 - `## Notes`: append-only, `- YYYY-MM-DD [agent] note`.
 - When every task is ticked, lasting facts move to curated files and the file is deleted.
 

@@ -26,7 +26,7 @@ handoff/replies/   one answer per brief, written by the local agent
 What the scripts rely on:
 
 - Every file starts with frontmatter: `name` (the filename stem), `description` (one line; the vault has no index, so this is how a file is found), `aliases`, `updated` (UTC date).
-- `active/` files add `status` (`active`, `blocked`, `done`), `owner` and, while the effort mostly waits on another, `depends_on: [<stem>]`. The body has `## Tasks` (`- [ ] what (who)`, ticked when done, never deleted; a deferred idea is an open task starting "Backburner") and then `## Notes` (append-only, `- YYYY-MM-DD [agent] note`). When every task is ticked, the lasting facts move to curated files and the file is deleted.
+- `active/` files add `status` (`active`, `blocked`, `parked`, `done`), `owner` and, while the effort mostly waits on another, `depends_on: [<stem>]`. The body has `## Tasks` (`- [ ] what (who)`, ticked when done, never deleted; a deferred idea is an open task starting "Parked") and then `## Notes` (append-only, `- YYYY-MM-DD [agent] note`). When every task is ticked, the lasting facts move to curated files and the file is deleted.
 - Files link each other with `[[wikilinks]]` by stem. No secrets, addresses, hostnames or ports anywhere.
 
 ## How agents reach it
@@ -74,7 +74,7 @@ There are no crons, timers or file-triggered runs for local agents. Code changes
   ```
 
 - [`vault-lint.py`](./scripts/vault-lint.py): report-only checks of a vault clone: frontmatter, broken links, orphans, oversize files, fully ticked `active/` files, stale handoff files, and IPs or host names (`--hosts` or `VAULT_LINT_HOSTS`). One finding per line; exits 0 when clean, 1 with findings, 2 on an error. Never edits.
-- [`vault-dashboard.py`](./scripts/vault-dashboard.py): serves the vault as a read-only web dashboard: active efforts (each with its own page of tasks and notes), the backburner, and briefs paired with their replies. `--serve PORT` rebuilds each page on every request. Never writes to the vault. Preview: `python3 scripts/vault-dashboard.py example-vault --serve 8090 --bind 127.0.0.1`, then open `http://127.0.0.1:8090/`. Deployed by the [vault-dashboard stack](../../automation/vault-dashboard/README.md).
+- [`vault-dashboard.py`](./scripts/vault-dashboard.py): serves the vault as a read-only web dashboard: active efforts (each with its own page of tasks and notes), parked tasks, and briefs paired with their replies. `--serve PORT` rebuilds each page on every request. Never writes to the vault. Preview: `python3 scripts/vault-dashboard.py example-vault --serve 8090 --bind 127.0.0.1`, then open `http://127.0.0.1:8090/`. Deployed by the [vault-dashboard stack](../../automation/vault-dashboard/README.md).
 
 ## Skills
 
