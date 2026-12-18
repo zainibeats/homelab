@@ -378,9 +378,9 @@ ul, ol { margin: 8px 0; padding-left: 22px; }
 li { margin: 3px 0; }
 li.task { list-style: none; position: relative; }
 li.task::before { content: ""; position: absolute; left: -20px; top: 4px; width: 12px; height: 12px;
-  border: 1px solid var(--muted); font-size: 10px; line-height: 12px; text-align: center; }
+  border: 1px solid var(--muted); }
 li.task.done { color: var(--muted); }
-li.task.done::before { content: "\2713"; background: var(--accent); border-color: var(--accent); color: var(--bg); }
+li.task.done::before { background: var(--accent); border-color: var(--accent); }
 li.bb { color: var(--muted); }
 .title { margin: 0; font-size: 20px; }
 .desc { color: var(--muted); margin: 4px 0 12px; }
