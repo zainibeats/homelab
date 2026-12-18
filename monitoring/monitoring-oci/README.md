@@ -39,11 +39,7 @@ Dashboards are files under `grafana/dashboards/` and can't be edited in the UI. 
 
 ## Configuration
 
-- `GRAFANA_HOST` - Grafana hostname (e.g. `grafana.domain.tld`).
-- `TRAEFIK_NETWORK` - Docker network of the existing NetBird Traefik (`netbird_netbird`).
-- `TRAEFIK_ENTRYPOINT` - Traefik entrypoint (`websecure`).
-- `TRAEFIK_CERTRESOLVER` - Certificate resolver (`letsencrypt-dns`, for the private-IP hostname).
-- `ALLOWED_RANGES` - Source ranges allowed to reach Grafana: NetBird peers (`100.64.0.0/10`) and the routed `services` network (`10.110.2.0/24`).
+Variables are documented in [`.env.example`](./.env.example).
 
 Service configs: `prometheus/prometheus.yml`, `loki/config.yaml`, `alloy/config.alloy`, `grafana/provisioning/`.
 

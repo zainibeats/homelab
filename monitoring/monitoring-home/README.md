@@ -29,7 +29,7 @@ Grafana provisions only the Loki datasource (as the default) through its entrypo
 
 ## Configuration
 
-- `DOMAIN` - Base domain for the Grafana Traefik route (`grafana.${DOMAIN}`).
+Variables are documented in [`.env.example`](./.env.example).
 
 Other settings are fixed in the compose file:
 

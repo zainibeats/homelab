@@ -32,10 +32,7 @@ Dynamic configuration examples live in `config/dynamic.example/`, outside the wa
 
 ## Configuration
 
-- `CF_DNS_API_TOKEN` - Cloudflare API token used for the DNS challenge.
-- `CF_API_EMAIL` - Cloudflare account email. Only needed with a global API key (`CF_API_KEY`); unused when `CF_DNS_API_TOKEN` is set.
-- `DOMAIN` - Base domain; the dashboard is served at `traefik.${DOMAIN}`.
-- `TUNNEL_TOKEN` - Cloudflare Tunnel token for the `cloudflared` service.
+Variables are documented in [`.env.example`](./.env.example).
 
 Static configuration lives in `config/traefik.yml`: entrypoints `web` (`:80`, redirects to HTTPS) and `websecure` (`:443`), the Docker provider (`exposedByDefault: false`, network `traefik-proxy`), the file provider (`/etc/traefik/dynamic`), and the `cloudflare` certificate resolver.
 

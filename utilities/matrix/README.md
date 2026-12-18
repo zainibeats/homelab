@@ -42,14 +42,7 @@ Deploy in this order: [netbird-server](../../networking/netbird-server/README.md
 
 ## Configuration
 
-- `MATRIX_HOST`, `CHAT_HOST`, `RTC_HOST` - Hostnames for Synapse, Element Web, and LiveKit. `MATRIX_HOST` is also the `server_name`, which is permanent once users exist.
-- `LIVEKIT_IP` - LiveKit's static IP on `services`. Must match `rtc.node_ip` in `livekit/livekit.yaml`.
-- `ALLOWED_RANGES` - Who may connect through Traefik: NetBird peers, the routed network (masqueraded NetBird traffic), and Docker containers (lk-jwt-service calls back through Traefik).
-- `TRAEFIK_NETWORK` - Docker network of NetBird's Traefik (`netbird_netbird`).
-- `TRAEFIK_ENTRYPOINT` - Traefik entrypoint (`websecure`).
-- `TRAEFIK_CERTRESOLVER` - Must use DNS-01 (`letsencrypt-dns`): the hostnames resolve to a private IP, so TLS/HTTP challenges can't validate.
-- `POSTGRES_PASSWORD` - Postgres password (`openssl rand -hex 24`).
-- `LIVEKIT_KEY`, `LIVEKIT_SECRET` - LiveKit API key pair (`docker run --rm livekit/livekit-server:latest generate-keys`).
+Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 

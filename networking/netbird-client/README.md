@@ -23,15 +23,7 @@ On the host running [netbird-server](../netbird-server/README.md), start that st
 
 ## Configuration
 
-| Variable | Description |
-|----------|-------------|
-| `HOSTNAME` | Host name to register in NetBird (passed as `NB_HOSTNAME`). |
-| `NB_SETUP_KEY` | NetBird setup key for onboarding the client. |
-| `NB_MANAGEMENT_URL` | URL of the NetBird management server (e.g. `https://netbird.domain.tld`). |
-| `SERVICES_SUBNET` | Subnet of the `services` network (required). |
-| `SERVICES_GATEWAY` | Gateway of the `services` network (required). |
-| `NETBIRD_CLIENT_IP` | This client's static IP on `services` (required). |
-| `SERVICES_EXTERNAL` | `true` on the host running netbird-server, which creates `services` itself (`SERVICES_SUBNET` must then match that stack's `.env`). Defaults to `false`. |
+Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 

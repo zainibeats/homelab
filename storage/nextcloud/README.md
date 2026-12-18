@@ -33,12 +33,7 @@ docker exec --user www-data nextcloud php occ config:system:set trusted_domains 
 
 ## Configuration
 
-- `MYSQL_ROOT_PASSWORD` - MariaDB root password.
-- `MYSQL_PASSWORD` - Password for the `nextcloud` database user (used by both containers).
-- `PUID` - User ID passed to the app container. Set it to the NFS share owner (`1005` in my setup; the example has `1000`).
-- `PGID` - Group ID passed to the app container (`1005` in my setup).
-- `DOMAIN` - Base domain for the Traefik routes (`nextcloud.${DOMAIN}`).
-- `SUBDOMAIN` - LAN subdomain for the second route (`nextcloud.${SUBDOMAIN}.${DOMAIN}`).
+Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 

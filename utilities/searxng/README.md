@@ -41,9 +41,9 @@ Then point Open WebUI's `SEARXNG_QUERY_URL` at `http://searxng-core:8080/search?
 
 ## Configuration
 
+Variables are documented in [`.env.example`](./.env.example), plus one it lacks:
+
 - `SEARXNG_SECRET` - Secret key used by SearXNG. Generate with `openssl rand -hex 16`.
-- `DOMAIN` - Base domain for the Traefik routes (`search.${DOMAIN}`).
-- `SUBDOMAIN` - LAN subdomain for the second route (`search.${SUBDOMAIN}.${DOMAIN}`).
 
 Everything else is in `core-config/settings.yml`.
 

@@ -17,8 +17,7 @@ Open the web UI within a few minutes of the first start and create the admin use
 
 ## Configuration
 
-- `DOMAIN` - Base domain for the Traefik routes (`portainer.${DOMAIN}`).
-- `SUBDOMAIN` - LAN subdomain for the second route (`portainer.${SUBDOMAIN}.${DOMAIN}`).
+Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 

@@ -18,20 +18,7 @@ Dashboard content lives in `config/` (`services.yaml`, `widgets.yaml`, `bookmark
 
 ## Configuration
 
-- `HOMEPAGE_ALLOWED_HOSTS` - Hosts (with port if needed) allowed to load the dashboard, e.g. `172.20.20.30:3330`. Required by Homepage.
-- `HOMEPAGE_VAR_DOMAIN` - Domain used in service links.
-- `HOMEPAGE_VAR_APP_HOST` - Application Server IP.
-- `HOMEPAGE_VAR_STORAGE_HOST` - NAS IP.
-- `HOMEPAGE_VAR_PROXMOX_HOST` - GPU Compute Node (Proxmox) IP.
-- `HOMEPAGE_VAR_MONITOR_HOST` - Monitoring host (Raspberry Pi) IP.
-- `HOMEPAGE_VAR_IPMI_HOST` - IPMI interface IP.
-- `HOMEPAGE_VAR_ZIGBEE_HOST` - Zigbee coordinator IP.
-- `HOMEPAGE_VAR_HERMES_HOST` - AI box IP (Hermes Dashboard, Unsloth Studio, Vault Dashboard).
-- `HOMEPAGE_VAR_ROUTER_HOST` - Router IP.
-- `HOMEPAGE_VAR_SWITCH_HOST` - Switch IP.
-- `HOMEPAGE_VAR_QBIT_USER` - qBittorrent username (qBittorrent widget).
-- `HOMEPAGE_VAR_QBIT_PWD` - qBittorrent password (qBittorrent widget).
-- `DOMAIN` - Base domain for the Traefik route (`admin.${DOMAIN}`).
+Variables are documented in [`.env.example`](./.env.example).
 
 `PUID`/`PGID` (`1000`) and `TZ` (`America/Los_Angeles`) are set in the compose file.
 

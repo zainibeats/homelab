@@ -27,17 +27,7 @@ Open the web UI, create the admin account, and start uploading.
 
 ## Configuration
 
-- `DOMAIN` - Base domain for the Traefik routes (`immich.${DOMAIN}`).
-- `SUBDOMAIN` - LAN subdomain for the second route (`immich.${SUBDOMAIN}.${DOMAIN}`).
-- `UPLOAD_LOCATION` - Where media is stored: the NFS mount, `/mnt/nfs/immich/library`.
-- `DB_DATA_LOCATION` - Postgres data directory, `./postgres`. Must be local storage; network shares aren't supported for the database.
-- `TZ` - Timezone, e.g. `America/Los_Angeles`.
-- `IMMICH_VERSION` - Image tag, `release` or a pinned version like `v1.71.0`.
-- `DB_PASSWORD` - Postgres password. Use only `A-Za-z0-9`.
-- `DB_USERNAME` - Postgres user (`postgres`); no need to change.
-- `DB_DATABASE_NAME` - Postgres database (`immich`); no need to change.
-
-See the [Immich environment variables](https://immich.app/docs/install/environment-variables) for more. Hardware acceleration is off; the compose file has commented `extends` blocks for it.
+Variables are documented in [`.env.example`](./.env.example). Hardware acceleration is off; the compose file has commented `extends` blocks for it.
 
 ## Routing & Ports
 

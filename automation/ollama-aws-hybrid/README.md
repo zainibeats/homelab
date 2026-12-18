@@ -85,25 +85,7 @@ docker compose up -d
 
 ## Configuration
 
-`.env` (see [`.env.example`](./.env.example)):
-
-- `VPN_SERVICE_PROVIDER`, `VPN_TYPE` - `custom` and `wireguard` for a self-hosted WireGuard server.
-- `WIREGUARD_ENDPOINT_IP` - Public IP of the home WireGuard server. Domain names may not work; use the IP if unsure.
-- `WIREGUARD_ENDPOINT_PORT` - WireGuard server port (`51820`).
-- `WIREGUARD_PUBLIC_KEY` - The server's public key.
-- `WIREGUARD_PRIVATE_KEY` - This client's private key.
-- `WIREGUARD_PRESHARED_KEY` - Preshared key (optional).
-- `WIREGUARD_ADDRESSES` - This client's tunnel address in CIDR, e.g. `10.0.1.5/32`.
-- `WIREGUARD_ALLOWED_IPS` - Networks routed through the tunnel: the home network (e.g. `192.168.1.0/24`) and the health target (`1.1.1.1/32`).
-- `WIREGUARD_MTU` - Tunnel MTU (`1380`).
-- `HEALTH_TARGET_ADDRESS` - Address Gluetun checks to confirm the tunnel works (`1.1.1.1:443`). Its IP must be in `WIREGUARD_ALLOWED_IPS`.
-- `DNS_ADDRESS` - DNS server used by the VPN client (`1.1.1.1`, or a local DNS server).
-- `CF_DNS_API_TOKEN` - Cloudflare API token with DNS edit access to the zone (Traefik DNS-01).
-- `ACME_EMAIL` - Email for ACME certificate registration.
-- `DOMAIN` - Base DNS zone; Open WebUI is served at `open-webui.${DOMAIN}`.
-- `OLLAMA_BASE_URL` - URL of the **local** Ollama instance, reached through the tunnel (e.g. `http://192.168.1.100:11434`).
-- `WEBUI_SECRET_KEY` - Long, random secret used by Open WebUI to secure sessions.
-- `TZ` - Timezone, e.g. `America/Los_Angeles`.
+Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 
