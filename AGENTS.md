@@ -6,6 +6,7 @@
 - **Context First:** Prioritize project files and the External Knowledge & Resources section over general knowledge.
 - **Ambiguity:** Ask for clarification immediately if user intent is unclear.
 - **Safety:** Do not perform destructive operations (deleting files, overwriting large configs) without confirming the current state first.
+- **Remove before adding:** The goal is less to maintain, not more. Before proposing anything, ask what could be pruned, automated or removed instead, and choose the option with the fewest moving parts. New services and standard tools (k3s, CI runners, Ansible, Terraform) are fine when they replace manual work; custom scripts and glue are the exception, kept small and single-purpose.
 - **Incremental Changes:** Always make smaller, iterative changes instead of large sweeping edits, writes, or tool calls in one pass.
 - **Standards:**
   - Follow [`docs/CONVENTIONS.md`](./docs/CONVENTIONS.md) for stack layout, naming, and documentation.
@@ -22,7 +23,7 @@
 ## Memory and Notes
 - **Local agents (pi, Hermes or any other local model):** you are a local worker. Do only the brief Cheyenne names, `agent-memory/handoff/briefs/<ID>.md`: it holds all the context you need. Don't read anything else in `agent-memory/`, and write nothing there except the reply file the brief names. Claude Code keeps the memory, tasks and notes. Outside a brief, if Cheyenne asks you to pass something on, create `handoff/replies/note-<YYYYMMDD-HHMM>.md` (UTC) in that vault with "Cheyenne told me directly: …".
 - **Cloud agents (Claude Code):** you keep `agent-memory/`, following that vault's `AGENTS.md`; read it first. Facts go there, and so do tasks and notes for the user (in `active/`). Agents never use TaskNotes. Work for a local agent goes in a brief, as that vault's `AGENTS.md` describes.
-- **Symlinked folders** (private docs, personal vault, and any others): local agents (e.g. pi) have full access. Cloud agents (e.g. Claude Code) can't reach them and use only this repo and `agent-memory/`; they get what they need from them through briefs.
+- **Symlinked folders** (private docs, personal vault, and any others): local agents (e.g. pi) have full access. Cloud agents (e.g. Claude Code) can't reach them and use only this repo and `agent-memory/`; they get what they need from them through briefs. Plain `find` and `grep -r` skip symlinked folders: use `find -L` or `grep -R`.
 
 ## External Knowledge & Resources
 *Symlinked instead of committed, so they stay private. Ignored by Git, and only on machines that have them: a containerized agent that mounts only this repo can't follow the links.*
