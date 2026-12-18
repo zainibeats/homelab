@@ -48,9 +48,23 @@ docker exec --user www-data nextcloud php occ config:system:set trusted_domains 
 
 ## Data & Backups
 
-- `/mnt/nfs/apps/nextcloud` → `/var/www/html/data` - User files (NFS). Covered by the NAS backup.
-- `nextcloud` volume → `/var/www/html` - Nextcloud code, apps, and `config/config.php`. Back up `config.php`.
-- `db` volume - MariaDB data. Back up with `mysqldump`.
+- `/mnt/nfs/apps/nextcloud` → `/var/www/html/data` - User files (NFS). Back them up with a TrueNAS periodic snapshot task on their dataset.
+- `nextcloud` volume → `/var/www/html` - Nextcloud code, apps, and `config/config.php`. Back up `config.php`: it holds the instance's secrets.
+- `db` volume - MariaDB data. Dumped daily by [`scripts/nextcloud-db-backup.sh`](./scripts/nextcloud-db-backup.sh), below.
+
+### Database backup
+
+The script runs `mysqldump --single-transaction` inside `nextcloud-db` (the root password stays in the container), checks the dump finished, gzips it into a folder on the NAS and keeps the newest 14. It refuses to write unless the folder is on an NFS mount. A [systemd timer](./scripts/systemd/) runs it daily at 07:05 Pacific, before a 07:15 snapshot of that dataset.
+
+```bash
+sudo install -m 755 scripts/nextcloud-db-backup.sh /usr/local/bin/
+sudo install -m 644 scripts/systemd/nextcloud-db-backup.{service,timer} /etc/systemd/system/
+sudo systemctl edit --full nextcloud-db-backup.service   # set User= and BACKUP_DIR=
+sudo systemctl daemon-reload && sudo systemctl enable --now nextcloud-db-backup.timer
+sudo systemctl start nextcloud-db-backup.service && journalctl -u nextcloud-db-backup -n 5
+```
+
+Restore: `gunzip -c <dump>.sql.gz | docker exec -i nextcloud-db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -u root "$MYSQL_DATABASE"'`, with Nextcloud in maintenance mode (`docker exec -u www-data nextcloud php occ maintenance:mode --on`).
 
 ## Troubleshooting
 

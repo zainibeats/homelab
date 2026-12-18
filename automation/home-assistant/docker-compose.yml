@@ -6,6 +6,8 @@ services:
     image: "ghcr.io/home-assistant/home-assistant:stable"
     volumes:
       - ./config:/config
+      # Built-in backups: point HA_BACKUP_DIR at a NAS folder to keep them off local disk.
+      - ${HA_BACKUP_DIR:-./config/backups}:/config/backups
       - /etc/localtime:/etc/localtime:ro
       - /run/dbus:/run/dbus:ro
     restart: unless-stopped

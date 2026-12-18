@@ -1,0 +1,10 @@
+[Unit]
+Description=Dump Nextcloud's database daily at 07:05
+
+[Timer]
+# Pinned to a timezone, because the host's clock may run in UTC; before the NAS's 07:15 snapshots.
+OnCalendar=*-*-* 07:05:00 America/Los_Angeles
+Persistent=true
+
+[Install]
+WantedBy=timers.target

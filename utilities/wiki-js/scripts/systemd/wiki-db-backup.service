@@ -1,0 +1,15 @@
+# Install as /etc/systemd/system/wiki-db-backup.service, with the script at
+# /usr/local/bin/wiki-db-backup.sh (see the stack README, Data & Backups).
+[Unit]
+Description=Dump wiki-js's database to the NAS
+After=docker.service remote-fs.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# Edit: a user in the docker group that can write to BACKUP_DIR.
+User=SET_TO_A_DOCKER_GROUP_USER
+# Edit: a folder on an NFS dataset that has a snapshot task. Create it first.
+Environment=BACKUP_DIR=/mnt/nfs/apps/backups/wiki-db
+ExecStart=/usr/local/bin/wiki-db-backup.sh
+Nice=10

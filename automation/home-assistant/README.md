@@ -25,7 +25,8 @@ There is no `.env` file. `TZ` (`America/Los_Angeles`) is set in the compose file
 
 ## Data & Backups
 
-- `./config` → `/config` - All configuration, the database, and integrations (gitignored). Back it up regularly, or use the built-in backups under Settings > System > Backups.
+- `./config` → `/config` - All configuration, the database, and integrations (gitignored).
+- `HA_BACKUP_DIR` → `/config/backups` - The built-in backups (Settings > System > Backups; turn on automatic backups there). Default `./config/backups`, on local disk; set it in `.env` to a folder on an NFS dataset with a snapshot task, then `docker compose up -d`.
 - `/run/dbus` (read-only) - Bluetooth and host integrations.
 - `/etc/localtime` (read-only) - Host timezone.
 
