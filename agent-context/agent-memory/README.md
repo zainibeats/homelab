@@ -51,6 +51,9 @@ There are no crons, timers or file-triggered runs for local agents. Code changes
   python3 scripts/scrub-reply.py handoff/replies/<ID>.md --quarantine /tmp/quarantine
   ```
 
+- [`vault-lint.py`](./scripts/vault-lint.py): report-only checks of a vault clone: frontmatter, broken links, orphans, oversize files, fully ticked `active/` files, stale handoff files, and IPs or host names (`--hosts` or `VAULT_LINT_HOSTS`). One finding per line; exits 0 when clean, 1 with findings, 2 on an error. Never edits.
+- [`vault-dashboard.py`](./scripts/vault-dashboard.py): renders the vault as one read-only HTML page: active efforts with their tasks, progress, `depends_on` and recent notes; open and backburner tasks; recent notes; briefs out and replies waiting; areas and topics. `--out FILE` writes it once, `--serve PORT` rebuilds it on every request. Never writes to the vault. Deployed by the [vault-dashboard stack](../../automation/vault-dashboard/README.md).
+
 ## Skills
 
 - [`skills/reflect/`](./skills/reflect/SKILL.md): at the end of a session, when told to "reflect" or "update memory", proposes vault edits from the conversation, with a quoted source for each, and writes only what I approve. Symlinked into `.agents/skills/reflect`, so Claude Code and pi share it.

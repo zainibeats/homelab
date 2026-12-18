@@ -48,6 +48,7 @@ terraform.tfvars
 /automation/agent-loop/rc-settings.json
 /automation/agent-loop/pi/models.json
 /automation/agent-loop/pi/settings.json
+/automation/vault-dashboard/.env
 /automation/local-worker/.env
 
 # Data and Storage
@@ -82,3 +83,6 @@ zigbee.db
 /private-homelab-docs
 /.pi
 /.worktrees
+
+# Python bytecode from running the scripts and tests
+__pycache__/

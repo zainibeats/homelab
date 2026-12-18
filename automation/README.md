@@ -8,4 +8,5 @@ Home automation and the AI stacks.
 - **[AI Stack](./ai-stack/README.md)** - Ollama and Open WebUI for local LLM inference
 - **[Ollama AWS Hybrid](./ollama-aws-hybrid/README.md)** - Experimental: Open WebUI on EC2, reaching a local Ollama over WireGuard
 - **[Agent Loop](./agent-loop/README.md)** - Claude Code supervisor with Remote Control that delegates edits to a local pi agent, gated by GitHub PRs
+- **[Vault Dashboard](./vault-dashboard/README.md)** - Read-only web page for the agent-memory vault: active work, backburner, notes and handoff
 - **[Local Worker](./local-worker/README.md)** - pi in a locked-down container holding the host keys and private docs, so the supervisor never does
