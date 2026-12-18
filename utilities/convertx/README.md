@@ -18,9 +18,7 @@ Open the web UI and create the first account.
 
 ## Configuration
 
-- `JWT_SECRET` - Secret used to sign login tokens. Use a long random value.
-- `DOMAIN` - Base domain for the Traefik routes (`convertx.${DOMAIN}`).
-- `SUBDOMAIN` - LAN subdomain for the second route (`convertx.${SUBDOMAIN}.${DOMAIN}`).
+Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 

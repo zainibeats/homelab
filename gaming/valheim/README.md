@@ -21,16 +21,7 @@ The gaming Ansible playbooks don't support Valheim, so deploy it manually.
 
 ## Configuration
 
-- `VALHEIM_IP` - Static IP on the `services` network (e.g. `10.110.2.42`). Required.
-- `TZ` - Timezone for the cron schedules.
-- `SERVER_NAME` - Name shown in the server browser.
-- `WORLD_NAME` - World save name.
-- `SERVER_PASS` - Password to join (Valheim requires at least 5 characters).
-- `SERVER_PUBLIC` - List publicly (`false`).
-- `UPDATE_CRON` - When to check for updates (`0 4 * * *`).
-- `BACKUPS` - Enable scheduled backups.
-- `BACKUPS_CRON` - Backup schedule (`0 3 * * *`).
-- `RESTART_CRON` - Restart schedule (`0 5 * * *`).
+Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 

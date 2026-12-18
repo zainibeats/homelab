@@ -17,10 +17,7 @@ All tools are available immediately, with no login.
 
 ## Configuration
 
-The compose file loads `.env` (`env_file`), so the file must exist even though the app itself needs no settings.
-
-- `DOMAIN` - Base domain for the Traefik routes (`it-tools.${DOMAIN}`).
-- `SUBDOMAIN` - LAN subdomain for the second route (`it-tools.${SUBDOMAIN}.${DOMAIN}`).
+Variables are documented in [`.env.example`](./.env.example). The compose file loads `.env` (`env_file`), so the file must exist even though the app itself needs no settings.
 
 ## Routing & Ports
 

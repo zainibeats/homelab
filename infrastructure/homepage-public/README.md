@@ -21,17 +21,7 @@ Dashboard content lives in `config/` (`services.yaml`, `widgets.yaml`, `bookmark
 
 ## Configuration
 
-- `HOMEPAGE_ALLOWED_HOSTS` - Hosts (with port if needed) allowed to load the dashboard, e.g. `172.20.20.31:7575,homepage.domain.tld`. Required by Homepage.
-- `HOMEPAGE_VAR_OWM_KEY` - OpenWeatherMap API key (weather widget).
-- `HOMEPAGE_VAR_OWM_LABEL` - Weather widget label.
-- `HOMEPAGE_VAR_OWM_LAT` - Weather latitude.
-- `HOMEPAGE_VAR_OWM_LONG` - Weather longitude.
-- `HOMEPAGE_VAR_WEATHER_KEY` - WeatherAPI key, set under `providers.weatherapi` in `config/settings.yaml`.
-- `HOMEPAGE_VAR_FINNHUB_KEY` - Finnhub API key, set under `providers.finnhub` in `config/settings.yaml`.
-- `HOMEPAGE_VAR_DOMAIN` - Domain used in service links.
-- `HOMEPAGE_VAR_APP_HOST` - Application Server IP used in service links.
-- `DOMAIN` - Base domain for the Traefik routes.
-- `SUBDOMAIN` - LAN subdomain for the second route.
+Variables are documented in [`.env.example`](./.env.example).
 
 `PUID`/`PGID` (`1000`) and `TZ` (`America/Los_Angeles`) are set in the compose file.
 

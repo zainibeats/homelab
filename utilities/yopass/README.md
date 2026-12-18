@@ -15,8 +15,7 @@ docker compose up -d
 
 ## Configuration
 
-- `DOMAIN` - Base domain for the Traefik routes (`yopass.${DOMAIN}`).
-- `SUBDOMAIN` - LAN subdomain for the second route (`yopass.${SUBDOMAIN}.${DOMAIN}`).
+Variables are documented in [`.env.example`](./.env.example).
 
 Yopass is started with `--memcached=memcached:11211 --port 80`; no other settings are needed for the default setup.
 

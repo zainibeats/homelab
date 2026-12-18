@@ -56,15 +56,7 @@ Then configure each app:
 
 ## Configuration
 
-- `TZ` - Timezone, e.g. `America/Los_Angeles`.
-- `VPN_SERVICE_PROVIDER` - Gluetun provider (e.g. `protonvpn`).
-- `VPN_TYPE` - `wireguard` or `openvpn`.
-- `WIREGUARD_PUBLIC_KEY` - WireGuard public key from your VPN config.
-- `WIREGUARD_PRIVATE_KEY` - WireGuard private key from your VPN config.
-- `SERVER_COUNTRIES` - Comma-separated countries, no spaces after commas; must match your VPN config.
-- `HEALTH_VPN_DURATION_INITIAL` - Gluetun's initial VPN health-check window (`120s`).
-- `DOMAIN` - Base domain for the Traefik routes (`sonarr.${DOMAIN}`, etc.).
-- `SUBDOMAIN` - LAN subdomain for the second routes (`sonarr.${SUBDOMAIN}.${DOMAIN}`, etc.).
+Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 

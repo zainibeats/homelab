@@ -20,8 +20,7 @@ Open the web GUI at `http://<host>:8384`, set a GUI password, and add the other 
 
 ## Configuration
 
-- `HOSTNAME` - Container hostname, used as the default device name.
-- `SYNCTHING_DATA` - Host path mounted at `/var/syncthing` (synced folders).
+Variables are documented in [`.env.example`](./.env.example).
 
 `PUID`/`PGID` (`1000`) are set in the compose file.
 

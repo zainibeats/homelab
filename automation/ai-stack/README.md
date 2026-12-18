@@ -38,25 +38,7 @@ The models directory is mounted at `/models`, so use the path _inside_ the conta
 
 ## Configuration
 
-Ollama (`ollama/.env`):
-
-- `MODELS_DIR` - Host directory with model files, mounted at `/models`.
-- `OLLAMA_HOST` - Listen address. `0.0.0.0:11434` so Open WebUI can reach Ollama; the compose default is `127.0.0.1:11434`.
-- `OLLAMA_DATA` - Optional host path for downloaded models (e.g. a dedicated disk). Unset keeps them in the `ollama` named volume.
-- `OLLAMA_CONTEXT_LENGTH` - Optional default context window. Ollama uses 4096 on GPUs under 24 GB; agents such as Hermes Agent need 64000+. Check the served window with `docker exec ollama ollama ps`.
-- `OLLAMA_FLASH_ATTENTION` / `OLLAMA_KV_CACHE_TYPE` - Optional. `1` and `q8_0` (or `q4_0`) shrink the KV cache so long contexts fit in VRAM.
-
-Open WebUI (`open-webui/.env`):
-
-- `DOMAIN` - Base domain for the Traefik routes (`open-webui.${DOMAIN}`).
-- `SUBDOMAIN` - LAN subdomain for the second route (`open-webui.${SUBDOMAIN}.${DOMAIN}`).
-- `OLLAMA_BASE_URL` - Ollama URL: `http://host.docker.internal:11434`. The compose file maps `host.docker.internal` to the host (`extra_hosts: host-gateway`). If Ollama ever runs on a shared Docker network instead of host networking, use `http://ollama:11434`.
-- `WEBUI_SECRET_KEY` - Secret used to secure sessions. Set a long random value.
-- `CORS_ALLOW_ORIGIN` - Origins allowed by CORS (the LAN URL and the Traefik hostname).
-- `ENABLE_WEB_SEARCH` - `True` (the default when unset) enables web search; `False` turns it off.
-- `WEB_SEARCH_ENGINE` - Search engine (`searxng`, `bing`, `duckduckgo`, ...).
-- `SEARXNG_QUERY_URL` - SearXNG query URL. When SearXNG runs on the same host (both on `tmdb-net`), use the container name and port: `http://searxng-core:8080/search?q=<query>`. If SearXNG runs on a different host, use its Traefik URL instead: `https://search.${DOMAIN}/search?q=<query>`.
-- `WEB_SEARCH_RESULT_COUNT` - Number of search results to use.
+Variables are documented in [`ollama/.env.example`](./ollama/.env.example) and [`open-webui/.env.example`](./open-webui/.env.example).
 
 ## Routing & Ports
 

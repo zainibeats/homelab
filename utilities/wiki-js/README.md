@@ -18,23 +18,7 @@ Open the web UI and complete the setup wizard (admin account and site URL).
 
 ## Configuration
 
-PostgreSQL:
-
-- `POSTGRES_DB` - Database name.
-- `POSTGRES_USER` - Database user.
-- `POSTGRES_PASSWORD` - Database password.
-
-Wiki.js (must match the PostgreSQL values):
-
-- `DB_NAME` - Must equal `POSTGRES_DB`.
-- `DB_USER` - Must equal `POSTGRES_USER`.
-- `DB_PASS` - Must equal `POSTGRES_PASSWORD`.
-- `TZ` - Timezone, e.g. `America/Los_Angeles`.
-
-Traefik:
-
-- `DOMAIN` - Base domain for the Traefik routes (`wiki.${DOMAIN}`).
-- `SUBDOMAIN` - LAN subdomain for the second route (`wiki.${SUBDOMAIN}.${DOMAIN}`).
+Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 

@@ -17,7 +17,7 @@ Open the web UI and create the admin account on first visit.
 
 ## Configuration
 
-- `DOMAIN` - Base domain for the Traefik route (`uptime.${DOMAIN}`).
+Variables are documented in [`.env.example`](./.env.example).
 
 Monitors, notifications, and status pages are configured in the web UI.
 

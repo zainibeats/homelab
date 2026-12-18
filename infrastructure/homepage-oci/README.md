@@ -21,17 +21,7 @@ Dashboard content lives in `config/` (`services.yaml`, `widgets.yaml`, `settings
 
 ## Configuration
 
-- `HOMEPAGE_HOST` - Hostname for the dashboard; also passed as `HOMEPAGE_ALLOWED_HOSTS`.
-- `HOMEPAGE_IP` - Static IP on `services`.
-- `PUID`, `PGID` - Owner of `config/` in the clone. The entrypoint chowns `config/` to these, so they must match or the clone's files change owner.
-- `ALLOWED_RANGES` - Who may connect through Traefik: NetBird peers and the routed network (masqueraded NetBird traffic).
-- `TRAEFIK_ENTRYPOINT` - Traefik's HTTPS entrypoint (`websecure`).
-- `TRAEFIK_CERTRESOLVER` - A DNS-01 resolver (`letsencrypt-dns`); the hostname resolves to a private IP.
-- `HOMEPAGE_VAR_TITLE` - Page title.
-- `HOMEPAGE_VAR_CHAT_HOST` - Element Web hostname ([Matrix](../../utilities/matrix/README.md) `CHAT_HOST`).
-- `HOMEPAGE_VAR_NEKO_HOST` - [Neko (OCI)](../../utilities/neko-oci/README.md) hostname.
-- `HOMEPAGE_VAR_MINECRAFT_HOST` - Address players join Minecraft with.
-- `HOMEPAGE_VAR_MINECRAFT_IP`, `HOMEPAGE_VAR_PALWORLD_IP`, `HOMEPAGE_VAR_VALHEIM_IP` - Game servers' static IPs on `services`.
+Variables are documented in [`.env.example`](./.env.example).
 
 `TZ` (`America/Los_Angeles`) is set in the compose file.
 

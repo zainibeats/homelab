@@ -77,26 +77,7 @@ Because the tags here are pinned, also do the following:
 
 ## Configuration
 
-`.env` (compose interpolation):
-
-- `NETBIRD_DOMAIN` - Public hostname of the NetBird server.
-- `ACME_EMAIL` - Let's Encrypt account email for both Traefik resolvers.
-- `SERVICES_SUBNET`, `SERVICES_GATEWAY` - The routed `services` network owned by this stack. Must be private and must not overlap any NetBird client's local or Docker networks.
-- `TRAEFIK_SERVICES_IP` - Traefik's address on `services` (default `10.110.2.20`); NetBird-only hostnames point here.
-
-`dashboard.env` (installer defaults; change only the domain):
-
-- `NETBIRD_MGMT_API_ENDPOINT`, `NETBIRD_MGMT_GRPC_API_ENDPOINT`, `AUTH_AUTHORITY` - `https://NETBIRD_DOMAIN` (`AUTH_AUTHORITY` adds `/oauth2`, the embedded IdP).
-- `AUTH_AUDIENCE`, `AUTH_CLIENT_ID`, `AUTH_CLIENT_SECRET`, `USE_AUTH0`, `AUTH_SUPPORTED_SCOPES`, `AUTH_REDIRECT_URI`, `AUTH_SILENT_REDIRECT_URI`, `NGINX_SSL_PORT`, `LETSENCRYPT_DOMAIN` - Leave as generated; Traefik handles TLS.
-
-`proxy.env` (NetBird Proxy):
-
-- `NB_PROXY_DOMAIN` - Public URL where the proxy is reachable.
-- `NB_PROXY_TOKEN`, `NB_PROXY_CROWDSEC_API_KEY` - Proxy token and CrowdSec bouncer key (Setup step 5).
-- `NB_PROXY_CROWDSEC_API_URL` - `http://crowdsec:8080`.
-- `NB_PROXY_MANAGEMENT_ADDRESS`, `NB_PROXY_ALLOW_INSECURE` - Connect to management over the internal Docker network (avoids hairpin NAT).
-- `NB_PROXY_TRUSTED_PROXIES`, `NB_PROXY_PROXY_PROTOCOL` - Trust Traefik (`172.30.0.10`) and preserve client IPs with PROXY protocol.
-- `NB_PROXY_ADDRESS`, `NB_PROXY_CERTIFICATE_DIRECTORY`, `NB_PROXY_ACME_CERTIFICATES`, `NB_PROXY_ACME_CHALLENGE_TYPE`, `NB_PROXY_FORWARDED_PROTO`, `NB_PROXY_DEBUG_LOGS` - Installer defaults.
+Variables are documented in [`.env.example`](./.env.example), [`dashboard.env.example`](./dashboard.env.example) and [`proxy.env.example`](./proxy.env.example).
 
 `config.yaml` holds the server settings and the secrets from Setup step 2.
 

@@ -27,17 +27,7 @@ docker run --rm --network services curlimages/curl -s -o /dev/null -w '%{http_co
 
 ## Configuration
 
-- `TZ` - Timezone, e.g. `America/Los_Angeles`.
-- `NEKO_HOST` - Hostname for the web UI.
-- `NEKO_IP` - Neko's static IP on `services`, also advertised to WebRTC clients (NAT1TO1).
-- `ALLOWED_RANGES` - Who may connect through Traefik: NetBird peers and the routed network (masqueraded NetBird traffic).
-- `TRAEFIK_ENTRYPOINT` - Traefik's HTTPS entrypoint (`websecure`).
-- `TRAEFIK_CERTRESOLVER` - A DNS-01 resolver (`letsencrypt-dns`); the hostname resolves to a private IP.
-- `VPN_SERVICE_PROVIDER` - Gluetun provider, e.g. `protonvpn` ([providers](https://github.com/qdm12/gluetun-wiki/tree/main/setup/providers)).
-- `WIREGUARD_PRIVATE_KEY` - WireGuard private key from the provider.
-- `SERVER_COUNTRIES` - Exit countries, e.g. `United States`.
-- `NEKO_MEMBER_MULTIUSER_USER_PASSWORD` - Password for guests.
-- `NEKO_MEMBER_MULTIUSER_ADMIN_PASSWORD` - Password for the admin.
+Variables are documented in [`.env.example`](./.env.example).
 
 Fixed in the compose file: Brave `3.2.0` and Gluetun `v3.41.3`, both pinned (Watchtower only pulls the same tag; upgrade them together by hand), WireGuard, H.264 (x264) at `1280x720@30`, multiuser auth, WebRTC on one UDP mux port `52000` with ICE-lite, and limits of 3 CPUs and 6 GB for Neko. File transfer stays off (Neko's default).
 

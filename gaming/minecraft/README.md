@@ -35,26 +35,7 @@ The modpack settings are commented out in [docker-compose.yml](./docker-compose.
 
 ## Configuration
 
-| Variable | Purpose | Example |
-|----------|---------|---------|
-| `EULA` | Accept the Minecraft EULA (also hard-coded to `TRUE` in compose) | `TRUE` |
-| `MINECRAFT_IP` | Static IP on the `services` network | `10.110.2.40` |
-| `TZ` | Container timezone | `America/Los_Angeles` |
-| `MAX_PLAYERS` | Max simultaneous players | `5` |
-| `MOTD` | Server message of the day | `Welcome to My Server` |
-| `DIFFICULTY` | Minecraft difficulty | `2` |
-| `PVP` | Enable player-vs-player combat | `false` |
-| `LEVEL` | World name | `My Server` |
-| `SEED` | World seed, or blank for random | |
-| `OPERATOR1` | Operator username; also whitelisted | `zainibeats` |
-| `USER1` | Extra whitelisted username | `username2` |
-| `TYPE` | Modpack type (optional) | `AUTO_CURSEFORGE` |
-| `CF_API_KEY` | CurseForge API key (optional) | |
-| `CF_PAGE_URL` | Modpack page URL (optional) | |
-| `VANILLATWEAKS_SHARECODE` | Vanilla Tweaks share code (optional) | |
-| `MEMORY` | JVM heap size (optional) | `14336M` |
-| `USE_AIKAR_FLAGS` | Aikar's JVM flags (optional) | `true` |
-| `USE_MEOWICE_FLAGS` | Meowice's JVM flags (optional) | `true` |
+Variables are documented in [`.env.example`](./.env.example).
 
 The whitelist is enabled (`ENABLE_WHITELIST=true`). To add more players, add variables to `.env` and list them under `WHITELIST` (and `OPS`) in the compose file.
 
