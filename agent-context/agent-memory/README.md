@@ -74,7 +74,7 @@ There are no crons, timers or file-triggered runs for local agents. Code changes
   ```
 
 - [`vault-lint.py`](./scripts/vault-lint.py): report-only checks of a vault clone: frontmatter, broken links, orphans, oversize files, fully ticked `active/` files, stale handoff files, and IPs or host names (`--hosts` or `VAULT_LINT_HOSTS`). One finding per line; exits 0 when clean, 1 with findings, 2 on an error. Never edits.
-- [`vault-dashboard.py`](./scripts/vault-dashboard.py): renders the vault as one read-only HTML page: active efforts with their tasks, progress, `depends_on` and recent notes; open and backburner tasks; recent notes; briefs out and replies waiting; areas and topics. `--out FILE` writes it once, `--serve PORT` rebuilds it on every request. Never writes to the vault. Preview: `python3 scripts/vault-dashboard.py example-vault --out /tmp/demo.html`. Deployed by the [vault-dashboard stack](../../automation/vault-dashboard/README.md).
+- [`vault-dashboard.py`](./scripts/vault-dashboard.py): serves the vault as a read-only web dashboard: active efforts (each with its own page of tasks and notes), the backburner, and briefs paired with their replies. `--serve PORT` rebuilds each page on every request. Never writes to the vault. Preview: `python3 scripts/vault-dashboard.py example-vault --serve 8090 --bind 127.0.0.1`, then open `http://127.0.0.1:8090/`. Deployed by the [vault-dashboard stack](../../automation/vault-dashboard/README.md).
 
 ## Skills
 

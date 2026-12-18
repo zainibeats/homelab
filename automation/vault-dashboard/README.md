@@ -1,6 +1,6 @@
 # Vault Dashboard
 
-A read-only web page for the agent-memory vault: active efforts with their open tasks, progress and dependencies, the backburner, recent notes, briefs and replies in flight, and the areas and topics. It runs [`vault-dashboard.py`](../../agent-context/agent-memory/scripts/vault-dashboard.py) (standard-library Python), which rebuilds the page from the vault clone on every request, so it's always current with the last sync. It never writes to the vault.
+A read-only web dashboard for the agent-memory vault. The main page lists the active efforts (status, owner, progress, dependencies), the backburner, and the briefs paired with their replies; each effort, brief and reply has its own page. It runs [`vault-dashboard.py`](../../agent-context/agent-memory/scripts/vault-dashboard.py) (standard-library Python), which rebuilds each page from the vault clone on every request, so it's always current with the last sync. It never writes to the vault.
 
 **Runs on:** a host with a clone of the agent-memory vault (the 15-minute sync keeps it current).
 
@@ -11,7 +11,7 @@ A read-only web page for the agent-memory vault: active efforts with their open 
 
 ## Setup
 
-To see it first without a vault, render the fictional [example vault](../../agent-context/agent-memory/example-vault/): `python3 ../../agent-context/agent-memory/scripts/vault-dashboard.py ../../agent-context/agent-memory/example-vault --out /tmp/demo.html`.
+To see it first without a vault, render the fictional [example vault](../../agent-context/agent-memory/example-vault/): `python3 ../../agent-context/agent-memory/scripts/vault-dashboard.py ../../agent-context/agent-memory/example-vault --serve 8090 --bind 127.0.0.1`, then open `http://127.0.0.1:8090/`.
 
 ```bash
 cp .env.example .env    # vault path, owner, LAN address
@@ -30,7 +30,7 @@ See [`.env.example`](./.env.example). There's no login: the vault is private, so
 
 ## Data & Backups
 
-None: the vault is mounted read-only and the page is built on each request.
+None: the vault is mounted read-only and each page is built on request.
 
 ## Troubleshooting
 
