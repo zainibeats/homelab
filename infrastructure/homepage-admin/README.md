@@ -26,7 +26,7 @@ Dashboard content lives in `config/` (`services.yaml`, `widgets.yaml`, `bookmark
 - `HOMEPAGE_VAR_MONITOR_HOST` - Monitoring host (Raspberry Pi) IP.
 - `HOMEPAGE_VAR_IPMI_HOST` - IPMI interface IP.
 - `HOMEPAGE_VAR_ZIGBEE_HOST` - Zigbee coordinator IP.
-- `HOMEPAGE_VAR_HERMES_HOST` - Hermes Dashboard (AI box) IP.
+- `HOMEPAGE_VAR_HERMES_HOST` - AI box IP (Hermes Dashboard, Unsloth Studio, Vault Dashboard).
 - `HOMEPAGE_VAR_ROUTER_HOST` - Router IP.
 - `HOMEPAGE_VAR_SWITCH_HOST` - Switch IP.
 - `HOMEPAGE_VAR_QBIT_USER` - qBittorrent username (qBittorrent widget).

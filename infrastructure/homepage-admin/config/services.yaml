@@ -105,6 +105,11 @@
         description: LLM Fine-Tuning & Serving
         icon: sh-unsloth.png
         siteMonitor: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8888"
+    - Vault Dashboard:
+        href: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8090"
+        description: Agent Memory Vault
+        icon: obsidian.png
+        siteMonitor: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8090"
 - IoT and SmartHome:
     - Home Assistant:
         href: "http://{{HOMEPAGE_VAR_APP_HOST}}:8123"
