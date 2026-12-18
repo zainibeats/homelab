@@ -1,6 +1,6 @@
 # Vault Dashboard
 
-A read-only web dashboard for the agent-memory vault. The main page lists the active efforts (status, owner, progress, dependencies), the backburner, and the briefs paired with their replies; each effort, brief and reply has its own page. It runs [`vault-dashboard.py`](../../agent-context/agent-memory/scripts/vault-dashboard.py) (standard-library Python), which rebuilds each page from the vault clone on every request, so it's always current with the last sync. It never writes to the vault.
+A read-only web dashboard for the agent-memory vault. The main page lists the active efforts (status, owner, progress, dependencies), parked tasks, and the briefs paired with their replies; each effort, brief and reply has its own page. It runs [`vault-dashboard.py`](../../agent-context/agent-memory/scripts/vault-dashboard.py) (standard-library Python), which rebuilds each page from the vault clone on every request, so it's always current with the last sync. It never writes to the vault.
 
 **Runs on:** a host with a clone of the agent-memory vault (the 15-minute sync keeps it current).
 

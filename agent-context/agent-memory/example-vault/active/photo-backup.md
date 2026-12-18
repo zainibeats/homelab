@@ -17,7 +17,7 @@ Background: [[photo-library]], rules in [[backups]].
 - [ ] Choose the offsite target (owner)
 - [ ] Write the sync job, after [[storage-upgrade]] (cloud-agent, on a branch)
 - [ ] Restore drill: restore one album and the latest database dump to a scratch folder (local agent, brief 20260112-1)
-- [ ] Backburner (owner, Jan 2026): alert when a nightly dump is missing
+- [ ] Parked (owner, Jan 2026): alert when a nightly dump is missing
 
 ## Notes
 - 2026-01-11 [local-agent, via cloud-agent] Originals 410 GB, database 2 GB, thumbnails rebuildable (not backed up).

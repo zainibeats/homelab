@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Serve the agent-memory vault as a read-only web dashboard.
 
-Pages: / (active efforts, backburner, briefs paired with replies), /effort/<name>,
+Pages: / (active efforts, parked tasks, briefs paired with replies), /effort/<name>,
 /brief/<id> and /reply/<id>. Rebuilt from the vault on every request. Never writes
 to the vault. Standard library only.
 
@@ -265,8 +265,8 @@ def days_since(datestr, today):
         return None
 
 
-def is_backburner(task):
-    return "backburner" in task["text"].lower()
+def is_parked(task):
+    return task["text"].lstrip().lower().startswith("parked")
 
 
 # ---------- model ----------
@@ -383,7 +383,7 @@ li.task.done { color: var(--muted); }
 li.task.done::before { border-color: var(--accent);
   background: linear-gradient(45deg, transparent 43%, var(--accent) 43% 57%, transparent 57%),
     linear-gradient(-45deg, transparent 43%, var(--accent) 43% 57%, transparent 57%); }
-li.bb { color: var(--muted); }
+li.parked { color: var(--muted); }
 .title { margin: 0; font-size: 20px; }
 .desc { color: var(--muted); margin: 4px 0 12px; }
 .meta { color: var(--muted); }
@@ -401,7 +401,7 @@ pre code { background: none; padding: 0; }
 
 def layout(title, body, data, now):
     efforts = data["efforts"].values()
-    active = sum(1 for d in efforts if str(d["meta"].get("status", "")).lower() != "done")
+    active = sum(1 for d in efforts if str(d["meta"].get("status", "")).lower() not in ("done", "parked"))
     nb, nr = len(data["briefs"]), len(data["replies"])
     counts = (f"{active} active · {nb} brief{'s' if nb != 1 else ''} out · "
               f"{nr} repl{'ies' if nr != 1 else 'y'} waiting")
@@ -459,7 +459,7 @@ def dashboard(data, now):
         if deps:
             flags.append("waits on " + ", ".join(esc(x) for x in deps))
         rows.append(
-            f'<a class="row{" dim" if status == "done" else ""}" href="/effort/{esc(d["stem"])}">'
+            f'<a class="row{" dim" if status in ("done", "parked") else ""}" href="/effort/{esc(d["stem"])}">'
             f'<span class="name">{esc(d["stem"])}</span>'
             f'{status_span(status)}'
             f'<span class="cell">{esc(m.get("owner", ""))}</span>'
@@ -470,12 +470,12 @@ def dashboard(data, now):
         )
     efforts_html = "".join(rows) or '<div class="row muted">No active efforts.</div>'
 
-    bb = [(d, t) for d in sorted_efforts(data["efforts"].values())
-          for t in d["tasks"] if not t["done"] and is_backburner(t)]
-    bb_rows = "".join(
+    parked = [(d, t) for d in sorted_efforts(data["efforts"].values())
+          for t in d["tasks"] if not t["done"] and is_parked(t)]
+    parked_rows = "".join(
         f'<div class="row"><a class="cell" href="/effort/{esc(d["stem"])}">{esc(d["stem"])}</a>'
         f'<span class="wide">{inline(t["text"], links)}</span></div>'
-        for d, t in bb
+        for d, t in parked
     ) or '<div class="row muted">None.</div>'
 
     hand = []
@@ -502,7 +502,7 @@ def dashboard(data, now):
 <section>
   <h2>Active efforts</h2>
   <div class="rows">{efforts_html}</div>
-  <details><summary>Backburner ({len(bb)})</summary><div class="inner"><div class="rows">{bb_rows}</div></div></details>
+  <details><summary>Parked ({len(parked)})</summary><div class="inner"><div class="rows">{parked_rows}</div></div></details>
 </section>
 <aside>
   <h2>Handoff</h2>
@@ -526,7 +526,7 @@ def effort_page(d, data, now):
 
     def task_list(tasks):
         return "<ul>" + "".join(
-            f'<li class="task{" done" if t["done"] else ""}{" bb" if is_backburner(t) and not t["done"] else ""}"'
+            f'<li class="task{" done" if t["done"] else ""}{" parked" if is_parked(t) and not t["done"] else ""}"'
             + (f' style="margin-left:{t["indent"] * 1.5}em"' if t["indent"] else "")
             + f'>{inline(t["text"], links)}</li>'
             for t in tasks
