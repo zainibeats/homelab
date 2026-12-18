@@ -57,10 +57,10 @@
         href: "https://uptime.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Uptime Monitoring
         icon: uptime-kuma.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_MONITOR_HOST}}:3001"
+        siteMonitor: "http://uptime-kuma:3001"
         widget:
           type: uptimekuma
-          url: "http://{{HOMEPAGE_VAR_MONITOR_HOST}}:3001"
+          url: "http://uptime-kuma:3001"
           slug: apps
 - Management (Local):
     - Portainer:
@@ -166,10 +166,10 @@
         href: "http://{{HOMEPAGE_VAR_MONITOR_HOST}}:3001"
         description: Uptime Monitoring
         icon: uptime-kuma.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_MONITOR_HOST}}:3001"
+        siteMonitor: "http://uptime-kuma:3001"
         widget:
           type: uptimekuma
-          url: "http://{{HOMEPAGE_VAR_MONITOR_HOST}}:3001"
+          url: "http://uptime-kuma:3001"
           slug: apps
 - Network (Local):
     - UDR7 Router:

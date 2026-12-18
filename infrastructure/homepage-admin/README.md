@@ -26,7 +26,7 @@ Variables are documented in [`.env.example`](./.env.example).
 
 - `admin.${DOMAIN}` - Dashboard through Traefik (`websecure`, `cloudflare` resolver).
 - `3330` → `3000` - Dashboard (`http://<host>:3330`).
-- Joins the external `traefik-proxy` network.
+- Joins the external `traefik-proxy` network, so checks for stacks on the same host (e.g. Uptime Kuma) use the container name and need no host firewall rule.
 
 ## Data & Backups
 
