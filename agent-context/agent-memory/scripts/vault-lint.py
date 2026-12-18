@@ -133,6 +133,8 @@ def lint_vault(vault_dir, max_bytes=16000, stale_days=7, hosts=None):
         parts = relpath.split("/")
         top_dir = parts[0]
         is_handoff = top_dir == "handoff"
+        if top_dir == "mirrors":
+            continue  # read-only copies of other repos: linkable, not linted
         try:
             lines = path.read_text(encoding="utf-8").splitlines()
         except (OSError, UnicodeDecodeError):

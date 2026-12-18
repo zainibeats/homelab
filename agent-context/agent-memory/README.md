@@ -61,8 +61,17 @@ There are no crons, timers or file-triggered runs for local agents. Code changes
 
   ```bash
   cp scripts/agent-memory-sync.sh ~/.local/bin/
-  cp scripts/systemd/* ~/.config/systemd/user/
+  cp scripts/systemd/agent-memory-sync.service scripts/systemd/agent-memory-sync.timer ~/.config/systemd/user/
   systemctl --user enable --now agent-memory-sync.timer
+  ```
+
+- [`oci-notes-sync.sh`](./scripts/oci-notes-sync.sh): one-way copy of the OCI host's notes (the private `oci-notes` GitHub repo) into the vault's `mirrors/oci/`, with frontmatter added. It runs before the sync on the one host that mirrors them, through a [drop-in](./scripts/systemd/agent-memory-sync.service.d/oci-notes.conf), so the vault sync commits the result; a failed copy never blocks the sync. The copy is read-only: if it changed since the last run, the script skips and writes one `handoff/replies/sync-oci-<time>.md` warning. Deleting the state file (`~/.local/state/oci-notes-sync/sha256`) lets the next run overwrite the edits. Install, with a read-only deploy key on `oci-notes`:
+
+  ```bash
+  git clone -c core.sshCommand="ssh -i ~/.ssh/oci_notes_deploy -o IdentitiesOnly=yes" git@github.com:<owner>/oci-notes.git ~/repos/oci-notes
+  install -m 755 scripts/oci-notes-sync.sh ~/.local/bin/
+  install -D -m 644 scripts/systemd/agent-memory-sync.service.d/oci-notes.conf ~/.config/systemd/user/agent-memory-sync.service.d/oci-notes.conf
+  systemctl --user daemon-reload
   ```
 
 - [`watch-handoff-inotify.sh`](./scripts/watch-handoff-inotify.sh): wakes a Claude Code session when a reply lands. It watches `handoff/replies/` in a vault clone with `inotifywait` and prints one `CHANGED` line per burst of writes. Run it under Claude Code's `Monitor` tool; arguments are the clone (default: the `agent-memory` symlink) and the `handoff/` subfolder (default `replies`). `Monitor` stops it after 30 minutes; re-arm with the same command. Needs `inotify-tools`.
@@ -72,7 +81,7 @@ There are no crons, timers or file-triggered runs for local agents. Code changes
   python3 scripts/scrub-reply.py handoff/replies/<ID>.md --quarantine /tmp/quarantine
   ```
 
-- [`vault-lint.py`](./scripts/vault-lint.py): report-only checks of a vault clone: frontmatter, broken links, orphans, oversize files, fully ticked `active/` files, stale handoff files, and IPs or host names (`--hosts` or `VAULT_LINT_HOSTS`). One finding per line; exits 0 when clean, 1 with findings, 2 on an error. Never edits.
+- [`vault-lint.py`](./scripts/vault-lint.py): report-only checks of a vault clone (`mirrors/` is skipped: copies of other repos): frontmatter, broken links, orphans, oversize files, fully ticked `active/` files, stale handoff files, and IPs or host names (`--hosts` or `VAULT_LINT_HOSTS`). One finding per line; exits 0 when clean, 1 with findings, 2 on an error. Never edits.
 - [`vault-dashboard.py`](./scripts/vault-dashboard.py): serves the vault as a read-only web dashboard: active efforts (each with its own page of tasks and notes), parked tasks, and briefs paired with their replies. `--serve PORT` rebuilds each page on every request. Never writes to the vault. Preview: `python3 scripts/vault-dashboard.py example-vault --serve 8090 --bind 127.0.0.1`, then open `http://127.0.0.1:8090/`. Deployed by the [vault-dashboard stack](../../automation/vault-dashboard/README.md).
 
 ## Skills
