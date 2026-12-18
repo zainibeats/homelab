@@ -146,6 +146,8 @@ def inline(text, links):
             continue
         s = esc(part)
         s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+        s = re.sub(r"(?<![\w*])([*_])(?=\S)(.+?)(?<=\S)\1(?![\w*])", r"<em>\2</em>", s)
+        s = re.sub(r"~~(.+?)~~", r"<del>\1</del>", s)
 
         def wiki(m):
             target, _, alias = m.group(1).partition("|")
@@ -348,7 +350,6 @@ main { padding: 20px 24px 60px; max-width: 1400px; margin: 0 auto; }
 @media (max-width: 900px) { .layout { grid-template-columns: minmax(0, 1fr); } }
 h2 { font-size: 12px; font-weight: 400; text-transform: uppercase; letter-spacing: .12em; color: var(--muted);
   margin: 0 0 8px; }
-h2::before { content: "# "; color: var(--accent); }
 .rows { border: 1px solid var(--line); background: var(--panel); }
 .row { display: flex; flex-wrap: wrap; gap: 2px 16px; align-items: baseline; padding: 9px 12px;
   border-top: 1px solid var(--line); color: var(--ink); }
@@ -375,15 +376,17 @@ details .rows { border: none; background: none; }
 details .row { padding: 8px 0; }
 ul, ol { margin: 8px 0; padding-left: 22px; }
 li { margin: 3px 0; }
-li.task { list-style: "[ ] "; }
-li.task.done { list-style: "[x] "; color: var(--muted); }
+li.task { list-style: none; position: relative; }
+li.task::before { content: ""; position: absolute; left: -20px; top: 4px; width: 12px; height: 12px;
+  border: 1px solid var(--muted); font-size: 10px; line-height: 12px; text-align: center; }
+li.task.done { color: var(--muted); }
+li.task.done::before { content: "\2713"; background: var(--accent); border-color: var(--accent); color: var(--bg); }
 li.bb { color: var(--muted); }
 .title { margin: 0; font-size: 20px; }
 .desc { color: var(--muted); margin: 4px 0 12px; }
 .meta { color: var(--muted); }
 .back { display: inline-block; margin-bottom: 14px; }
 .doc h3, .doc h4, .doc h5, .doc h6 { font-size: 14px; margin: 18px 0 6px; color: var(--accent); }
-.doc h3::before { content: "## "; } .doc h4::before { content: "### "; }
 .doc p { margin: 8px 0; }
 code { background: #2c2c2c; padding: 1px 4px; overflow-wrap: anywhere; }
 pre { background: #111; border: 1px solid var(--line); padding: 10px 12px; overflow-x: auto; }

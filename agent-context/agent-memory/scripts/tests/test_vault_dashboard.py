@@ -150,6 +150,11 @@ class TestEdgeCases(TestCase):
         page = get(self.vault, "/brief/20260113-1")[1]
         self.assertIn("<pre><code>&lt;b&gt;raw&lt;/b&gt;\n- [ ] not a task</code></pre>", page)
 
+    def test_inline_emphasis(self):
+        out = mod.inline("say *not* or _not_, ~~old~~, keep snake_case_name and 2 * 3 * 4", {})
+        self.assertIn("say <em>not</em> or <em>not</em>, <del>old</del>", out)
+        self.assertIn("snake_case_name and 2 * 3 * 4", out)
+
     def test_multiline_frontmatter(self):
         meta, _ = mod.parse_frontmatter(
             ["---", "name: p", "description: first part", "  second part", "aliases:", "  - a", "  - b", "---"]
