@@ -48,6 +48,7 @@ terraform.tfvars
 /automation/agent-loop/rc-settings.json
 /automation/agent-loop/pi/models.json
 /automation/agent-loop/pi/settings.json
+/automation/local-worker/.env
 
 # Data and Storage
 */*/netbird/

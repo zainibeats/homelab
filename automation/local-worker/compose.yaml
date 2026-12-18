@@ -1,0 +1,45 @@
+name: local-worker
+
+# Run on demand, never as a service:
+#   docker compose run --rm local-worker -p "do /briefs/<ID>.md"
+services:
+  local-worker:
+    build:
+      context: .
+      args:
+        NODE_IMAGE: ${NODE_IMAGE:-node:24-trixie-slim}
+        PI_VERSION: ${PI_VERSION:-1.10.0}
+        WORKER_UID: ${WORKER_UID:-1001}
+        WORKER_GID: ${WORKER_GID:-1001}
+    image: local-worker:local
+    user: "${WORKER_UID:-1001}:${WORKER_GID:-1001}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    # pi writes its session files under $HOME; keep them in memory.
+    tmpfs:
+      - /home/worker:uid=${WORKER_UID:-1001},gid=${WORKER_GID:-1001},mode=700
+      - /tmp
+    environment:
+      - HOME=/home/worker
+      # pi only talks to Studio: skip its version check and model catalog refresh
+      - PI_OFFLINE=1
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    # No Docker socket, no repo, no vault write access. Only out/ is writable.
+    volumes:
+      - ${PRIVATE_DOCS_DIR:?set PRIVATE_DOCS_DIR in .env}:/docs:ro
+      - ${BRIEFS_DIR:?set BRIEFS_DIR in .env}:/briefs:ro
+      - ${WORKER_DIR:-/srv/local-worker}/keys:/keys:ro
+      - ${WORKER_DIR:-/srv/local-worker}/pi/models.json:/home/worker/.pi/agent/models.json:ro
+      - ${WORKER_DIR:-/srv/local-worker}/pi/settings.json:/home/worker/.pi/agent/settings.json:ro
+      - ${WORKER_DIR:-/srv/local-worker}/out:/out
+    networks: [worker-net]
+
+# A fixed subnet so the firewall rules that limit the worker stay valid.
+networks:
+  worker-net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${WORKER_SUBNET:?set WORKER_SUBNET in .env}
