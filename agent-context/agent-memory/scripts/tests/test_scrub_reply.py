@@ -155,6 +155,29 @@ class TestScrub(TestCase):
         result, counts = scrub(text, ["example.com"])
         self.assertEqual(counts.get("ipv4"), 2)
 
+    def test_partial_ipv4(self):
+        cases = {
+            "LAN is 192.0.2.x here": "LAN is [REDACTED:ipv4] here",
+            "range 10.0.x.x/16 ok": "range [REDACTED:ipv4] ok",
+            "allow 192.0.2.* now": "allow [REDACTED:ipv4] now",
+            "subnet 192.0.2.X.": "subnet [REDACTED:ipv4].",
+        }
+        for text, want in cases.items():
+            result, counts = scrub(text, ["example.com"])
+            self.assertEqual(result, want, text)
+            self.assertEqual(counts.get("ipv4"), 1, text)
+        for neg in ["pi 1.10.0", "v1.2.3.xyz", "node 24.1.x"]:
+            result, counts = scrub(neg, ["example.com"])
+            self.assertEqual(result, neg, f"Should be unchanged: {neg!r}")
+
+    def test_passwd_line_not_ipv6(self):
+        text = "local-worker:x:1001:1001::/srv/local-worker:/usr/sbin/nologin"
+        result, counts = scrub(text, ["example.com"])
+        self.assertEqual(result, text)
+        # Real addresses after a space or bracket are still caught
+        result, counts = scrub("ping fe80::1 and [2001:db8::1]:22", ["example.com"])
+        self.assertEqual(counts.get("ipv6"), 2)
+
     def test_cli_quarantine_exit1(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             src = Path(tmpdir) / "reply.md"

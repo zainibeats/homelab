@@ -122,12 +122,25 @@ def scrub(text: str, domains: list[str], aliases: dict[str, str] | None = None) 
     if n:
         record("ipv4", n)
 
+    # 4b. Partial IPv4 with placeholder octets (192.0.2.x, 10.0.x.x, 192.0.2.*)
+    text, n = re.subn(
+        r"(?<![\d.])\d{1,3}\.\d{1,3}\.(?:\d{1,3}|[xX*]{1,3})\.[xX*]{1,3}(?![\w*])(?:/\d{1,2})?",
+        "[REDACTED:ipv4]",
+        text,
+    )
+    if n:
+        record("ipv4", n)
+
     # 5. IPv6 addresses (at least two colons, at least one hex group of 1-4 chars)
     # Order matters: full form first, then compressed forms
+    # Not after a word character or colon, so colon-separated fields such as
+    # /etc/passwd lines (name:x:1001:1001::/home) aren't mistaken for addresses.
     ipv6_pattern = (
+        r"(?<![\w:])(?:"
         r"(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}"          # full 8-group form
         r"|(?:[0-9A-Fa-f]{1,4}:){1,7}:(?:[0-9A-Fa-f]{1,4}(?::[0-9A-Fa-f]{1,4}){0,6})?"  # compressed with groups on both sides of ::
         r"|::(?:[0-9A-Fa-f]{1,4}:)?[0-9A-Fa-f]{1,4}"          # leading :: form
+        r")"
     )
     text, n = re.subn(ipv6_pattern, "[REDACTED:ipv6]", text)
     if n:
