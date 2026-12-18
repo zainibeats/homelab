@@ -380,7 +380,9 @@ li.task { list-style: none; position: relative; }
 li.task::before { content: ""; position: absolute; left: -20px; top: 4px; width: 12px; height: 12px;
   border: 1px solid var(--muted); }
 li.task.done { color: var(--muted); }
-li.task.done::before { background: var(--accent); border-color: var(--accent); }
+li.task.done::before { border-color: var(--accent);
+  background: linear-gradient(45deg, transparent 43%, var(--accent) 43% 57%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, var(--accent) 43% 57%, transparent 57%); }
 li.bb { color: var(--muted); }
 .title { margin: 0; font-size: 20px; }
 .desc { color: var(--muted); margin: 4px 0 12px; }
