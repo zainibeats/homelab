@@ -78,7 +78,7 @@ The VM comes up with SSH only. The software is installed by hand inside the VM a
    sudo ufw status verbose
    ```
 
-7. **Hermes Agent:** install it natively as the admin user (not root) with the [official installer](https://hermes-agent.nousresearch.com/docs/getting-started/installation): `curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash`, then `source ~/.bashrc`. In the setup wizard (or later with `hermes model`), choose **Custom endpoint**, URL `http://localhost:8888/v1`, the Studio API key, and the model name. `~/.hermes/config.yaml` should end up with:
+7. **Hermes Agent:** install it natively as the admin user (not root) with the [official installer](https://hermesagent.com/docs/getting-started/installation): `curl -fsSL https://hermesagent.com/install.sh | bash` (it clones `NousResearch/hermes-agent` from GitHub), then `source ~/.bashrc`. In the setup wizard (or later with `hermes model`), choose **Custom endpoint**, URL `http://localhost:8888/v1`, the Studio API key, and the model name. `~/.hermes/config.yaml` should end up with:
 
    ```yaml
    model:
