@@ -13,7 +13,7 @@ Local agents (e.g. pi) don't read or write the vault. Run steps 2, 3 and 5 from 
 
 ## Procedure
 
-1. **Load the contract.** Read the vault's `AGENTS.md`, `profile.md` and `preferences.md`, and the `description` of each file in `areas/`, `topics/` and `active/`. Cloud agents reach the vault only through the `obsidian` MCP.
+1. **Load the contract.** Read the vault's `AGENTS.md`, `profile.md` and `preferences.md`, and the `description` of each file in `areas/`, `topics/` and `active/`. Read it from the vault clone, or through the `obsidian` MCP where there is no clone.
 2. **Collect candidates** from the conversation: what the user stated or corrected, decisions made, and status changes to ongoing work.
 3. **Sort each candidate** into one of three:
    - **Save**: it belongs in a curated file under the contract's scope.
@@ -21,7 +21,7 @@ Local agents (e.g. pi) don't read or write the vault. Run steps 2, 3 and 5 from 
    - **Skip**: give the reason in a few words.
 4. **Draft each save.** Read the target file first. Prefer, in order: editing an existing line, adding a line, creating a file (only if no file's `description` or `aliases` covers the subject). A new or changed line holds only what the session states. When you change a line, drop any detail of the old line the session doesn't confirm still holds.
 5. **Show the proposal** in the format below, then stop and wait for the user's reply. Nothing is written before the reply.
-6. **Write the approved items.** Use the version from your read (`ifMatch`) and set `updated` to today. On a version conflict, re-read the file and re-apply once. If it conflicts again, report it and skip that item.
+6. **Write the approved items.** Set `updated` to today. Through the MCP, pass the version from your read (`ifMatch`); on a version conflict, re-read the file and re-apply once. If it conflicts again, report it and skip that item.
 7. **Report** in one or two lines what was written.
 
 ## Proposal format

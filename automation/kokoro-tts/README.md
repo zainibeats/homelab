@@ -2,7 +2,7 @@
 
 [Kokoro-FastAPI](https://github.com/remsky/Kokoro-FastAPI) serves the Kokoro-82M text-to-speech model behind an OpenAI-compatible API (`/v1/audio/speech`). This stack runs the CPU image, so it uses no GPU memory, and gives Hermes Agent a local voice.
 
-**Runs on:** ai-box, next to Hermes Agent.
+**Runs on:** the host that runs Hermes Agent (it listens on `127.0.0.1` only).
 
 ## Prerequisites
 
