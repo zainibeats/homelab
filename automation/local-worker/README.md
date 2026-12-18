@@ -12,7 +12,7 @@ pi in a locked-down container that does the host-side jobs the [agent loop](../a
   ```bash
   sudo groupadd --gid 1001 local-worker
   sudo useradd --uid 1001 --gid 1001 --no-create-home --home-dir /srv/local-worker --shell /usr/sbin/nologin local-worker
-  sudo install -d -o local-worker -g local-worker -m 700 /srv/local-worker /srv/local-worker/{keys,pi,out,escalations,raw,state}
+  sudo install -d -o local-worker -g local-worker -m 700 /srv/local-worker /srv/local-worker/{keys,pi,out,raw,state}
   sudo install -o local-worker -g local-worker -m 600 /dev/null /srv/local-worker/aliases
   ```
 
