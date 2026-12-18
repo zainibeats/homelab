@@ -1,7 +1,6 @@
 # Environment and Secrets
 .env
 runtime.env
-/homelab-toolbox/secrets.env
 secrets.yaml
 *.pem
 **/netbird-server/config.yaml
@@ -36,7 +35,6 @@ terraform.tfvars
 /ansible/ollama-aws-hybrid/check.output
 /ansible/**/hosts.yml
 /ansible/*/.venv/
-**/gitea/**/app.ini
 /networking/traefik/config/traefik.yml
 /networking/traefik/config/dynamic/*.yml
 /monitoring/monitoring-home/docker-compose.yml

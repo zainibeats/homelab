@@ -26,7 +26,7 @@ Design rules:
 - pi has one provider, the local Studio model. It never signs in to Claude or any cloud provider; only the `claude` binary uses the subscription.
 - pi has no sandbox and can touch whatever the container mounts, so the container holds no production credentials.
 - The repo is public (every merged commit reaches GitHub), so briefs, pi's reports and PR text never contain IPs, hostnames, domains, ports, MACs or IDs.
-- The worker model is configuration: swapping it means loading another model in Studio and changing pi's model id ([`evals/`](./evals/README.md) decides whether it's better).
+- The worker model is configuration: swapping it means loading another model in Studio and changing pi's model id.
 
 ## Two ways Claude delegates
 
@@ -149,7 +149,7 @@ docker exec -it -u agent agent-supervisor bash -c '
   git config --global core.hooksPath ~/.config/git/hooks'
 ```
 
-The hook scans only the commits being pushed and refuses the push on a finding. `core.hooksPath` is in the container's git config only, so it doesn't change hooks for other users of the clone. Forgejo has no CI runner (a dedicated runner VM wasn't worth its upkeep here), so turn Actions off on the Forgejo repo. GitHub Actions still run gitleaks and the compose check after the mirror pushes `main`.
+The hook scans only the commits being pushed and refuses the push on a finding. `core.hooksPath` is in the container's git config only, so it doesn't change hooks for other users of the clone. Forgejo has no CI runner (a dedicated runner VM wasn't worth its upkeep here), so turn Actions off on the Forgejo repo.
 
 The host clone's `origin` stays GitHub, which is where deployed clones pull from. Worktrees start from `forgejo/main` and push to `forgejo`. Commits keep the bot's GitHub no-reply identity, because commit metadata becomes public through the mirror. PRs go through the Forgejo API, since `gh` only talks to GitHub (see [delegate-to-pi](../../.agents/skills/delegate-to-pi/SKILL.md)).
 
@@ -157,7 +157,7 @@ The host clone's `origin` stays GitHub, which is where deployed clones pull from
 
 Variables are documented in [`.env.example`](./.env.example). Beyond those:
 
-- **Live files outside the repo:** pi's config is at `$AGENT_HOME_DIR/.pi/agent/` and holds the Studio key. The loop and its settings are at `$AGENT_HOME_DIR/bin/rc-loop.sh` and `$AGENT_HOME_DIR/rc-settings.json`. A model swap is a PR to [`pi/models.example.json`](./pi/models.example.json) plus the same edit to the live file, with eval numbers ([`evals/`](./evals/README.md)).
+- **Live files outside the repo:** pi's config is at `$AGENT_HOME_DIR/.pi/agent/` and holds the Studio key. The loop and its settings are at `$AGENT_HOME_DIR/bin/rc-loop.sh` and `$AGENT_HOME_DIR/rc-settings.json`. A model swap is a PR to [`pi/models.example.json`](./pi/models.example.json) plus the same edit to the live file.
 - **pi version:** pinned by `PI_VERSION`. Bump it and rebuild with `docker compose up -d --build`.
 - **No Anthropic env vars:** never add `ANTHROPIC_API_KEY`, `ANTHROPIC_BASE_URL` or `CLAUDE_CODE_OAUTH_TOKEN` to the container. Each one blocks Remote Control.
 - **`docker exec` needs `-u agent`:** it skips contagent's entrypoint, so without the flag Claude runs as root and looks for its login in `/root`.
@@ -165,7 +165,6 @@ Variables are documented in [`.env.example`](./.env.example). Beyond those:
 - **pi model entry:** `reasoning: true` with `thinkingFormat: "qwen-chat-template"` makes pi send `enable_thinking: false` at thinking level `off`. Without it, Studio's default (thinking on) spends the whole output budget on reasoning. `maxTokensField: "max_tokens"` stops pi sending `max_completion_tokens`, which non-OpenAI servers may ignore. Set `contextWindow` to the `max_context_length` that `/v1/models` reports; pi assumes 128000 otherwise.
 - **Bridge:** `pi_dispatch` takes the brief as a file (`task_file`) and a `cwd` per call. Its defaults are thinking off and tools `read,write,edit`, but [delegate-to-pi](../../.agents/skills/delegate-to-pi/SKILL.md) adds `bash` and a short preamble: tested on the local model, pi without bash can't run its own checks and fails or claims they pass. Async completion notices only arrive in interactive CLI sessions, so in Remote Control use `mode: sync` or poll `pi_status`. `pi-delegate` has no release tags. Fallback bridge: [`pi-delegate-mcp`](https://github.com/howznguyen/pi-delegate-mcp), which is read-only unless `PI_DELEGATE_ALLOW_TOOLS=write,edit` is set.
 - **Permissions:** the loop runs in the default permission mode, so risky actions become approval prompts on your phone. `rc-settings.json` starts with an empty allow list; add routine commands (`git worktree`, `git diff`, `git push forgejo`) once you know which prompts are noise.
-- **Evals:** run `evals/run.sh` inside the container and paste the row it prints into [`evals/results.md`](./evals/results.md). See [`evals/README.md`](./evals/README.md).
 
 ## Routing & Ports
 
