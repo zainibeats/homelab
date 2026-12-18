@@ -9,6 +9,8 @@ services:
       - USER_GID=${USER_GID}
       - FORGEJO__database__DB_TYPE=sqlite3
       - FORGEJO__database__PATH=/db/forgejo.db
+      - FORGEJO__server__ROOT_URL=https://git.${SUBDOMAIN}.${DOMAIN}/
+      - FORGEJO__server__SSH_PORT=2224
     restart: unless-stopped
     networks:
       - traefik-proxy
