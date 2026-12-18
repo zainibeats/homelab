@@ -1,0 +1,19 @@
+name: vault-dashboard
+
+services:
+  vault-dashboard:
+    image: ${PYTHON_IMAGE:-python:3.13-slim}
+    container_name: vault-dashboard
+    restart: unless-stopped
+    # A user that can read the vault clone; nothing in the container writes.
+    user: "${VAULT_UID:-1000}:${VAULT_GID:-1000}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    command: ["python3", "-I", "/app/vault-dashboard.py", "/vault", "--serve", "8080"]
+    volumes:
+      - ../../agent-context/agent-memory/scripts/vault-dashboard.py:/app/vault-dashboard.py:ro
+      - ${VAULT_DIR:?set VAULT_DIR in .env}:/vault:ro
+    # Docker's published ports bypass UFW: bind to the LAN address only.
+    ports:
+      - ${BIND_ADDR:?set BIND_ADDR in .env}:${PORT:-8090}:8080

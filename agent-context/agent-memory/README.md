@@ -7,6 +7,28 @@
 - A private Forgejo repo, cloned on each machine that runs agents (the workstation and the agent VM) and symlinked into this repo as `agent-memory/` (gitignored). Never mirror it to GitHub.
 - Each clone syncs with Forgejo every 15 minutes (see Scripts).
 
+## Vault layout
+
+The real vault is private. [`example-vault/`](./example-vault/) is a small fictional one with the same shape: start a new vault by copying it, and the scripts below accept it in place of the real one.
+
+```
+AGENTS.md          the contract: who edits what, where things go, format (read first)
+profile.md         lasting facts about me
+preferences.md     how agents should act
+GLOSSARY.md        one canonical term per thing
+areas/<name>.md    ongoing projects, one per file
+topics/<name>.md   durable facts by domain
+active/<name>.md   in-flight work, one per effort: the agents' only task system
+handoff/briefs/    one job for a local agent each, written by Claude Code
+handoff/replies/   one answer per brief, written by the local agent
+```
+
+What the scripts rely on:
+
+- Every file starts with frontmatter: `name` (the filename stem), `description` (one line; the vault has no index, so this is how a file is found), `aliases`, `updated` (UTC date).
+- `active/` files add `status` (`active`, `blocked`, `done`), `owner` and, while the effort mostly waits on another, `depends_on: [<stem>]`. The body has `## Tasks` (`- [ ] what (who)`, ticked when done, never deleted; a deferred idea is an open task starting "Backburner") and then `## Notes` (append-only, `- YYYY-MM-DD [agent] note`). When every task is ticked, the lasting facts move to curated files and the file is deleted.
+- Files link each other with `[[wikilinks]]` by stem. No secrets, addresses, hostnames or ports anywhere.
+
 ## How agents reach it
 
 - **The symlink or a mounted clone:** on the host, or in a container that mounts the clone.
@@ -51,6 +73,9 @@ There are no crons, timers or file-triggered runs for local agents. Code changes
   python3 scripts/scrub-reply.py handoff/replies/<ID>.md --quarantine /tmp/quarantine
   ```
 
+- [`vault-lint.py`](./scripts/vault-lint.py): report-only checks of a vault clone: frontmatter, broken links, orphans, oversize files, fully ticked `active/` files, stale handoff files, and IPs or host names (`--hosts` or `VAULT_LINT_HOSTS`). One finding per line; exits 0 when clean, 1 with findings, 2 on an error. Never edits.
+- [`vault-dashboard.py`](./scripts/vault-dashboard.py): serves the vault as a read-only web dashboard: active efforts (each with its own page of tasks and notes), the backburner, and briefs paired with their replies. `--serve PORT` rebuilds each page on every request. Never writes to the vault. Preview: `python3 scripts/vault-dashboard.py example-vault --serve 8090 --bind 127.0.0.1`, then open `http://127.0.0.1:8090/`. Deployed by the [vault-dashboard stack](../../automation/vault-dashboard/README.md).
+
 ## Skills
 
 - [`skills/reflect/`](./skills/reflect/SKILL.md): at the end of a session, when told to "reflect" or "update memory", proposes vault edits from the conversation, with a quoted source for each, and writes only what I approve. Symlinked into `.agents/skills/reflect`, so Claude Code and pi share it.
@@ -58,4 +83,4 @@ There are no crons, timers or file-triggered runs for local agents. Code changes
 
 ## The contract
 
-The vault's own `AGENTS.md` is the contract: what belongs there, where it goes, its format, and which agents may edit what. Read it before anything else in the vault. This README doesn't repeat it.
+The vault's own `AGENTS.md` is the contract: what belongs there, where it goes, its format, and which agents may edit what. Read it before anything else in the vault. This README doesn't repeat it; the [example vault's `AGENTS.md`](./example-vault/AGENTS.md) is a trimmed version of it.
