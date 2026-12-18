@@ -6,9 +6,6 @@ networks:
   traefik-proxy:
     external: true
 
-volumes:
-  prometheus_data: {}
-
 services:
   node-exporter:
     image: prom/node-exporter:latest
@@ -31,9 +28,6 @@ services:
   prometheus:
     image: prom/prometheus:latest
     user: "1000"
-    environment:
-      - PUID=1000
-      - PGID=1000
     container_name: prometheus
     restart: unless-stopped
     volumes:
@@ -42,9 +36,6 @@ services:
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
       - '--storage.tsdb.path=/prometheus'
-      - '--web.console.libraries=/etc/prometheus/console_libraries'
-      - '--web.console.templates=/etc/prometheus/consoles'
-      - '--web.enable-lifecycle'
     ports:
       - 9090:9090
     networks:
@@ -75,34 +66,14 @@ services:
     user: "1000"
     container_name: grafana
     environment:
-      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
       - GF_FEATURE_TOGGLES_ENABLE=alertingSimplifiedRouting,alertingQueryAndExpressionsStepMode
-    entrypoint:
-      - sh
-      - -euc
-      - |
-        mkdir -p /etc/grafana/provisioning/datasources
-        cat <<EOF > /etc/grafana/provisioning/datasources/ds.yaml
-        apiVersion: 1
-        datasources:
-        - name: Loki
-          type: loki
-          access: proxy
-          orgId: 1
-          url: http://loki:3100
-          basicAuth: false
-          isDefault: true
-          version: 1
-          editable: false
-        EOF
-        /run.sh
     ports:
       - 3000:3000
     restart: unless-stopped
     volumes:
-      - ~/promgrafnode/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ~/promgrafnode/grafana:/var/lib/grafana
     networks:
       - monitoring
@@ -116,7 +87,7 @@ services:
       - traefik.http.services.grafana.loadbalancer.server.port=3000
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:latest
+    image: ghcr.io/google/cadvisor:latest   # gcr.io/cadvisor/cadvisor is no longer updated
     container_name: cadvisor
     ports:
       - 8080:8080
@@ -127,12 +98,3 @@ services:
       - /var/run:/var/run:rw
       - /sys:/sys:ro
       - /var/lib/docker/:/var/lib/docker:ro
-    depends_on:
-      - redis
-  redis:
-    image: redis:latest
-    container_name: redis
-    ports:
-      - 6379:6379
-    networks:
-      - monitoring
