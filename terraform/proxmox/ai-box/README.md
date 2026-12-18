@@ -67,11 +67,12 @@ The VM comes up with SSH only. The software is installed by hand inside the VM a
    ```
 
    Do this before the first download. Load models with a `q4_0` KV cache so long contexts stay on the GPU; Hermes needs 64k or more context.
-6. **Firewall:** Studio has API keys, but keep it LAN-only with UFW. Allow SSH first, or `enable` locks you out:
+6. **Firewall:** keep SSH to the LAN and the WireGuard VPN, and Studio (which has API keys) LAN-only, with UFW. Allow SSH first, or `enable` locks you out:
 
    ```bash
    sudo apt install -y ufw
-   sudo ufw allow 22/tcp
+   sudo ufw allow from <lan-subnet> to any port 22 proto tcp     # e.g. 172.20.50.0/24
+   sudo ufw allow from <vpn-subnet> to any port 22 proto tcp     # WireGuard clients, arriving via the router
    sudo ufw allow from <lan-subnet> to any port 8888 proto tcp   # e.g. 172.20.50.0/24
    sudo ufw enable
    sudo ufw status verbose
@@ -118,7 +119,7 @@ The VM comes up with SSH only. The software is installed by hand inside the VM a
 
 ## Routing & Ports
 
-- `22/tcp`: SSH.
+- `22/tcp`: SSH, from the LAN and the WireGuard VPN's client subnet only (Setup step 6).
 - `8888/tcp`: Unsloth Studio API. UFW allows it from the LAN subnet only (Setup step 6).
 
 ## Data & Backups
