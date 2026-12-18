@@ -1,0 +1,16 @@
+# Install as /etc/systemd/system/local-worker-firewall.service, with firewall.sh at
+# /usr/local/sbin/local-worker-firewall and its settings in
+# /etc/default/local-worker-firewall (see the stack README, Routing & Ports).
+[Unit]
+Description=Limit the local worker network to its listed destinations
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/local-worker-firewall start
+ExecStop=/usr/local/sbin/local-worker-firewall stop
+
+[Install]
+WantedBy=multi-user.target
