@@ -57,7 +57,7 @@ There are no crons, timers or file-triggered runs for local agents. Code changes
 
 ## Scripts
 
-- [`agent-memory-sync.sh`](./scripts/agent-memory-sync.sh) with the [systemd units](./scripts/systemd/): commits any changes, then `pull --rebase` and push. On a rebase conflict it aborts, logs and exits non-zero; it never force-pushes. Overlapping runs are skipped. Install, then set `ExecStart` in the service to your own `~/.local/bin` path:
+- [`agent-memory-sync.sh`](./scripts/agent-memory-sync.sh) with the [systemd units](./scripts/systemd/): commits any changes, then `pull --rebase` and push. On a rebase conflict it aborts, logs and exits non-zero; it never force-pushes. Overlapping runs are skipped. Install:
 
   ```bash
   cp scripts/agent-memory-sync.sh ~/.local/bin/

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Auto-sync the agent-memory vault repo at ~/repos/agent-memory: commit any local
 # changes, pull with rebase, push. Run by systemd (agent-memory-sync.timer, 15 min).
-# Rules per active/agent-memory-git.md step 6: commit only if there are changes;
+# Rules: commit only if there are changes;
 # subject-only message; on rebase conflict abort it, log, exit non-zero — never
 # loop and never force-push.
 set -euo pipefail

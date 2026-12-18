@@ -4,6 +4,3 @@ Description=Auto-sync agent-memory vault repo (commit, pull --rebase, push)
 [Service]
 Type=oneshot
 ExecStart=%h/.local/bin/agent-memory-sync.sh
-
-[Install]
-WantedBy=default.target
