@@ -21,7 +21,7 @@ Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 
-- `portainer.${DOMAIN}` and `portainer.${SUBDOMAIN}.${DOMAIN}` - Web UI through Traefik. Traefik connects to the container's HTTP port `9000`, which is not published.
+- `portainer.${DOMAIN}` - Web UI through Traefik. Traefik connects to the container's HTTP port `9000`, which is not published.
 - `9443` - HTTPS web UI on the host (self-signed certificate).
 - Joins the external `traefik-proxy` network.
 

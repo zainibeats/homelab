@@ -52,7 +52,7 @@ Neko shares Gluetun's network namespace, so Gluetun publishes its ports:
 
 - `8880` → `8080` - Neko web interface.
 - `52000-52100/udp` - WebRTC media.
-- The Application Server's Traefik reaches Neko through the file-based routes in `networking/traefik/config/dynamic/application-server*.yml`.
+- The Application Server's Traefik reaches Neko through the file-based routes in `networking/traefik/config/dynamic/application-server.yml`.
 
 ## Data & Backups
 

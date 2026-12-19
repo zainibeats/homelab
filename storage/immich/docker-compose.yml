@@ -32,11 +32,6 @@ services:
       - traefik.http.routers.immich.tls=true
       - traefik.http.routers.immich.tls.certresolver=cloudflare
 
-      - traefik.http.routers.immich-lan.rule=Host(`immich.${SUBDOMAIN}.${DOMAIN}`)
-      - traefik.http.routers.immich-lan.entrypoints=websecure
-      - traefik.http.routers.immich-lan.tls=true
-      - traefik.http.routers.immich-lan.tls.certresolver=cloudflare
-
       - traefik.http.services.immich.loadbalancer.server.port=2283
 
   immich-machine-learning:

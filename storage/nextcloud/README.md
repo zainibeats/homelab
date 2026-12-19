@@ -37,7 +37,7 @@ Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 
-- `nextcloud.${DOMAIN}` and `nextcloud.${SUBDOMAIN}.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
+- `nextcloud.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
 - `8080` → `80` - Web UI on the host.
 - Networks: `nextcloud-net` (internal, with MariaDB) and the external `traefik-proxy`.
 

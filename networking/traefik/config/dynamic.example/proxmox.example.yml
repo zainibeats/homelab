@@ -1,7 +1,7 @@
 http:
   routers:
     hermes-public:
-      rule: "Host(`hermes.subdomain.domain.tld`)"
+      rule: "Host(`hermes.domain.tld`)"
       entryPoints:
         - websecure
       tls:

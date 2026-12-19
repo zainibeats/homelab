@@ -27,7 +27,7 @@ Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 
-- `homepage.${DOMAIN}` and `homepage.${SUBDOMAIN}.${DOMAIN}` - Dashboard through Traefik (`websecure`, `cloudflare` resolver).
+- `homepage.${DOMAIN}` - Dashboard through Traefik (`websecure`, `cloudflare` resolver).
 - `7575` → `3000` - Dashboard (`http://<host>:7575`).
 - Joins the external `traefik-proxy` network.
 

@@ -21,7 +21,7 @@ Yopass is started with `--memcached=memcached:11211 --port 80`; no other setting
 
 ## Routing & Ports
 
-- `yopass.${DOMAIN}` and `yopass.${SUBDOMAIN}.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
+- `yopass.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
 - `8889` → `80` - Web UI (`http://<host>:8889`).
 - Memcached listens on `11211` on the internal `yopass-net` network only (not published).
 - Networks: `yopass-net` (internal) and the external `traefik-proxy`.

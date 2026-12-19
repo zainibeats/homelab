@@ -24,11 +24,6 @@ services:
       - traefik.http.routers.searxng.tls=true
       - traefik.http.routers.searxng.tls.certresolver=cloudflare
 
-      - traefik.http.routers.searxng-lan.rule=Host(`search.${SUBDOMAIN}.${DOMAIN}`)
-      - traefik.http.routers.searxng-lan.entrypoints=websecure
-      - traefik.http.routers.searxng-lan.tls=true
-      - traefik.http.routers.searxng-lan.tls.certresolver=cloudflare
-
       - traefik.http.services.searxng.loadbalancer.server.port=8080
 
   valkey:

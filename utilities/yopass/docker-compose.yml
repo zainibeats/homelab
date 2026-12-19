@@ -28,11 +28,6 @@ services:
       - traefik.http.routers.yopass.tls=true
       - traefik.http.routers.yopass.tls.certresolver=cloudflare
 
-      - traefik.http.routers.yopass-lan.rule=Host(`yopass.${SUBDOMAIN}.${DOMAIN}`)
-      - traefik.http.routers.yopass-lan.entrypoints=websecure
-      - traefik.http.routers.yopass-lan.tls=true
-      - traefik.http.routers.yopass-lan.tls.certresolver=cloudflare
-
       - traefik.http.services.yopass.loadbalancer.server.port=80
 
 networks:

@@ -1,28 +1,28 @@
 http:
   routers:
     homepage-public:
-      rule: "Host(`homepage.subdomain.domain.tld`)"
+      rule: "Host(`homepage.domain.tld`)"
       entryPoints:
         - websecure
       tls:
         certResolver: cloudflare
       service: homepage-public-instance
     homepage-admin:
-      rule: "Host(`admin.subdomain.domain.tld`)"
+      rule: "Host(`admin.domain.tld`)"
       entryPoints:
         - websecure
       tls:
         certResolver: cloudflare
       service: homepage-admin-instance
     grafana:
-      rule: "Host(`grafana.subdomain.domain.tld`)"
+      rule: "Host(`grafana.domain.tld`)"
       entryPoints:
         - websecure
       tls:
         certResolver: cloudflare
       service: grafana-server
     uptime-kuma:
-      rule: "Host(`uptime.subdomain.domain.tld`)"
+      rule: "Host(`uptime.domain.tld`)"
       entryPoints:
         - websecure
       tls:

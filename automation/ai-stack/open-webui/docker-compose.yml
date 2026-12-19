@@ -30,11 +30,6 @@ services:
       - traefik.http.routers.open-webui.tls=true
       - traefik.http.routers.open-webui.tls.certresolver=cloudflare
 
-      - traefik.http.routers.open-webui-lan.rule=Host(`open-webui.${SUBDOMAIN}.${DOMAIN}`)
-      - traefik.http.routers.open-webui-lan.entrypoints=websecure
-      - traefik.http.routers.open-webui-lan.tls=true
-      - traefik.http.routers.open-webui-lan.tls.certresolver=cloudflare
-
       - traefik.http.services.open-webui.loadbalancer.server.port=8080
 
 volumes:
