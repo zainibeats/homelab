@@ -31,5 +31,6 @@ There is no `.env` file. `TZ` (`America/Los_Angeles`) is set in the compose file
 
 ## Troubleshooting
 
+- `400 Bad Request` through Traefik: Home Assistant refuses proxied requests from an address it doesn't trust. Under Settings > System > Network, add the subnet of Traefik's Docker network to the trusted proxies. (Newer releases keep this setting in the UI, not in `configuration.yaml`.)
 - Devices not discovered: the container needs `network_mode: host` and `privileged: true`; don't remove them.
 - See the [Home Assistant documentation](https://www.home-assistant.io/docs/).
