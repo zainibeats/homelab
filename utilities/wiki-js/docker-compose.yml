@@ -44,11 +44,6 @@ services:
       - traefik.http.routers.wiki.tls=true
       - traefik.http.routers.wiki.tls.certresolver=cloudflare
 
-      - traefik.http.routers.wiki-lan.rule=Host(`wiki.${SUBDOMAIN}.${DOMAIN}`)
-      - traefik.http.routers.wiki-lan.entrypoints=websecure
-      - traefik.http.routers.wiki-lan.tls=true
-      - traefik.http.routers.wiki-lan.tls.certresolver=cloudflare
-
       - traefik.http.services.wiki.loadbalancer.server.port=3000
 
 volumes:

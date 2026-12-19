@@ -22,7 +22,7 @@ Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 
-- `wiki.${DOMAIN}` and `wiki.${SUBDOMAIN}.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver) on container port `3000`.
+- `wiki.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver) on container port `3000`.
 - `8839` → `3000` - Web UI on the host.
 - Joins the external `traefik-proxy` network.
 

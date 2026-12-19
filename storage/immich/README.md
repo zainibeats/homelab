@@ -31,7 +31,7 @@ Variables are documented in [`.env.example`](./.env.example). Hardware accelerat
 
 ## Routing & Ports
 
-- `immich.${DOMAIN}` and `immich.${SUBDOMAIN}.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
+- `immich.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
 - `2283` - Web UI and API (`http://<host>:2283`).
 - Networks: `immich-net` (internal) and the external `traefik-proxy` (server only).
 

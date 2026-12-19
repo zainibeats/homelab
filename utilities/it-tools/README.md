@@ -21,7 +21,7 @@ Variables are documented in [`.env.example`](./.env.example). The compose file l
 
 ## Routing & Ports
 
-- `it-tools.${DOMAIN}` and `it-tools.${SUBDOMAIN}.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
+- `it-tools.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
 - `8881` → `80` - Web UI (`http://<host>:8881`).
 - Joins the external `traefik-proxy` network.
 

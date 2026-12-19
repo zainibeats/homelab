@@ -9,7 +9,7 @@ services:
       - USER_GID=${USER_GID}
       - FORGEJO__database__DB_TYPE=sqlite3
       - FORGEJO__database__PATH=/db/forgejo.db
-      - FORGEJO__server__ROOT_URL=https://git.${SUBDOMAIN}.${DOMAIN}/
+      - FORGEJO__server__ROOT_URL=https://git.${DOMAIN}/
       - FORGEJO__server__SSH_PORT=2224
     restart: unless-stopped
     networks:
@@ -25,7 +25,7 @@ services:
     labels:
       - traefik.enable=true
 
-      - traefik.http.routers.forgejo.rule=Host(`git.${SUBDOMAIN}.${DOMAIN}`)
+      - traefik.http.routers.forgejo.rule=Host(`git.${DOMAIN}`)
       - traefik.http.routers.forgejo.entrypoints=websecure
       - traefik.http.routers.forgejo.tls=true
       - traefik.http.routers.forgejo.tls.certresolver=cloudflare

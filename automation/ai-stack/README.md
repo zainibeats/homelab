@@ -42,7 +42,7 @@ Variables are documented in [`ollama/.env.example`](./ollama/.env.example) and [
 
 ## Routing & Ports
 
-- `open-webui.${DOMAIN}` and `open-webui.${SUBDOMAIN}.${DOMAIN}` - Open WebUI through Traefik.
+- `open-webui.${DOMAIN}` - Open WebUI through Traefik.
 - `8808` → `8080` - Open WebUI on the host.
 - `11434` - Ollama API on the host (host networking).
 - Networks: Open WebUI joins the external `traefik-proxy` and `tmdb-net`; Ollama uses `network_mode: host`.

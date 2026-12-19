@@ -22,7 +22,7 @@ Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 
-- `convertx.${DOMAIN}` and `convertx.${SUBDOMAIN}.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
+- `convertx.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
 - `3000` - Web interface and API.
 - Joins the external `traefik-proxy` network.
 

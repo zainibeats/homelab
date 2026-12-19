@@ -28,7 +28,7 @@ Dynamic configuration examples live in `config/dynamic.example/`, outside the wa
 
 - `pi5.example.yml` - Homepage, Grafana, and Uptime Kuma on the Raspberry Pi.
 - `truenas.example.yml` - TrueNAS web UI.
-- `application-server.example.yml`, `application-server-host.example.yml`, `application-server-lan.example.yml` - qBittorrent, Prowlarr, Jellyfin, Home Assistant, and Neko on the Application Server (public, host-network, and LAN-only variants).
+- `application-server.example.yml` - qBittorrent, Prowlarr, Jellyfin, Home Assistant, and Neko on the Application Server.
 
 ## Configuration
 

@@ -49,7 +49,7 @@ Everything else is in `core-config/settings.yml`.
 
 ## Routing & Ports
 
-- `search.${DOMAIN}` and `search.${SUBDOMAIN}.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
+- `search.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
 - `8086` → `8080` - Web UI on the host. Containers on `tmdb-net` use `searxng-core:8080`.
 - Networks: `searxng-net` (internal, with Valkey), external `traefik-proxy`, external `tmdb-net`.
 

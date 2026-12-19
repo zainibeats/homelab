@@ -51,11 +51,6 @@ services:
       - traefik.http.routers.nextcloud.tls=true
       - traefik.http.routers.nextcloud.tls.certresolver=cloudflare
 
-      - traefik.http.routers.nextcloud-lan.rule=Host(`nextcloud.${SUBDOMAIN}.${DOMAIN}`)
-      - traefik.http.routers.nextcloud-lan.entrypoints=websecure
-      - traefik.http.routers.nextcloud-lan.tls=true
-      - traefik.http.routers.nextcloud-lan.tls.certresolver=cloudflare
-
       - traefik.http.services.nextcloud.loadbalancer.server.port=80
 
 networks:

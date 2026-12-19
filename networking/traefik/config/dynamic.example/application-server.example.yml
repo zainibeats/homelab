@@ -21,6 +21,20 @@ http:
       tls:
         certResolver: cloudflare
       service: jellyfin-application-server
+    homeassistant:
+      rule: "Host(`homeassistant.domain.tld`)"
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: homeassistant-application-server
+    neko:
+      rule: "Host(`neko.domain.tld`)"
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: neko-application-server
 
   services:
     qbittorrent-gluetun:
@@ -35,3 +49,11 @@ http:
       loadBalancer:
         servers:
           - url: "http://172.20.50.30:8096"
+    homeassistant-application-server:
+      loadBalancer:
+        servers:
+          - url: "http://172.20.50.30:8123"
+    neko-application-server:
+      loadBalancer:
+        servers:
+          - url: "http://172.20.50.30:8880"
