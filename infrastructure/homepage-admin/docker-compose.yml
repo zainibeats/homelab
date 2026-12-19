@@ -16,15 +16,9 @@ services:
       - ./config:/app/config # Make sure your local config directory exists
     restart: unless-stopped
     networks:
-      - traefik-proxy
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.homepage-admin.rule=Host(`admin.${DOMAIN}`)
-      - traefik.http.routers.homepage-admin.entrypoints=websecure
-      - traefik.http.routers.homepage-admin.tls=true
-      - traefik.http.routers.homepage-admin.tls.certresolver=cloudflare
-      - traefik.http.services.homepage-admin.loadbalancer.server.port=3000
+      - homepage
 
 networks:
-  traefik-proxy:
-    external: true
+  # Shared network: stacks that Homepage checks by container name join it as external
+  homepage:
+    name: homepage

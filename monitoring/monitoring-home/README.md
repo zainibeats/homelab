@@ -4,7 +4,6 @@ The on-prem monitoring stack: Prometheus for metrics, Loki and Promtail for logs
 
 ## Prerequisites
 
-- The [Traefik](../../networking/traefik/README.md) stack running on the same host (it creates the external `traefik-proxy` network).
 - Host directories for Prometheus and Grafana data, owned by UID/GID `1000`:
 
   ```bash
@@ -17,7 +16,6 @@ The compose file is tracked as `docker-compose.example.yml`; the live `docker-co
 
 ```bash
 cp docker-compose.example.yml docker-compose.yml
-cp .env.example .env
 cp prometheus/prometheus.yml ~/promgrafnode/prometheus/prometheus.yml
 docker compose up -d
 ```
@@ -28,9 +26,7 @@ Grafana provisions only the Loki datasource (as the default), from [`grafana/pro
 
 ## Configuration
 
-Variables are documented in [`.env.example`](./.env.example).
-
-Other settings are fixed in the compose file:
+Settings are fixed in the compose file:
 
 - `prometheus` and `grafana` run as user `1000`. Change the `user` directive if the host directories belong to another user.
 - Grafana has anonymous access enabled with the **Admin** role (`GF_AUTH_ANONYMOUS_ENABLED=true`, `GF_AUTH_ANONYMOUS_ORG_ROLE=Admin`), so anyone who can reach it has full access. Keep it on trusted networks.
@@ -38,13 +34,13 @@ Other settings are fixed in the compose file:
 
 ## Routing & Ports
 
-- `grafana.${DOMAIN}` - Grafana through Traefik (`websecure`, `cloudflare` resolver).
+- `grafana.${DOMAIN}` - Grafana through the Application Server's Traefik (file-based route in [`pi5.example.yml`](../../networking/traefik/config/dynamic.example/pi5.example.yml)).
 - `3000` - Grafana.
 - `9090` - Prometheus.
 - `9100` - Node Exporter metrics (`/metrics`).
 - `3100` - Loki.
 - `8080` - cAdvisor.
-- Networks: `monitoring` (internal bridge) and `traefik-proxy` (external, Grafana only).
+- Network: `monitoring` (internal bridge).
 
 ## Data & Backups
 

@@ -6,7 +6,6 @@ Homepage is an open-source, highly customizable dashboard that aggregates over 1
 
 ## Prerequisites
 
-- The [Traefik](../../networking/traefik/README.md) stack (it creates the external `traefik-proxy` network).
 - An [OpenWeatherMap](https://openweathermap.org/api) API key for the weather widget.
 
 ## Setup
@@ -27,9 +26,8 @@ Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 
-- `homepage.${DOMAIN}` - Dashboard through Traefik (`websecure`, `cloudflare` resolver).
+- `homepage.${DOMAIN}` - Dashboard through the Application Server's Traefik (file-based route in [`pi5.example.yml`](../../networking/traefik/config/dynamic.example/pi5.example.yml)).
 - `7575` → `3000` - Dashboard (`http://<host>:7575`).
-- Joins the external `traefik-proxy` network.
 
 ## Data & Backups
 
