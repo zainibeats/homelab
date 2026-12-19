@@ -138,8 +138,11 @@ docker exec -it -u agent agent-supervisor bash -c '
   cd "$REPO_DIR"
   git remote add forgejo <forgejo-url>/<owner>/<repo>.git
   install -D -m 700 automation/agent-loop/git-credential-forgejo ~/bin/git-credential-forgejo
-  git config --global credential.<forgejo-url>.helper "$HOME/bin/git-credential-forgejo"'
+  git config --global credential.<forgejo-url>.helper "$HOME/bin/git-credential-forgejo"
+  git config --global url.<forgejo-url>/.insteadOf ssh://<forgejo-host>:<ssh-port>/'
 ```
+
+The `insteadOf` line matters when the host uses an SSH remote for the shared clone: the container may only reach Forgejo's HTTPS, so it rewrites SSH URLs to HTTPS in its own git config and leaves the clone's remote alone.
 
 Last, a [gitleaks](https://github.com/gitleaks/gitleaks) pre-push hook, so no push from the container carries a secret gitleaks recognizes. Download the `linux_x64` release, check it against the release's checksums file, and put the binary in the container's `~/bin`. Then:
 
