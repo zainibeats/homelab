@@ -46,39 +46,6 @@
         description: Virtual Browser
         icon: neko.png
         siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:8880"
-- Media (Local):
-    - Jellyfin:
-        href: "http://{{HOMEPAGE_VAR_APP_HOST}}:8096"
-        description: Media Streaming Server
-        icon: jellyfin.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:8096"
-    - Seerr:
-        href: "http://{{HOMEPAGE_VAR_APP_HOST}}:5055"
-        description: Media Request Management
-        icon: seerr.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:5055"
-- Storage and Backups (Local):
-    - Immich:
-        href: "http://{{HOMEPAGE_VAR_APP_HOST}}:2283"
-        description: Photo & Video Backup
-        icon: immich.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:2283"
-- Tools (Local):
-    - SearXNG:
-        href: "http://{{HOMEPAGE_VAR_APP_HOST}}:8086"
-        description: Search Engine
-        icon: searxng.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:8086"
-    - IT-Tools:
-        href: "http://{{HOMEPAGE_VAR_APP_HOST}}:8881"
-        description: Various Handy Tools
-        icon: it-tools.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:8881"
-    - Neko:
-        href: "http://{{HOMEPAGE_VAR_APP_HOST}}:8880"
-        description: Virtual Browser
-        icon: neko.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:8880"
 - Stocks:
     - Watchlist:
         widget:

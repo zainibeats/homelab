@@ -24,37 +24,16 @@ layout:
   Media:
     style: column
     rows: 4
-    tab: Home
     icon: mdi-movie-open-play-#FFFFFF
 
   Storage and Backups:
     style: column
     rows: 4
-    tab: Home
     icon: mdi-cloud-upload-#FFFFFF
 
   Tools:
     style: column
     rows: 2
-    tab: Home
-    icon: mdi-tools-#FFFFFF
-
-  Media (Local):
-    style: column
-    rows: 4
-    tab: Local
-    icon: mdi-movie-open-play-#FFFFFF
-
-  Storage and Backups (Local):
-    style: column
-    rows: 3
-    tab: Local
-    icon: mdi-cloud-upload-#FFFFFF
-
-  Tools (Local):
-    style: column
-    rows: 2
-    tab: Local
     icon: mdi-tools-#FFFFFF
 
   Stocks:
