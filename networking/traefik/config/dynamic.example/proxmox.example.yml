@@ -7,8 +7,26 @@ http:
       tls:
         certResolver: cloudflare
       service: hermes-public-instance
+    proxmox:
+      rule: "Host(`proxmox.domain.tld`)"
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: proxmox-server
   services:
     hermes-public-instance:
       loadBalancer:
         servers:
           - url: "http://172.20.50.140:9119"
+    proxmox-server:
+      loadBalancer:
+        serversTransport: insecure-backend
+        servers:
+          - url: "https://172.20.10.10:8006"
+
+  # Proxmox and Pi-hole serve HTTPS with self-signed certificates. Defined once
+  # here; pi5.yml's pihole service uses it too (Traefik shares names across files).
+  serversTransports:
+    insecure-backend:
+      insecureSkipVerify: true
