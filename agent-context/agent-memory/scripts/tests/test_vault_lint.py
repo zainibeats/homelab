@@ -307,6 +307,19 @@ Inline spans too: `[[notreal]]` and `192.0.2.6` stay hidden.\n""",
             kinds = {f[0] for f in findings}
             self.assertIn("identifier", kinds)
 
+    def test_mirrors_skipped_but_linkable(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = build_clean_vault(tmpdir)
+            (root / "mirrors" / "oci").mkdir(parents=True)
+            # No frontmatter, an IP and oversize: all ignored under mirrors/.
+            (root / "mirrors" / "oci" / "oci-host.md").write_text(
+                "IP 192.0.2.5\n" + "x" * 17000, encoding="utf-8")
+            (root / "topics" / "b.md").write_text(
+                CLEAN_TOPICS_B + "\nSee [[oci-host]].\n", encoding="utf-8")
+            result = run_cli(tmpdir)
+            self.assertEqual(result.returncode, 0, result.stdout)
+
+
 
 if __name__ == "__main__":
     import unittest
