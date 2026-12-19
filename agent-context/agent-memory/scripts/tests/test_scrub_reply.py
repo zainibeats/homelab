@@ -185,7 +185,7 @@ class TestScrub(TestCase):
             src.write_text("Secret API_KEY=abc123 and IP 192.0.2.1\n", encoding="utf-8")
 
             result = subprocess.run(
-                [sys.executable, str(SCRIPT_PATH), str(src), "--domains", "example.com"],
+                [sys.executable, str(SCRIPT_PATH), str(src)],
                 capture_output=True,
                 text=True,
             )
@@ -198,7 +198,7 @@ class TestScrub(TestCase):
             src.write_text("Secret API_KEY=abc123 and IP 192.0.2.1\n", encoding="utf-8")
 
             result = subprocess.run(
-                [sys.executable, str(SCRIPT_PATH), str(src), "--domains", "example.com",
+                [sys.executable, str(SCRIPT_PATH), str(src),
                  "--quarantine", str(qdir)],
                 capture_output=True,
                 text=True,
@@ -222,7 +222,7 @@ class TestScrub(TestCase):
             src.write_text(original_content, encoding="utf-8")
 
             result = subprocess.run(
-                [sys.executable, str(SCRIPT_PATH), str(src), "--domains", "example.com",
+                [sys.executable, str(SCRIPT_PATH), str(src),
                  "--quarantine", str(qdir)],
                 capture_output=True,
                 text=True,
@@ -306,24 +306,6 @@ class TestScrub(TestCase):
                 [sys.executable, str(SCRIPT_PATH), str(src), "--aliases", str(alias_file)],
                 capture_output=True,
                 text=True,
-            )
-            self.assertEqual(result.returncode, 1)
-            self.assertIn("host-a", result.stdout)
-
-    def test_cli_with_aliases_env(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            src = Path(tmpdir) / "reply.md"
-            alias_file = Path(tmpdir) / "aliases.txt"
-            src.write_text("Connect to alpha-node\n", encoding="utf-8")
-            alias_file.write_text("alpha-node host-a\n", encoding="utf-8")
-
-            env = os.environ.copy()
-            env["SCRUB_ALIASES"] = str(alias_file)
-            result = subprocess.run(
-                [sys.executable, str(SCRIPT_PATH), str(src)],
-                capture_output=True,
-                text=True,
-                env=env,
             )
             self.assertEqual(result.returncode, 1)
             self.assertIn("host-a", result.stdout)

@@ -28,8 +28,7 @@ INLINE_CODE_RE = re.compile(r"`([^`\n]*)`")
 LINK_RE = re.compile(r"\[\[([^|\]#]+?)(?:\|[^\]]*)?(?:\#[^\]]*)?\]\]")
 
 IPV4_RE = re.compile(r"(?<![\d.])(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})(?!\d|\.\d)")
-MAC_COLON_RE = re.compile(r"\b(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}\b")
-MAC_DASH_RE = re.compile(r"\b(?:[0-9A-Fa-f]{2}-){5}[0-9A-Fa-f]{2}\b")
+MAC_RE = re.compile(r"\b[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}\b")
 
 ORPHAN_DIRS = ("areas/", "topics/", "active/")
 
@@ -115,8 +114,7 @@ def host_patterns(hosts):
 def lint_vault(vault_dir, max_bytes=16000, stale_days=7, hosts=None):
     """Return findings as (check, relative_path, detail), sorted.
 
-    ``hosts`` defaults to an empty list. ``now_ts``, when given, is the epoch
-    used for mtime-based stale_handoff comparisons.
+    ``hosts`` defaults to an empty list.
     """
     vault_dir = Path(vault_dir)
     files = collect_files(vault_dir)
@@ -171,7 +169,7 @@ def lint_vault(vault_dir, max_bytes=16000, stale_days=7, hosts=None):
             # identifiers (never print the matched value itself)
             for _ in IPV4_RE.finditer(line):
                 findings.append(("identifier", relpath, f"line {lineno}: ipv4"))
-            if MAC_COLON_RE.search(line) or MAC_DASH_RE.search(line):
+            if MAC_RE.search(line):
                 findings.append(("identifier", relpath, f"line {lineno}: mac"))
             for _, host_re in host_res:
                 if host_re.search(line):

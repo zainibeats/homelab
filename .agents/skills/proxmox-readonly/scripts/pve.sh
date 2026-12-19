@@ -81,30 +81,22 @@ validate_token() {
 }
 
 # Issue one GET request and echo its JSON body. $1 is a path appended to
-# PROXMOX_API_URL, e.g. /nodes/<node>/storage. The only method this can
-# produce is GET: it is hardcoded here and no caller can influence it.
+# PROXMOX_API_URL, e.g. /nodes/<node>/storage. GET is hardcoded: no caller can
+# make this issue any other method.
 api() {
-  local path="${1:?}" method="${2:-GET}" url out rc body code msg
-  if [[ "$method" != GET ]]; then
-    echo "pve.sh: refusing non-GET request (method: $method)" >&2
-    exit 1
-  fi
+  local path="${1:?}" url out rc body code msg
   url="${PROXMOX_API_URL}${path}"
-  # Build every curl argument in a quoted bash array so an empty or unquoted
-  # expansion can never shift the arguments. The Authorization header is fed
-  # to curl through a pipe (--header @<(...)) appended at invocation time,
-  # not stored in the array: process substitution fds inside an array
-  # assignment are not reliably open by the time curl runs. The token is
-  # never part of any command's argv (the printf builtin writes it into the
-  # pipe), so ps cannot see it. The method is passed explicitly and only GET
-  # is accepted (guard above): no caller can make this issue any other verb.
-  # The auth scheme is kept in its own variable so the format string never
-  # contains "<scheme>=": agent tools that redact secrets in written files
-  # can mistake that literal for a token and mangle it.
+  # The Authorization header goes to curl through a pipe (--header @<(...)),
+  # so the token is never in any command's argv and ps can't see it. It is
+  # added at invocation, not stored in the array: process substitution fds in
+  # an array assignment aren't reliably open by the time curl runs. The scheme
+  # sits in its own variable so the format string never contains
+  # "<scheme>=", which agent tools that redact secrets in written files can
+  # mistake for a token and mangle.
   local scheme=PVEAPIToken
   local -a args=(--silent --show-error --max-time 60
                  --fail-with-body
-                 --request "${method:-GET}"
+                 --request GET
                  --cacert "$PROXMOX_CA_CERT"
                  --write-out '\n%{http_code}')
   rc=0
@@ -147,6 +139,9 @@ hum_uptime() {
 # Format a byte count as GiB with one decimal, e.g. "37.5".
 gib() { awk -v b="$1" 'BEGIN { printf "%.1f", b / 1073741824 }'; }
 
+# Format a CPU fraction as a percentage with one decimal, e.g. "12.5".
+pct() { awk -v c="$1" 'BEGIN { printf "%.1f", c * 100 }'; }
+
 main() {
   # Never let a caller's trace mode leak the Authorization header value.
   set +x
@@ -169,27 +164,19 @@ main() {
 # The /nodes listing carries everything needed: status, CPU fraction,
 # mem/maxmem and uptime. No per-node calls required.
 cmd_nodes() {
-  local json count node line status cpu mem total up
+  local json node status cpu mem total up
   json="$(api /nodes)"
-  count="$(jq -r '.data | length' <<< "$json")"
-  if [[ "$count" == "0" ]]; then
+  if [[ "$(jq -r '.data | length' <<< "$json")" == "0" ]]; then
     echo "pve.sh: no nodes found." >&2
     exit 1
   fi
   printf '%-16s %-9s %8s %-16s %s\n' NODE STATUS CPU USED/MEM UPTIME
-  while IFS= read -r node; do
-    [[ -z "$node" ]] && continue
-    line="$(jq -r --arg node "$node" '.data[] | select(.node == $node) |
-      [.status // "?", (.cpu // 0), (.mem // 0), (.maxmem // 0), (.uptime // 0)] | @tsv' <<< "$json")"
-    status="$(cut -f1 <<< "$line")"
-    cpu="$(cut -f2 <<< "$line")"
-    mem="$(cut -f3 <<< "$line")"
-    total="$(cut -f4 <<< "$line")"
-    up="$(cut -f5 <<< "$line")"
-    printf '%-16s %-9s %7.1f%% %-16s %s\n' \
-      "$node" "$status" "$(awk -v c="$cpu" 'BEGIN { printf "%.1f", c * 100 }')" \
-      "$(gib "$mem")G/$(gib "$total")G" "$(hum_uptime "$up")"
-  done < <(jq -r '.data[].node' <<< "$json" | sort)
+  jq -r '.data | sort_by(.node)[] |
+      [.node, .status // "?", (.cpu // 0), (.mem // 0), (.maxmem // 0), (.uptime // 0)] | @tsv' <<< "$json" \
+    | while IFS=$'\t' read -r node status cpu mem total up; do
+        printf '%-16s %-9s %7.1f%% %-16s %s\n' \
+          "$node" "$status" "$(pct "$cpu")" "$(gib "$mem")G/$(gib "$total")G" "$(hum_uptime "$up")"
+      done
 }
 
 # One cross-node call for all guests: /cluster/resources unfiltered, then
@@ -207,7 +194,7 @@ cmd_vms() {
          (.cpu // 0), (.mem // 0), (.maxmem // 0)] | @tsv' \
     | while IFS=$'\t' read -r node vmid name type status cpu mem total; do
         printf '%-12s %-6s %-24s %-6s %-9s %7.1f%% %-16s\n' \
-          "$node" "$vmid" "$name" "$type" "$status" "$(awk -v c="$cpu" 'BEGIN { printf "%.1f", c * 100 }')" \
+          "$node" "$vmid" "$name" "$type" "$status" "$(pct "$cpu")" \
           "$(gib "$mem")G/$(gib "$total")G"
       done
 }

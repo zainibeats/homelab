@@ -12,8 +12,7 @@
 # don't wake it, so Claude Code's own cleanup stays quiet.
 #
 # A burst of events is debounced: one CHANGED line is printed once the
-# directory has been quiet for QUIET seconds (env, a positive number; default
-# and fallback 3).
+# directory has been quiet for 3 seconds.
 #
 # Usage: watch-handoff-inotify.sh [vault-dir] [subdir]
 #   vault-dir: the vault clone; default: the repo's agent-memory symlink
@@ -25,11 +24,7 @@ set -uo pipefail
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 vault="${1:-$script_dir/../../../agent-memory}"
 want="${2:-replies}"
-quiet="${QUIET:-3}"
-# QUIET must be a positive number (integer or decimal); anything else means 3.
-if ! [[ "$quiet" =~ ^([0-9]+\.?[0-9]*|\.[0-9]+)$ ]] || ! [[ "$quiet" =~ [1-9] ]]; then
-  quiet=3
-fi
+quiet=3
 
 if ! command -v inotifywait >/dev/null 2>&1; then
   echo "WATCH ERROR: inotifywait not found (install inotify-tools)"
@@ -59,7 +54,7 @@ inotifywait -m -r -q -e close_write,moved_to,create --format '%w%f' "$dir" 2>&1 
         fi
         rc=$?
         if (( rc > 128 )); then
-          # Quiet for QUIET seconds after a matching event: emit one line.
+          # Quiet for $quiet seconds after a matching event: emit one line.
           changed
           continue
         elif (( rc != 0 )); then
