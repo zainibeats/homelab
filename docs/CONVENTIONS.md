@@ -83,3 +83,5 @@ Every stack README follows this template. A section with nothing to say gets one
 ## Commits
 
 [Conventional Commits](https://www.conventionalcommits.org/), subject line only (e.g. `docs(networking): standardize stack readmes`). No body and no trailers (`Co-Authored-By`, session links). The tracked [conventional-commits skill](../.agents/skills/conventional-commits/SKILL.md) applies this rule, and [`.githooks/commit-msg`](../.githooks/commit-msg) rejects any message longer than one line. Enable it once per clone with `git config core.hooksPath .githooks`.
+
+An agent's PR description ends with a **Tested:** line (what was run, against what) and a **Not tested:** line (what only a deploy or the user can check), so the gap is visible before merging.
