@@ -28,6 +28,20 @@ http:
       tls:
         certResolver: cloudflare
       service: homeassistant-application-server
+    proxmox:
+      rule: "Host(`proxmox.domain.tld`)"
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: proxmox-server
+    pihole:
+      rule: "Host(`pihole.domain.tld`)"
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: pihole-pi5
     neko:
       rule: "Host(`neko.domain.tld`)"
       entryPoints:
@@ -53,7 +67,22 @@ http:
       loadBalancer:
         servers:
           - url: "http://172.20.50.30:8123"
+    proxmox-server:
+      loadBalancer:
+        serversTransport: insecure-backend
+        servers:
+          - url: "https://172.20.10.10:8006"
+    pihole-pi5:
+      loadBalancer:
+        serversTransport: insecure-backend
+        servers:
+          - url: "https://172.20.20.31:4438"
     neko-application-server:
       loadBalancer:
         servers:
           - url: "http://172.20.50.30:8880"
+
+  # Proxmox and Pi-hole serve HTTPS with self-signed certificates.
+  serversTransports:
+    insecure-backend:
+      insecureSkipVerify: true
