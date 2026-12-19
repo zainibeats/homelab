@@ -5,17 +5,47 @@
         icon: portainer.png
         siteMonitor: "https://{{HOMEPAGE_VAR_APP_HOST}}:9443"
 - Infrastructure:
+    - Proxmox VE:
+        href: "https://{{HOMEPAGE_VAR_PROXMOX_HOST}}:8006"
+        description: Virtualization Platform
+        icon: proxmox.png
+        siteMonitor: "https://{{HOMEPAGE_VAR_PROXMOX_HOST}}:8006"
     - Truenas Web-UI:
         href: "https://truenas.{{HOMEPAGE_VAR_DOMAIN}}"
         description: TrueNAS Storage Management
         icon: truenas-scale.png
         siteMonitor: "http://{{HOMEPAGE_VAR_STORAGE_HOST}}:80"
+    - Supermicro IPMI Web-UI:
+        href: "http://{{HOMEPAGE_VAR_IPMI_HOST}}"
+        description: Server Remote Management
+        icon: supermicro.png
+        ping: "http://{{HOMEPAGE_VAR_IPMI_HOST}}"
 - Tools:
     - Forgejo:
         href: "https://git.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Local Git Server
         icon: forgejo.png
         siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:3332"
+    - Syncthing - TrueNAS:
+        href: "http://{{HOMEPAGE_VAR_STORAGE_HOST}}:8384"
+        description: File Sync
+        icon: syncthing.png
+        siteMonitor: "http://{{HOMEPAGE_VAR_STORAGE_HOST}}:8384"
+    - Hermes Dashboard:
+        href: "https://hermes.{{HOMEPAGE_VAR_DOMAIN}}"
+        description: AI Agent Dashboard
+        icon: hermes.png
+        siteMonitor: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:9119"
+    - Unsloth Studio:
+        href: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8888"
+        description: LLM Fine-Tuning & Serving
+        icon: sh-unsloth.png
+        siteMonitor: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8888"
+    - Vault Dashboard:
+        href: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8090"
+        description: Agent Memory Vault
+        icon: obsidian.png
+        siteMonitor: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8090"
 - Arr Suite:
     - Prowlarr:
         href: "https://prowlarr.{{HOMEPAGE_VAR_DOMAIN}}"
@@ -62,57 +92,14 @@
           type: uptimekuma
           url: "http://uptime-kuma:3001"
           slug: apps
-- Management (Local):
-    - Portainer:
-        href: "https://{{HOMEPAGE_VAR_APP_HOST}}:9443"
-        description: Container Management
-        icon: portainer.png
-        siteMonitor: "https://{{HOMEPAGE_VAR_APP_HOST}}:9443"
-- Infrastructure (Local):
-    - Proxmox VE:
-        href: "https://{{HOMEPAGE_VAR_PROXMOX_HOST}}:8006"
-        description: Virtualization Platform
-        icon: proxmox.png
-        siteMonitor: "https://{{HOMEPAGE_VAR_PROXMOX_HOST}}:8006"
-    - Truenas Web-UI:
-        href: "https://{{HOMEPAGE_VAR_STORAGE_HOST}}"
-        description: TrueNAS Storage Management
-        icon: truenas-scale.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_STORAGE_HOST}}:80"
-    - Supermicro IPMI Web-UI:
-        href: "http://{{HOMEPAGE_VAR_IPMI_HOST}}"
-        description: Server Remote Management
-        icon: supermicro.png
-        ping: "http://{{HOMEPAGE_VAR_IPMI_HOST}}"
-- Tools (Local):
-    - Forgejo:
-        href: "https://git.{{HOMEPAGE_VAR_DOMAIN}}"
-        description: Local Git Server
-        icon: forgejo.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:3332"
-    - Syncthing - TrueNAS:
-        href: "http://{{HOMEPAGE_VAR_STORAGE_HOST}}:8384"
-        description: File Sync
-        icon: syncthing.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_STORAGE_HOST}}:8384"
-    - Hermes Dashboard:
-        href: "https://hermes.{{HOMEPAGE_VAR_DOMAIN}}"
-        description: AI Agent Dashboard
-        icon: hermes.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:9119"
-    - Unsloth Studio:
-        href: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8888"
-        description: LLM Fine-Tuning & Serving
-        icon: sh-unsloth.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8888"
-    - Vault Dashboard:
-        href: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8090"
-        description: Agent Memory Vault
-        icon: obsidian.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_HERMES_HOST}}:8090"
+    - Prometheus:
+        href: "http://{{HOMEPAGE_VAR_MONITOR_HOST}}:9090"
+        description: Systems Monitoring
+        icon: prometheus.png
+        siteMonitor: "http://{{HOMEPAGE_VAR_MONITOR_HOST}}:9090"
 - IoT and SmartHome:
     - Home Assistant:
-        href: "http://{{HOMEPAGE_VAR_APP_HOST}}:8123"
+        href: "https://homeassistant.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Home Automation
         icon: home-assistant.png
         siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:8123"
@@ -120,58 +107,7 @@
         href: "http://{{HOMEPAGE_VAR_ZIGBEE_HOST}}:80"
         description: Zigbee Coordinator
         icon: sh-zigbee
-- Arr Suite (Local):
-    - Prowlarr:
-        href: "http://{{HOMEPAGE_VAR_APP_HOST}}:9696"
-        description: Indexer Manager
-        icon: prowlarr.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:9696"
-    - Bazarr:
-        href: "http://{{HOMEPAGE_VAR_APP_HOST}}:6767"
-        description: Subtitle Management
-        icon: bazarr.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:6767"
-    - Radarr:
-        href: "http://{{HOMEPAGE_VAR_APP_HOST}}:7878"
-        description: Movie Automation
-        icon: radarr.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:7878"
-    - Sonarr:
-        href: "http://{{HOMEPAGE_VAR_APP_HOST}}:8989"
-        description: TV Show Automation
-        icon: sonarr.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:8989"
-    - qBittorrent:
-        href: "http://{{HOMEPAGE_VAR_APP_HOST}}:8122"
-        description: Torrent Client
-        icon: qbittorrent.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:8122"
-        widget:
-          type: qbittorrent
-          url: "http://{{HOMEPAGE_VAR_APP_HOST}}:8122"
-          username: "{{HOMEPAGE_VAR_QBIT_USER}}"
-          password: "{{HOMEPAGE_VAR_QBIT_PWD}}"
-- Monitoring (Local):
-    - Grafana:
-        href: "http://{{HOMEPAGE_VAR_MONITOR_HOST}}:3000"
-        description: Metrics & Visualization
-        icon: grafana.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_MONITOR_HOST}}:3000"
-    - Prometheus:
-        href: "http://{{HOMEPAGE_VAR_MONITOR_HOST}}:9090"
-        description: Systems Monitoring
-        icon: prometheus.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_MONITOR_HOST}}:9090"
-    - Uptime Kuma:
-        href: "http://{{HOMEPAGE_VAR_MONITOR_HOST}}:3001"
-        description: Uptime Monitoring
-        icon: uptime-kuma.png
-        siteMonitor: "http://uptime-kuma:3001"
-        widget:
-          type: uptimekuma
-          url: "http://uptime-kuma:3001"
-          slug: apps
-- Network (Local):
+- Network:
     - UDR7 Router:
         href: "https://{{HOMEPAGE_VAR_ROUTER_HOST}}"
         description: Router Management
