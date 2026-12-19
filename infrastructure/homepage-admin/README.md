@@ -2,10 +2,6 @@
 
 Homepage is an open-source, highly customizable dashboard that aggregates over 100 service APIs. This is the administrator instance, with links and widgets for internal hosts and services; the public instance is [Homepage (Public)](../homepage-public/README.md).
 
-## Prerequisites
-
-- The [Traefik](../../networking/traefik/README.md) stack (it creates the external `traefik-proxy` network).
-
 ## Setup
 
 ```bash
@@ -24,9 +20,9 @@ Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 
-- `admin.${DOMAIN}` - Dashboard through Traefik (`websecure`, `cloudflare` resolver).
+- `admin.${DOMAIN}` - Dashboard through the Application Server's Traefik (file-based route in [`pi5.example.yml`](../../networking/traefik/config/dynamic.example/pi5.example.yml)).
 - `3330` → `3000` - Dashboard (`http://<host>:3330`).
-- Joins the external `traefik-proxy` network, so checks for stacks on the same host (e.g. Uptime Kuma) use the container name and need no host firewall rule.
+- Creates the `homepage` network. A stack on the same host that Homepage checks (e.g. Uptime Kuma) joins it as an external network, so checks use the container name and need no host firewall rule.
 
 ## Data & Backups
 

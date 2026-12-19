@@ -3,8 +3,6 @@ name: monitoring
 networks:
   monitoring:
     driver: bridge
-  traefik-proxy:
-    external: true
 
 services:
   node-exporter:
@@ -77,15 +75,6 @@ services:
       - ~/promgrafnode/grafana:/var/lib/grafana
     networks:
       - monitoring
-      - traefik-proxy
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.grafana.rule=Host(`grafana.${DOMAIN}`)
-      - traefik.http.routers.grafana.entrypoints=websecure
-      - traefik.http.routers.grafana.tls=true
-      - traefik.http.routers.grafana.tls.certresolver=cloudflare
-      - traefik.http.services.grafana.loadbalancer.server.port=3000
-
   cadvisor:
     image: ghcr.io/google/cadvisor:latest   # gcr.io/cadvisor/cadvisor is no longer updated
     container_name: cadvisor

@@ -1,13 +1,12 @@
 # Traefik
 
-Traefik is the edge router and reverse proxy for the homelab. It terminates TLS with Let's Encrypt certificates issued through the Cloudflare DNS challenge, routes Docker services by their labels, and routes services on other hosts through file-based dynamic configuration. A `cloudflared` container in the same stack connects a Cloudflare Tunnel to the `traefik-proxy` network.
+Traefik is the edge router and reverse proxy for the homelab. It terminates TLS with Let's Encrypt certificates issued through the Cloudflare DNS challenge, routes Docker services by their labels, and routes services on other hosts through file-based dynamic configuration.
 
 **Runs on:** every host that serves web stacks through Traefik labels (on OCI and AWS, the Traefik bundled in [netbird-server](../netbird-server/README.md) and [ollama-aws-hybrid](../../automation/ollama-aws-hybrid/README.md) fills this role)
 
 ## Prerequisites
 
 - A Cloudflare-managed domain and an API token with `Zone:DNS:Edit` permission for it.
-- A Cloudflare Tunnel token, if you use the `cloudflared` service.
 - Ports 80 and 443 free on the host.
 
 ## Setup
@@ -17,7 +16,7 @@ cp .env.example .env
 cp config/traefik.example.yml config/traefik.yml
 # Copy only the dynamic files this host needs, e.g.:
 mkdir -p config/dynamic
-cp config/dynamic.example/pi5.example.yml config/dynamic/pi5.yml
+cp config/dynamic.example/application-server.example.yml config/dynamic/application-server.yml
 mkdir -p letsencrypt && touch letsencrypt/acme.json && chmod 600 letsencrypt/acme.json
 docker compose up -d
 ```

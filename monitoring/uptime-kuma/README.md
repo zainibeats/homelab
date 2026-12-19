@@ -4,12 +4,11 @@ Uptime Kuma is a lightweight, self-hosted uptime monitor. It checks HTTP, TCP, D
 
 ## Prerequisites
 
-- The [Traefik](../../networking/traefik/README.md) stack running on the same host (it creates the external `traefik-proxy` network).
+- The [Homepage (Admin)](../../infrastructure/homepage-admin/README.md) stack on the same host (it creates the external `homepage` network).
 
 ## Setup
 
 ```bash
-cp .env.example .env
 docker compose up -d
 ```
 
@@ -17,15 +16,13 @@ Open the web UI and create the admin account on first visit.
 
 ## Configuration
 
-Variables are documented in [`.env.example`](./.env.example).
-
 Monitors, notifications, and status pages are configured in the web UI.
 
 ## Routing & Ports
 
-- `uptime.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
+- `uptime.${DOMAIN}` - Web UI through the Application Server's Traefik (file-based route in [`pi5.example.yml`](../../networking/traefik/config/dynamic.example/pi5.example.yml)).
 - `3001` - Web UI (`http://<host>:3001`).
-- Joins the external `traefik-proxy` network.
+- Joins the external `homepage` network, so Homepage (Admin) reaches it as `http://uptime-kuma:3001`.
 - Push monitors and status badges use the `/api/push/...` and `/api/badge/...` endpoints; Prometheus metrics are at `/metrics`.
 
 ## Data & Backups
