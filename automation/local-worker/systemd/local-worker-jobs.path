@@ -1,0 +1,11 @@
+# Install as /etc/systemd/system/local-worker-jobs.path, and set VAULT_DIR below
+# to the vault clone in /etc/default/local-worker (see the stack README, Jobs).
+# Starts local-worker-jobs.service whenever a request waits in handoff/jobs/.
+[Unit]
+Description=Watch for local worker job requests
+
+[Path]
+DirectoryNotEmpty=/home/<admin-user>/repos/agent-memory/handoff/jobs
+
+[Install]
+WantedBy=paths.target
