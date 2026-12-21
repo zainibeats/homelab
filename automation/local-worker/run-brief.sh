@@ -31,9 +31,10 @@ flock -n 9 || fail "another brief is running"
 rm -f "$out"
 started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 prompt="Do /briefs/$id.md. The vault isn't mounted: write your reply to /out/$id.md, not to the path the brief names. Use the reply sections Findings, Not done and Escalated, and no frontmatter."
+# pi reads stdin when it is not a terminal: close it, or a run started from a shell waits forever.
 set +e
 timeout "$TIMEOUT" docker compose --project-directory "$STACK_DIR" run --rm -T --name "local-worker-$id" \
-  local-worker -p "$prompt" >"$WORKER_DIR/raw/$id.log" 2>&1
+  local-worker -p "$prompt" </dev/null >"$WORKER_DIR/raw/$id.log" 2>&1
 rc=$?
 set -e
 # timeout stops the compose client, not the container.
