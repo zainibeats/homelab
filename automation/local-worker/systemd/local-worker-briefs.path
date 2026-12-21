@@ -1,0 +1,11 @@
+# Install as /etc/systemd/system/local-worker-briefs.path, with the vault clone's
+# path below (see the stack README, Running a brief).
+# Starts local-worker-briefs.service whenever a run request waits in handoff/runs/.
+[Unit]
+Description=Watch for local worker brief run requests
+
+[Path]
+DirectoryNotEmpty=/home/<admin-user>/repos/agent-memory/handoff/runs
+
+[Install]
+WantedBy=paths.target

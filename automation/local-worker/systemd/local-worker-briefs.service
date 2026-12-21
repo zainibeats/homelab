@@ -1,0 +1,10 @@
+# Install as /etc/systemd/system/local-worker-briefs.service, with run-briefs.sh
+# at /usr/local/sbin/local-worker-run-briefs (see the stack README, Running a brief).
+[Unit]
+Description=Run pending local worker briefs
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/local-worker-run-briefs
