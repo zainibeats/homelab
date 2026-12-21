@@ -1,0 +1,124 @@
+# Deploys one stack from a host's deployed clone, with the checks in docs/DEPLOYING.md:
+# refuses unless the clone is on main with no tracked changes, refuses if main
+# would overwrite an untracked or ignored file, fast-forwards, dry-runs compose,
+# then brings the stack up and waits until its containers are running or healthy.
+#
+#   ansible-playbook playbooks/deploy-stack.yml -l <host> -e stack=<path> --check   # preview: checks + dry run
+#   ansible-playbook playbooks/deploy-stack.yml -l <host> -e stack=<path>
+#
+# <path> is the stack folder in the repo, e.g. storage/immich. Needs homelab_clone
+# and homelab_clone_owner for the host (see inventory/hosts.example.yml).
+- name: Deploy a stack from the host's clone
+  hosts: homelab_servers
+  gather_facts: false
+  become: true
+
+  vars:
+    stack_dir: "{{ homelab_clone }}/{{ stack }}"
+    wait_timeout: 180
+
+  pre_tasks:
+    - name: Check the arguments
+      ansible.builtin.assert:
+        that:
+          - ansible_limit is defined
+          - stack is defined
+          - stack is match('^[a-z0-9][a-z0-9_/-]*$')
+          - "'..' not in stack"
+          - homelab_clone is defined
+          - homelab_clone_owner is defined
+        fail_msg: "Run with -l <host> -e stack=<path>, and set homelab_clone and homelab_clone_owner for the host."
+
+    - name: Check the stack has a compose file
+      ansible.builtin.stat:
+        path: "{{ stack_dir }}/docker-compose.yml"
+      register: compose_file
+      failed_when: not compose_file.stat.exists
+
+  tasks:
+    # Git runs as the clone's owner (runuser keeps the working directory), so
+    # files it writes keep their owner; become_user would need acl on the host.
+    - name: Check the clone is on main with no tracked changes
+      ansible.builtin.shell: |
+        runuser -u {{ homelab_clone_owner }} -- bash -s <<'EOF'
+        set -eu
+        branch=$(git symbolic-ref --short HEAD)
+        [ "$branch" = main ] || { echo "on $branch, not main"; exit 1; }
+        changes=$(git status --porcelain --untracked-files=no)
+        [ -z "$changes" ] || { echo "tracked changes:"; echo "$changes"; exit 1; }
+        EOF
+      args:
+        chdir: "{{ homelab_clone }}"
+      changed_when: false
+      check_mode: false
+
+    - name: Fetch main
+      ansible.builtin.command: runuser -u {{ homelab_clone_owner }} -- git fetch origin main
+      args:
+        chdir: "{{ homelab_clone }}"
+      changed_when: false
+      check_mode: false
+
+    - name: Check main won't overwrite an untracked or ignored file
+      ansible.builtin.shell: |
+        runuser -u {{ homelab_clone_owner }} -- bash -s <<'EOF'
+        set -eu
+        hits=$(git ls-files --others --exclude-standard -z |
+          xargs -0 -r -I{} sh -c 'git cat-file -e origin/main:"{}" 2>/dev/null && echo "{}"' || true)
+        hits="$hits$(git ls-files --others --ignored --exclude-standard --directory |
+          while read -r p; do git ls-tree -r --name-only origin/main -- "$p" | head -1; done)"
+        [ -z "$hits" ] || { echo "main tracks these local files (see docs/DEPLOYING.md):"; echo "$hits"; exit 1; }
+        git merge-base --is-ancestor HEAD origin/main || { echo "main has local commits"; exit 1; }
+        git log --oneline HEAD..origin/main -- "{{ stack }}"
+        EOF
+      args:
+        chdir: "{{ homelab_clone }}"
+      register: incoming
+      changed_when: false
+      check_mode: false
+
+    - name: Show incoming commits for the stack
+      ansible.builtin.debug:
+        msg: "{{ incoming.stdout_lines | default(['none']) }}"
+
+    - name: Fast-forward to main
+      ansible.builtin.command: runuser -u {{ homelab_clone_owner }} -- git merge --ff-only origin/main
+      args:
+        chdir: "{{ homelab_clone }}"
+      register: merge
+      changed_when: "'Already up to date' not in merge.stdout"
+
+    # Shells that export HOSTNAME or TZ would override .env (docs/DEPLOYING.md).
+    # In --check this runs against the current commit, before the fast-forward.
+    - name: Dry-run compose
+      ansible.builtin.command: env -u HOSTNAME -u TZ docker compose --dry-run up -d
+      args:
+        chdir: "{{ stack_dir }}"
+      register: dry_run
+      changed_when: false
+      check_mode: false
+
+    - name: Show what compose would change
+      ansible.builtin.debug:
+        msg: "{{ dry_run.stderr_lines + dry_run.stdout_lines }}"
+
+    - name: Bring the stack up and wait for it
+      ansible.builtin.command: >-
+        env -u HOSTNAME -u TZ docker compose up -d --wait --wait-timeout {{ wait_timeout }}
+      args:
+        chdir: "{{ stack_dir }}"
+      register: up
+      changed_when: "'Recreate' in up.stderr or 'Started' in up.stderr or 'Created' in up.stderr"
+
+  post_tasks:
+    - name: Show the stack's containers
+      ansible.builtin.command: docker compose ps --format "table {{ '{{' }}.Name{{ '}}' }}\t{{ '{{' }}.Status{{ '}}' }}"
+      args:
+        chdir: "{{ stack_dir }}"
+      register: ps
+      changed_when: false
+      check_mode: false
+
+    - name: Print the containers
+      ansible.builtin.debug:
+        msg: "{{ ps.stdout_lines }}"

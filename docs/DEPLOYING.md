@@ -12,6 +12,18 @@ Hosts run each stack straight from their clone, and the stacks bind-mount gitign
 - Shell variables override `.env`. Some shells export `HOSTNAME` and `TZ`, which netbird-client, the game servers and wiki-js read, so run compose as `env -u HOSTNAME -u TZ docker compose ...` there.
 - Dry-run before `up` (`docker compose --dry-run up -d`) to see which containers and networks it will recreate.
 
+## Deploying a stack
+
+[`deploy-stack.yml`](../ansible/server-admin/playbooks/deploy-stack.yml) runs the checks above and deploys one stack. It refuses unless the clone is on `main` with no tracked changes and `main` overwrites no untracked or ignored file. Then it fast-forwards, dry-runs compose without `HOSTNAME` and `TZ`, and runs `up -d --wait`, failing if a container isn't running or healthy within 3 minutes. Set `homelab_clone` and `homelab_clone_owner` in `hosts.yml` first ([example](../ansible/server-admin/inventory/hosts.example.yml)).
+
+```bash
+cd ansible/server-admin
+ansible-playbook playbooks/deploy-stack.yml -l <host> -e stack=storage/immich --check --ask-become-pass   # checks and dry run, no changes
+ansible-playbook playbooks/deploy-stack.yml -l <host> -e stack=storage/immich --ask-become-pass
+```
+
+`--check` fetches `main` but leaves the clone where it is, so its dry run shows the current commit. Steps a release needs first (a database dump, a live `.env` edit) stay manual: see the stack's README and PR.
+
 ## Moving a stack folder
 
 Migrate every host that runs it:
