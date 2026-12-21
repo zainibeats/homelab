@@ -11,8 +11,7 @@ WorkingDirectory=%h
 ExecStart=%h/.local/bin/unsloth studio -H 0.0.0.0 -p 8888
 Restart=on-failure
 RestartSec=10
-StandardOutput=append:%h/log/unsloth.log
-StandardError=append:%h/log/unsloth.log
+# Output goes to the journal: journalctl --user -u unsloth-studio
 
 [Install]
 WantedBy=default.target
