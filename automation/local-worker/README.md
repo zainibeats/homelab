@@ -54,6 +54,30 @@ sudo local-worker-run-brief 20261218-1
 
 It refuses a brief that already ran or while another is running, runs pi with a timeout, writes the start and finish times itself, and scrubs the reply with the alias table before writing `handoff/replies/<ID>-local-worker.md`. pi's original reply and its log stay in `/srv/local-worker/raw/`. If the scrubber fails, nothing reaches the vault. The lock can't see Hermes, which shares the GPU: don't run both at once.
 
+### Jobs
+
+A job is a fixed, read-only check in [`jobs/`](./jobs): a script with checked parameters that prints only `key: value` lines. No model runs, so it takes seconds, and the supervisor can request one without me: what it can do is fixed by the merged script. Investigations that need judgment stay briefs.
+
+| Job | Parameters | Answers |
+|---|---|---|
+| `find-file` | `<host> <name>` | Files with exactly this name on the Pi 5 or the app server: path, size, date |
+| `route-check` | `<service> ...` | The status of `<service>.<domain>` and of the old `<service>.home.<domain>` through the app server's Traefik |
+| `container-survey` | none | Every container on the Pi 5 and the app server, with its status |
+
+The supervisor writes a request as `handoff/jobs/<ID>` in the vault (ID is `YYYYMMDD-jN`), one line such as `find-file pi5 kuma.db`, writing a dotfile first and renaming it. The vault ignores `handoff/jobs/`, so requests never sync and only this VM can make one. [`run-job.sh`](./run-job.sh) consumes each request, rejects an unknown job or a parameter outside `[A-Za-z0-9._-]`, runs the script in the worker container with the same keys and firewall, keeps only its `key: value` lines, scrubs them and writes `handoff/replies/<ID>-job.md`. It shares the brief lock and waits for a running brief. The jobs folder is mounted from this clone, so a merged job runs once the clone is on `main`.
+
+Install the runner and the path unit that starts it whenever a request waits:
+
+```bash
+sudo install -m 755 run-job.sh /usr/local/sbin/local-worker-run-job
+sudoedit /etc/default/local-worker   # add JOB_DOMAIN (see local-worker.env.example)
+sed "s#/home/<admin-user>/repos/agent-memory#$HOME/repos/agent-memory#" systemd/local-worker-jobs.path | sudo tee /etc/systemd/system/local-worker-jobs.path
+sudo install -m 644 systemd/local-worker-jobs.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now local-worker-jobs.path
+```
+
+Use your vault clone's path in the `sed` if it isn't `~/repos/agent-memory`. Raw job output stays in `/srv/local-worker/raw/<ID>-job.log`, consumed requests in `state/jobs/`. To run pending requests by hand: `sudo local-worker-run-job`.
+
 ## Configuration
 
 See [`.env.example`](./.env.example) for the container and [`local-worker.env.example`](./local-worker.env.example) for the run script. The container gets only what the compose file mounts: the private docs and the briefs folder read-only, `keys/` and pi's config read-only, and `out/` writable. It has no Docker socket and no access to the repo or the rest of the vault, so pi can't write into the vault, and the 15-minute vault sync never commits a reply that hasn't been scrubbed.

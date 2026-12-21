@@ -37,6 +37,8 @@ services:
       - ${WORKER_DIR:-/srv/local-worker}/pi/models.json:/home/worker/.pi/agent/models.json:ro
       - ${WORKER_DIR:-/srv/local-worker}/pi/settings.json:/home/worker/.pi/agent/settings.json:ro
       - ${WORKER_DIR:-/srv/local-worker}/out:/out
+      # Fixed job scripts (run-job.sh); merged in the repo, read-only here.
+      - ./jobs:/jobs:ro
     networks: [worker-net]
 
 # A fixed subnet so the firewall rules that limit the worker stay valid.

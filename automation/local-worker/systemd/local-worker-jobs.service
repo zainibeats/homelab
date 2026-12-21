@@ -1,0 +1,10 @@
+# Install as /etc/systemd/system/local-worker-jobs.service, with run-job.sh at
+# /usr/local/sbin/local-worker-run-job (see the stack README, Jobs).
+[Unit]
+Description=Run pending local worker job requests
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/local-worker-run-job
