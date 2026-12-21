@@ -26,7 +26,11 @@ out="$WORKER_DIR/out/$id.md"
 
 # One brief at a time. Hermes shares the GPU too, and this lock can't see it.
 exec 9>/run/local-worker.lock
-flock -n 9 || fail "another brief is running"
+# LOCK_WAIT=1 (set by run-briefs.sh) waits for the running brief or job instead.
+if ! flock -n 9; then
+  [ "${LOCK_WAIT:-0}" = 1 ] || fail "another brief is running"
+  flock 9
+fi
 
 rm -f "$out"
 started=$(date -u +%Y-%m-%dT%H:%M:%SZ)

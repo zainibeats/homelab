@@ -54,6 +54,19 @@ sudo local-worker-run-brief 20261218-1
 
 It refuses a brief that already ran or while another is running, runs pi with a timeout, writes the start and finish times itself, and scrubs the reply with the alias table before writing `handoff/replies/<ID>-local-worker.md`. pi's original reply and its log stay in `/srv/local-worker/raw/`. If the scrubber fails, nothing reaches the vault. The lock can't see Hermes, which shares the GPU: don't run both at once.
 
+To run briefs without starting each one by hand, the supervisor writes an empty run request `handoff/runs/<ID>` next to the brief (dotfile first, then renamed). Like job requests, the vault ignores `handoff/runs/`, so requests never sync and only this VM can make one: a brief that arrives from another clone still waits for you. [`run-briefs.sh`](./run-briefs.sh) consumes each request and runs `local-worker-run-brief <ID>`, waiting for a running brief or job instead of failing. Install it and its path unit:
+
+```bash
+sudo install -m 755 run-brief.sh /usr/local/sbin/local-worker-run-brief   # again: it now waits on the lock when asked
+sudo install -m 755 run-briefs.sh /usr/local/sbin/local-worker-run-briefs
+mkdir -p ~/repos/agent-memory/handoff/runs
+sed "s#/home/<admin-user>/repos/agent-memory#$HOME/repos/agent-memory#" systemd/local-worker-briefs.path | sudo tee /etc/systemd/system/local-worker-briefs.path
+sudo install -m 644 systemd/local-worker-briefs.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now local-worker-briefs.path
+```
+
+Follow a run with `journalctl -u local-worker-briefs -f`. Each brief still has `TIMEOUT`. If a run hangs anyway, `docker rm -f` alone leaves the compose client waiting: also `sudo pkill -f 'name local-worker-<ID>'`.
+
 ### Jobs
 
 A job is a fixed, read-only check in [`jobs/`](./jobs): a script with checked parameters that prints only `key: value` lines. No model runs, so it takes seconds, and the supervisor can request one without me: what it can do is fixed by the merged script. Investigations that need judgment stay briefs.
