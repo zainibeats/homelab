@@ -25,7 +25,8 @@ Edit `config/traefik.yml` and set `certificatesResolvers.cloudflare.acme.email` 
 
 Dynamic configuration examples live in `config/dynamic.example/`, outside the watched `config/dynamic/` folder. Traefik loads every `.yml` in `config/dynamic/`, so an example left there would clash with its live copy:
 
-- `pi5.example.yml` - Homepage, Grafana, and Uptime Kuma on the Raspberry Pi.
+- `pi5.example.yml` - Homepage, Grafana, Uptime Kuma, and Pi-hole on the Raspberry Pi.
+- `proxmox.example.yml` - Proxmox web UI and the Hermes dashboard. It also defines the `insecure-backend` transport that skips certificate checks for the self-signed HTTPS backends (Proxmox and Pi-hole); Traefik shares it across files, so keep it in one file.
 - `truenas.example.yml` - TrueNAS web UI.
 - `application-server.example.yml` - qBittorrent, Prowlarr, Jellyfin, Home Assistant, and Neko on the Application Server.
 

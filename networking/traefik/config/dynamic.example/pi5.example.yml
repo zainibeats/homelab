@@ -28,6 +28,13 @@ http:
       tls:
         certResolver: cloudflare
       service: uptime-kuma-server
+    pihole:
+      rule: "Host(`pihole.domain.tld`)"
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: pihole-server
 
   services:
     homepage-public-instance:
@@ -46,3 +53,8 @@ http:
       loadBalancer:
         servers:
           - url: "http://172.20.20.31:3001"
+    pihole-server:
+      loadBalancer:
+        serversTransport: insecure-backend  # defined in proxmox.yml
+        servers:
+          - url: "https://172.20.20.31:4438"
