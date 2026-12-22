@@ -25,13 +25,6 @@ scrape_configs:
         labels:
           instance: "application-server"
 
-  # --- Desktop Workstation Metrics ---
-  - job_name: "desktop-node"
-    static_configs:
-      - targets: ["<DESKTOP_IP>:9100"] # Node exporter on the desktop workstation
-        labels:
-          instance: "desktop-workstation"
-
   # --- TrueNAS Metrics ---
   - job_name: "tn-node"
     static_configs:
