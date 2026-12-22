@@ -224,6 +224,27 @@ class TestScrub(TestCase):
             self.assertEqual(result.returncode, 0)
             self.assertEqual(result.stdout, original_content)
 
+    def test_secret_false_positives(self):
+        for text in [
+            "image: valkey:8-bookworm@sha256:abcdef0123",  # image tag, not KEY: value
+            "CF_API_KEY=\nNEXT=1",  # empty value never takes the next line
+            "WIREGUARD_PUBLIC_KEY=xyz",  # public keys aren't secrets
+        ]:
+            result, counts = scrub(text, ["example.com"])
+            self.assertEqual(result, text)
+            self.assertNotIn("secret", counts)
+        result, _ = scrub("api_key: abc123 and WIREGUARD_PRIVATE_KEY=xyz", ["example.com"])
+        self.assertNotIn("abc123", result)
+        self.assertNotIn("xyz", result)
+
+    def test_host_port_and_proto_port(self):
+        result, counts = scrub("curl http://influxdb:8086/ping; ->8086/tcp", ["example.com"])
+        self.assertNotIn("8086", result)
+        self.assertEqual(counts.get("port"), 2)
+        # Short tags and clock times stay
+        text = "postgres:16 and redis:7 at 10:30"
+        self.assertEqual(scrub(text, ["example.com"])[0], text)
+
     def test_alias_plain_name(self):
         aliases = {"alpha-node": "host-a", "beta-box": "host-b"}
         text = "Connect to alpha-node and beta-box"
