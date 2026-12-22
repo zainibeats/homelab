@@ -75,7 +75,10 @@ def scrub(text: str, domains: list[str], aliases: dict[str, str] | None = None) 
     # 2. secrets: Bearer and PVEAPIToken first, so the generic NAME=value pattern doesn't double-match
     sub(r"\bBearer\s+\S+", "Bearer [REDACTED:secret]", "secret")
     sub(r"PVEAPIToken\s*=\s*\S+", "PVEAPIToken=[REDACTED:secret]", "secret")
-    sub(r"([A-Za-z_][A-Za-z0-9_-]*(?:TOKEN|KEY|SECRET|PASSWORD)[A-Za-z0-9_-]*)\s*(?:=|:)\s*(\S+)",
+    # NAME=value, or NAME: value with a space (YAML), on one line. Not image:tag
+    # (valkey:8), not an empty NAME= followed by the next line, not public keys.
+    sub(r"\b(?![A-Za-z0-9_-]*PUBLIC)([A-Za-z_][A-Za-z0-9_-]*(?:TOKEN|KEY|SECRET|PASSWORD)[A-Za-z0-9_-]*)"
+        r"(?:[ \t]*=[ \t]*|:[ \t]+)(?=\S)(\S+)",
         r"\1=[REDACTED:secret]", "secret", re.IGNORECASE)
 
     # 3. MAC addresses, colon- or hyphen-separated
@@ -104,6 +107,10 @@ def scrub(text: str, domains: list[str], aliases: dict[str, str] | None = None) 
 
     # 7. port numbers after specific prefixes
     sub(r"(-p\s+|--port[=\s]+|\b[Pp]ort\s+)(\d{1,5})\b", r"\1[REDACTED:port]", "port")
+    # 4-5 digit ports as host:port or port/tcp (shorter ones are image tags like postgres:16,
+    # or standard ports like 22/tcp)
+    sub(r"(?<=[A-Za-z\]])(:)(\d{4,5})\b(?![.\-:])", r"\1[REDACTED:port]", "port")
+    sub(r"(?<![\w.:])(\d{4,5})(?=/(?:tcp|udp)\b)", "[REDACTED:port]", "port")
 
     return text, counts
 
