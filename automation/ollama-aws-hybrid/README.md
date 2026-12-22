@@ -1,6 +1,6 @@
 # Ollama AWS Hybrid Deployment
 
-> **Experimental:** not the primary Ollama deployment. For the standard local-only setup, see [ai-stack](../ai-stack/README.md).
+> **Frozen portfolio project:** built while learning AWS, and not deployed now. It's kept as it was in December 2026 and not updated, so versions and steps may be out of date. For the standard local-only setup, see [ai-stack](../ai-stack/README.md).
 
 Ollama runs on a home machine, and an AWS EC2 instance serves Open WebUI over HTTPS. Open WebUI reaches Ollama through a WireGuard tunnel managed by **Gluetun**. Traefik gets its certificate through Cloudflare's DNS-01 challenge, so port 80 stays closed.
 

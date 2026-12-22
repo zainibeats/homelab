@@ -4,7 +4,7 @@ Shared Ansible automation for homelab and cloud servers, one subdirectory per jo
 
 - **`server-admin/`**: General server administration (e.g., package updates).
 - **`gaming/`**: Deploys one game stack from `gaming/` onto the OCI game host.
-- **`ollama-aws-hybrid/`**: Prepares and deploys the [Ollama AWS Hybrid](../automation/ollama-aws-hybrid/README.md) stack on its EC2 host.
+- **`ollama-aws-hybrid/`**: Prepares and deploys the [Ollama AWS Hybrid](../automation/ollama-aws-hybrid/README.md) stack on its EC2 host (frozen portfolio project, not deployed).
 
 ## Setup
 

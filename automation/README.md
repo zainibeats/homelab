@@ -6,7 +6,7 @@ Home automation and the AI stacks.
 
 - **[Home Assistant](./home-assistant/README.md)** - Home automation platform
 - **[AI Stack](./ai-stack/README.md)** - Ollama and Open WebUI for local LLM inference
-- **[Ollama AWS Hybrid](./ollama-aws-hybrid/README.md)** - Experimental: Open WebUI on EC2, reaching a local Ollama over WireGuard
+- **[Ollama AWS Hybrid](./ollama-aws-hybrid/README.md)** - Frozen portfolio project: Open WebUI on EC2, reaching a local Ollama over WireGuard
 - **[Agent Loop](./agent-loop/README.md)** - Claude Code supervisor with Remote Control that delegates edits to a local pi agent, gated by Forgejo PRs
 - **[Vault Dashboard](./vault-dashboard/README.md)** - Read-only web dashboard for the agent-memory vault: active efforts, parked tasks and handoff
 - **[Kokoro TTS](./kokoro-tts/README.md)** - Local text-to-speech (Kokoro-82M on CPU) behind an OpenAI-compatible API, for Hermes Agent
