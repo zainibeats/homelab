@@ -1,5 +1,7 @@
 # Ollama AWS Hybrid
 
+> **Frozen portfolio project:** nothing is deployed from this folder now, and it isn't updated. See the [stack README](../../../automation/ollama-aws-hybrid/README.md).
+
 Terraform for the AWS EC2 host used by the experimental Ollama hybrid
 deployment.
 
