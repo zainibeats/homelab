@@ -203,6 +203,9 @@ networks:
       config:
         - subnet: 172.30.0.0/24
           gateway: 172.30.0.1
+          # Dynamic addresses stay in the upper half so a container started before
+          # Traefik can't take its static 172.30.0.10 (outage on 2026-11-26).
+          ip_range: 172.30.0.128/25
   # Routed to NetBird peers. Owned here so it exists before netbird-client, matrix
   # and the game stacks start; they all join it as external.
   services:
@@ -212,6 +215,8 @@ networks:
       config:
         - subnet: ${SERVICES_SUBNET:-10.110.2.0/24}
           gateway: ${SERVICES_GATEWAY:-10.110.2.1}
+          # Static IPs (Traefik, netbird-client, stacks) go below this range.
+          ip_range: ${SERVICES_IP_RANGE:-10.110.2.128/25}
 
 secrets:
   cf_dns_api_token:
