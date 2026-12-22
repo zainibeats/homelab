@@ -19,7 +19,7 @@ An example of the contract a real vault keeps here. The real one is longer and p
 - `profile.md`: lasting facts about the owner. `preferences.md`: how agents should act. `GLOSSARY.md`: one canonical term per thing.
 - `areas/`: ongoing projects. `topics/`: durable facts by domain. One subject per file.
 - `active/`: in-flight work, one file per effort. The agents' only task system.
-- `handoff/briefs/<ID>.md` and `handoff/replies/<ID>-<agent>.md`: one job for a local agent, and its answer.
+- `handoff/briefs/<ID>.md` and `handoff/replies/<ID>-<agent>.md`: one job for a local agent, and its answer. The agent writes the answer to `handoff/outbox/`; only the scrub door writes `handoff/replies/`, and the supervisor never reads the outbox.
 
 ## Active work
 
@@ -35,4 +35,4 @@ Every file starts with frontmatter: `name` (the filename stem), `description` (o
 ## Briefs and replies
 
 - IDs are `YYYYMMDD-N` (UTC date plus a counter), never reused.
-- The owner starts the local agent by hand on a brief. The supervisor scrubs each reply before reading it, records the result, then deletes the brief and the reply.
+- The owner starts the local agent by hand on a brief. The scrub door scrubs each reply on its way from the outbox. The supervisor records the result, then deletes the brief and the reply.

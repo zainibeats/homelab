@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Redact network identifiers and secrets from a local agent's markdown reply.
 
-Usage: scrub-reply.py FILE [--aliases FILE] [--quarantine DIR]
+Usage: scrub-reply.py FILE [--aliases FILE]   (writes the redacted text to stdout)
 Domains come from the SCRUB_DOMAINS env var (comma-separated).
 """
 
 import argparse
 import os
 import re
-import shutil
 import sys
 from pathlib import Path
 
@@ -112,7 +111,6 @@ def main():
     parser = argparse.ArgumentParser(description="Redact secrets and network IDs from a reply.")
     parser.add_argument("file", help="Path to the file to scrub")
     parser.add_argument("--aliases", help="Path to alias file")
-    parser.add_argument("--quarantine", help="Move original to this dir, write redacted in place")
     args = parser.parse_args()
 
     domains = [d.strip() for d in os.environ.get("SCRUB_DOMAINS", "").split(",") if d.strip()]
@@ -142,22 +140,9 @@ def main():
     else:
         print("scrub-reply: clean", file=sys.stderr)
 
-    if args.quarantine:
-        qdir = Path(args.quarantine)
-        try:
-            qdir.mkdir(parents=True, exist_ok=True)
-            quarantine_path = qdir / path.name
-            # Move original to quarantine dir
-            shutil.copy2(path, quarantine_path)
-            # Write redacted text in place
-            path.write_text(redacted, encoding="utf-8")
-        except OSError as e:
-            print(f"scrub-reply: error quarantining: {e}", file=sys.stderr)
-            sys.exit(2)
-    else:
-        sys.stdout.write(redacted)
-        if redacted and not redacted.endswith("\n"):
-            sys.stdout.write("\n")
+    sys.stdout.write(redacted)
+    if redacted and not redacted.endswith("\n"):
+        sys.stdout.write("\n")
 
     sys.exit(1 if counts else 0)
 

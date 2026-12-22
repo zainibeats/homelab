@@ -196,58 +196,33 @@ class TestScrub(TestCase):
         result, counts = scrub("ping fe80::1 and [2001:db8::1]:22", ["example.com"])
         self.assertEqual(counts.get("ipv6"), 2)
 
-    def test_cli_quarantine_exit1(self):
+    def test_cli_exit1_redacts_to_stdout(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             src = Path(tmpdir) / "reply.md"
-            qdir = Path(tmpdir) / "quarantine"
             src.write_text("Secret API_KEY=abc123 and IP 192.0.2.1\n", encoding="utf-8")
-
             result = subprocess.run(
                 [sys.executable, str(SCRIPT_PATH), str(src)],
                 capture_output=True,
                 text=True,
             )
             self.assertEqual(result.returncode, 1)
+            self.assertNotIn("abc123", result.stdout)
+            self.assertIn("[REDACTED:secret]", result.stdout)
+            # The input file is never changed
+            self.assertIn("abc123", src.read_text(encoding="utf-8"))
 
-        # Now with --quarantine
+    def test_cli_exit0_clean(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             src = Path(tmpdir) / "reply.md"
-            qdir = Path(tmpdir) / "quarantine"
-            src.write_text("Secret API_KEY=abc123 and IP 192.0.2.1\n", encoding="utf-8")
-
-            result = subprocess.run(
-                [sys.executable, str(SCRIPT_PATH), str(src),
-                 "--quarantine", str(qdir)],
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(result.returncode, 1)
-            # Original moved to quarantine
-            qfile = qdir / "reply.md"
-            self.assertTrue(qfile.exists())
-            qtext = qfile.read_text(encoding="utf-8")
-            self.assertIn("API_KEY=abc123", qtext)
-            # Redacted file in place
-            newtext = src.read_text(encoding="utf-8")
-            self.assertNotIn("abc123", newtext)
-            self.assertIn("[REDACTED:secret]", newtext)
-
-    def test_cli_quarantine_exit0_clean(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            src = Path(tmpdir) / "reply.md"
-            qdir = Path(tmpdir) / "quarantine"
             original_content = "Just a normal reply with no secrets.\n"
             src.write_text(original_content, encoding="utf-8")
-
             result = subprocess.run(
-                [sys.executable, str(SCRIPT_PATH), str(src),
-                 "--quarantine", str(qdir)],
+                [sys.executable, str(SCRIPT_PATH), str(src)],
                 capture_output=True,
                 text=True,
             )
             self.assertEqual(result.returncode, 0)
-            # File should stay untouched (no quarantine dir created for clean file)
-            self.assertEqual(src.read_text(encoding="utf-8"), original_content)
+            self.assertEqual(result.stdout, original_content)
 
     def test_alias_plain_name(self):
         aliases = {"alpha-node": "host-a", "beta-box": "host-b"}

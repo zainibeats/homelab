@@ -1,0 +1,11 @@
+# Install as /etc/systemd/system/local-worker-outbox.path, with the vault clone's
+# path below (see the stack README, The scrub door).
+# Starts local-worker-outbox.service whenever a reply waits in handoff/outbox/.
+[Unit]
+Description=Watch for local agent replies to scrub
+
+[Path]
+DirectoryNotEmpty=/home/<admin-user>/repos/agent-memory/handoff/outbox
+
+[Install]
+WantedBy=paths.target

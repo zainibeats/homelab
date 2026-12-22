@@ -1,0 +1,8 @@
+# Install as /etc/systemd/system/local-worker-outbox.service, with scrub-outbox.sh
+# at /usr/local/sbin/local-worker-scrub-outbox (see the stack README, The scrub door).
+[Unit]
+Description=Scrub local agent replies into handoff/replies
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/local-worker-scrub-outbox
