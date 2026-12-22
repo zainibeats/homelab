@@ -2,18 +2,18 @@
 # Runs every pending job request from the agent-memory vault, no model involved.
 # A request is handoff/jobs/<ID> (ID is YYYYMMDD-jN) holding one line:
 # "<job> [param ...]". The job must be jobs/<job>.sh in this stack; it runs in
-# the worker container and its output is filtered and scrubbed into
-# handoff/replies/<ID>-job.md. Started by local-worker-jobs.path, or by hand:
+# the worker container and its filtered output goes to the scrub door as
+# handoff/outbox/<ID>-job.md (see scrub-outbox.sh). Started by
+# local-worker-jobs.path, or by hand:
 #   sudo local-worker-run-job
 # Settings: /etc/default/local-worker (see local-worker.env.example)
 set -euo pipefail
 # shellcheck source=/dev/null
 . "${LOCAL_WORKER_ENV:-/etc/default/local-worker}"
 
-: "${STACK_DIR:?set STACK_DIR}" "${VAULT_DIR:?set VAULT_DIR}" "${REPO_DIR:?set REPO_DIR}" "${VAULT_OWNER:?set VAULT_OWNER}"
+: "${STACK_DIR:?set STACK_DIR}" "${VAULT_DIR:?set VAULT_DIR}" "${VAULT_OWNER:?set VAULT_OWNER}"
 WORKER_DIR=${WORKER_DIR:-/srv/local-worker}
 JOB_TIMEOUT=${JOB_TIMEOUT:-5m}
-export SCRUB_DOMAINS=${SCRUB_DOMAINS:-}
 
 fail() { echo "run-job: $*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || fail "run as root (sudo)"
@@ -31,15 +31,10 @@ reply() { # <id> <request> <status> <body file or empty>
       "$id" "$request" "$status" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     if [ -n "$body" ]; then cat "$body"; fi
   } >"$tmp"
-  # Scrub; on a scrubber error publish nothing.
-  if python3 "$REPO_DIR/agent-context/agent-memory/scripts/scrub-reply.py" "$tmp" \
-      --aliases "$WORKER_DIR/aliases" >"$tmp.scrubbed"; then
-    install -o "$VAULT_OWNER" -g "$VAULT_OWNER" -m 644 "$tmp.scrubbed" \
-      "$VAULT_DIR/handoff/replies/$id-job.md"
-  else
-    echo "run-job: scrubber error on $id: nothing published" >&2
-  fi
-  rm -f "$tmp" "$tmp.scrubbed"
+  # Dotfile first, so the scrub door never reads half a reply.
+  install -o "$VAULT_OWNER" -g "$VAULT_OWNER" -m 600 "$tmp" "$VAULT_DIR/handoff/outbox/.$id-job.md"
+  mv "$VAULT_DIR/handoff/outbox/.$id-job.md" "$VAULT_DIR/handoff/outbox/$id-job.md"
+  rm -f "$tmp"
 }
 
 # One run at a time, shared with run-brief.sh. Wait for a running brief rather
@@ -55,7 +50,7 @@ for req in "$jobs_dir"/*; do
   mv -f "$req" "$done_dir/$id"
 
   [[ $id =~ ^[0-9]{8}-j[0-9]+$ ]] || { echo "run-job: skipped bad ID $id" >&2; continue; }
-  [ ! -e "$VAULT_DIR/handoff/replies/$id-job.md" ] || { echo "run-job: $id already has a reply" >&2; continue; }
+  [ ! -e "$VAULT_DIR/handoff/replies/$id-job.md" ] && [ ! -e "$VAULT_DIR/handoff/outbox/$id-job.md" ] || { echo "run-job: $id already has a reply" >&2; continue; }
 
   read -r -a words <<<"$request"
   job=${words[0]:-}

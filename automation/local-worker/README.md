@@ -1,6 +1,6 @@
 # Local Worker
 
-pi in a locked-down container that does the host-side jobs the [agent loop](../agent-loop/README.md)'s supervisor can't: it holds the read-only host keys and the private docs, so the supervisor never does. It runs one brief at a time from the agent-memory vault, on the local model in Unsloth Studio, and its reply is scrubbed before the supervisor can read it.
+pi in a locked-down container that does the host-side jobs the [agent loop](../agent-loop/README.md)'s supervisor can't: it holds the read-only host keys and the private docs, so the supervisor never does. It runs one brief at a time from the agent-memory vault, on the local model in Unsloth Studio, and its reply goes through the scrub door before the supervisor can read it.
 
 **Runs on:** the agent VM, next to the supervisor container (see the [ai-box README](../../terraform/proxmox/ai-box/README.md)).
 
@@ -52,7 +52,7 @@ Then, for each brief Claude Code writes to the vault:
 sudo local-worker-run-brief 20261218-1
 ```
 
-It refuses a brief that already ran or while another is running, runs pi with a timeout, writes the start and finish times itself, and scrubs the reply with the alias table before writing `handoff/replies/<ID>-local-worker.md`. pi's original reply and its log stay in `/srv/local-worker/raw/`. If the scrubber fails, nothing reaches the vault. The lock can't see Hermes, which shares the GPU: don't run both at once.
+It refuses a brief that already ran or while another is running, runs pi with a timeout, writes the start and finish times itself, and hands the reply to [the scrub door](#the-scrub-door) as `handoff/outbox/<ID>-local-worker.md`. pi's original reply and its log stay in `/srv/local-worker/raw/`. The lock can't see Hermes, which shares the GPU: don't run both at once.
 
 To run briefs without starting each one by hand, the supervisor writes an empty run request `handoff/runs/<ID>` next to the brief (dotfile first, then renamed). Like job requests, the vault ignores `handoff/runs/`, so requests never sync and only this VM can make one: a brief that arrives from another clone still waits for you. [`run-briefs.sh`](./run-briefs.sh) consumes each request and runs `local-worker-run-brief <ID>`, waiting for a running brief or job instead of failing. Install it and its path unit:
 
@@ -77,7 +77,7 @@ A job is a fixed, read-only check in [`jobs/`](./jobs): a script with checked pa
 | `route-check` | `<service> ...` | The status of `<service>.<domain>` and of the old `<service>.home.<domain>` through the app server's Traefik |
 | `container-survey` | none | Every container on the Pi 5 and the app server, with its status |
 
-The supervisor writes a request as `handoff/jobs/<ID>` in the vault (ID is `YYYYMMDD-jN`), one line such as `find-file pi5 kuma.db`, writing a dotfile first and renaming it. The vault ignores `handoff/jobs/`, so requests never sync and only this VM can make one. [`run-job.sh`](./run-job.sh) consumes each request, rejects an unknown job or a parameter outside `[A-Za-z0-9._-]`, runs the script in the worker container with the same keys and firewall, keeps only its `key: value` lines, scrubs them and writes `handoff/replies/<ID>-job.md`. It shares the brief lock and waits for a running brief. The jobs folder is mounted from this clone, so a merged job runs once the clone is on `main`.
+The supervisor writes a request as `handoff/jobs/<ID>` in the vault (ID is `YYYYMMDD-jN`), one line such as `find-file pi5 kuma.db`, writing a dotfile first and renaming it. The vault ignores `handoff/jobs/`, so requests never sync and only this VM can make one. [`run-job.sh`](./run-job.sh) consumes each request, rejects an unknown job or a parameter outside `[A-Za-z0-9._-]`, runs the script in the worker container with the same keys and firewall, keeps only its `key: value` lines and hands them to [the scrub door](#the-scrub-door) as `handoff/outbox/<ID>-job.md`. It shares the brief lock and waits for a running brief. The jobs folder is mounted from this clone, so a merged job runs once the clone is on `main`.
 
 Install the runner and the path unit that starts it whenever a request waits:
 
@@ -91,9 +91,29 @@ sudo systemctl daemon-reload && sudo systemctl enable --now local-worker-jobs.pa
 
 Use your vault clone's path in the `sed` if it isn't `~/repos/agent-memory`. Raw job output stays in `/srv/local-worker/raw/<ID>-job.log`, consumed requests in `state/jobs/`. To run pending requests by hand: `sudo local-worker-run-job`.
 
+### The scrub door
+
+Every local agent's reply goes through one door. The wrappers above, Hermes, the workstation pi and notes all write to `handoff/outbox/` in the vault, and only [`scrub-outbox.sh`](./scrub-outbox.sh) writes `handoff/replies/`. For each file it moves the original to `/srv/local-worker/raw/outbox/`, scrubs it with the alias table and `SCRUB_DOMAINS`, and publishes it in `handoff/replies/` under the same name. It rejects a name outside `[A-Za-z0-9._-]` ending in `.md`, or one that already has a reply. On a scrubber error it publishes nothing. Either way, the original stays in `raw/outbox/`. It skips dotfiles, so a writer that might be read halfway writes `.<name>` first and renames it.
+
+Install it with the path unit that starts it whenever a file waits:
+
+```bash
+sudo install -m 755 scrub-outbox.sh /usr/local/sbin/local-worker-scrub-outbox
+sudo install -m 755 run-brief.sh /usr/local/sbin/local-worker-run-brief   # again: both now write to the outbox
+sudo install -m 755 run-job.sh /usr/local/sbin/local-worker-run-job
+mkdir -p ~/repos/agent-memory/handoff/outbox
+sed "s#/home/<admin-user>/repos/agent-memory#$HOME/repos/agent-memory#" systemd/local-worker-outbox.path | sudo tee /etc/systemd/system/local-worker-outbox.path
+sudo install -m 644 systemd/local-worker-outbox.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now local-worker-outbox.path
+```
+
+Follow it with `journalctl -u local-worker-outbox -f`. A dotfile left behind keeps the folder non-empty, so the unit restarts until systemd's start limit stops it. Delete the dotfile and run `sudo systemctl reset-failed local-worker-outbox`.
+
+A reply the workstation pi writes reaches this VM through the vault's git sync, so its original is in the vault's history. The vault is private, and Claude Code never reads `handoff/outbox/` or old reply versions in git.
+
 ## Configuration
 
-See [`.env.example`](./.env.example) for the container and [`local-worker.env.example`](./local-worker.env.example) for the run script. The container gets only what the compose file mounts: the private docs and the briefs folder read-only, `keys/` and pi's config read-only, and `out/` writable. It has no Docker socket and no access to the repo or the rest of the vault, so pi can't write into the vault, and the 15-minute vault sync never commits a reply that hasn't been scrubbed.
+See [`.env.example`](./.env.example) for the container and [`local-worker.env.example`](./local-worker.env.example) for the run script. The container gets only what the compose file mounts: the private docs and the briefs folder read-only, `keys/` and pi's config read-only, and `out/` writable. It has no Docker socket and no access to the repo or the rest of the vault, so pi can't write into the vault. Its reply reaches the vault only through the run script and the scrub door.
 
 ## Routing & Ports
 

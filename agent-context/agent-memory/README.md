@@ -20,7 +20,8 @@ areas/<name>.md    ongoing projects, one per file
 topics/<name>.md   durable facts by domain
 active/<name>.md   in-flight work, one per effort: the agents' only task system
 handoff/briefs/    one job for a local agent each, written by Claude Code
-handoff/replies/   one answer per brief, written by the local agent
+handoff/outbox/    one answer per brief, written by the local agent
+handoff/replies/   the same answers, scrubbed by the scrub door
 ```
 
 What the scripts rely on:
@@ -49,7 +50,7 @@ A local agent could read the whole vault, but by contract it doesn't (see below)
 Claude Code keeps the memory. A local agent gets one self-contained brief per job and reports back, without reading the vault.
 
 - `handoff/briefs/<ID>.md`: Claude Code writes one per job, with the goal, the context for that job, rules, exact steps and the reply format. Addresses and hostnames stay out: the brief points to the private docs or a quick check instead. The template is in the vault's `AGENTS.md`.
-- `handoff/replies/<ID>.md`: the local agent creates it once, when done or blocked, and writes nothing else in the vault.
+- `handoff/outbox/<ID>.md`: the local agent creates it once, when done or blocked, and writes nothing else in the vault. The [scrub door](../../automation/local-worker/README.md#the-scrub-door) moves it, scrubbed, to `handoff/replies/<ID>.md`. Claude Code reads only `replies/`.
 - IDs are `YYYYMMDD-N`, today's UTC date plus a counter, never reused.
 - I start the local agent by hand: "do `handoff/briefs/<ID>.md`". pi is the default. Hermes runs on the agent VM's host for jobs that the containerized pi there can't do. Claude Code then records the result and deletes the brief and the reply.
 
@@ -75,11 +76,7 @@ There are no crons, timers or file-triggered runs for local agents. Code changes
   ```
 
 - [`watch-handoff-inotify.sh`](./scripts/watch-handoff-inotify.sh): wakes a Claude Code session when a reply lands. It watches `handoff/replies/` in a vault clone with `inotifywait` and prints one `CHANGED` line per burst of writes. Run it under Claude Code's `Monitor` tool; arguments are the clone (default: the `agent-memory` symlink) and the `handoff/` subfolder (default `replies`). `Monitor` stops it after 30 minutes; re-arm with the same command. Needs `inotify-tools`.
-- [`scrub-reply.py`](./scripts/scrub-reply.py): redacts a local agent's reply before Claude Code reads it: IP and MAC addresses, ports, private keys, secrets (bearer and Proxmox tokens, `NAME=value` where the name holds TOKEN, KEY, SECRET or PASSWORD), the domains in `SCRUB_DOMAINS` (also with backslash-escaped dots, as in a regex), usernames in `/home/<name>/` paths other than `agent`, and real host names mapped to aliases from `--aliases` (one `<real-name> <alias>` per line, kept only where the local agent runs). With `--quarantine DIR` it moves the original there and writes the redacted copy in place. Prints the redaction counts and exits 0 when clean, 1 when it redacted something, 2 on an error. Regex only: a backstop, not a guarantee.
-
-  ```bash
-  python3 scripts/scrub-reply.py handoff/replies/<ID>.md --quarantine /tmp/quarantine
-  ```
+- [`scrub-reply.py`](./scripts/scrub-reply.py): redacts a local agent's reply before Claude Code reads it, run by the [scrub door](../../automation/local-worker/README.md#the-scrub-door): IP and MAC addresses, ports, private keys, secrets (bearer and Proxmox tokens, `NAME=value` where the name holds TOKEN, KEY, SECRET or PASSWORD), the domains in `SCRUB_DOMAINS` (also with backslash-escaped dots, as in a regex), usernames in `/home/<name>/` paths other than `agent`, and real host names mapped to aliases from `--aliases` (one `<real-name> <alias>` per line, kept only where the local agent runs). It writes the redacted copy to stdout and never changes the file. Prints the redaction counts and exits 0 when clean, 1 when it redacted something, 2 on an error. Regex only: a backstop, not a guarantee.
 
 - [`vault-lint.py`](./scripts/vault-lint.py): report-only checks of a vault clone (`mirrors/` is skipped: copies of other repos): frontmatter, broken links, orphans, oversize files, fully ticked `active/` files, stale handoff files, and IPs or host names (`--hosts` or `VAULT_LINT_HOSTS`). One finding per line; exits 0 when clean, 1 with findings, 2 on an error. Never edits.
 - [`vault-dashboard.py`](./scripts/vault-dashboard.py): serves the vault as a read-only web dashboard: active efforts (each with its own page of tasks and notes), parked tasks, and briefs paired with their replies. `--serve PORT` rebuilds each page on every request. Never writes to the vault. Preview: `python3 scripts/vault-dashboard.py example-vault --serve 8090 --bind 127.0.0.1`, then open `http://127.0.0.1:8090/`. Deployed by the [vault-dashboard stack](../../automation/vault-dashboard/README.md).
