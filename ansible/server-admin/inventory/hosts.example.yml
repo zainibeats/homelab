@@ -32,6 +32,10 @@ all:
         homelab_group_members:
           - ansible
           - ADMIN_USER
+        # playbooks/deploy-stack.yml: the deployed clone and the user that owns it.
+        # Set per host instead if they differ.
+        homelab_clone: /home/ADMIN_USER/homelab
+        homelab_clone_owner: ADMIN_USER
 
     cloud_servers:
       hosts:
