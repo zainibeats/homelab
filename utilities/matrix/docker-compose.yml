@@ -89,7 +89,9 @@ services:
       - traefik.http.services.lk-sfu.loadbalancer.server.port=7880
 
   lk-jwt-service:
-    image: ghcr.io/element-hq/lk-jwt-service:latest
+    # 0.11.0 only runs as a Synapse application service; 0.10.x still runs
+    # standalone. Unpin after registering it as an app service.
+    image: ghcr.io/element-hq/lk-jwt-service:0.10.1
     restart: unless-stopped
     container_name: lk-jwt-service
     environment:
