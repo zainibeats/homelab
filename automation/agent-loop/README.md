@@ -66,7 +66,7 @@ If you change `AGENT_HOME_DIR` or `WORKTREES_DIR` in `.env`, use those paths her
 
 ```bash
 command -v unsloth   # the unit expects ~/.local/bin/unsloth
-mkdir -p ~/.config/systemd/user ~/log
+mkdir -p ~/.config/systemd/user
 diff -u ~/.config/systemd/user/unsloth-studio.service systemd/unsloth-studio.service   # if one is installed already
 install -m 644 systemd/unsloth-studio.service ~/.config/systemd/user/
 systemctl --user daemon-reload && systemctl --user enable --now unsloth-studio.service
@@ -203,7 +203,7 @@ If you added rules to `DOCKER-USER` by hand before, delete them first (`sudo ipt
 - **Remote Control refuses to start:** it needs a full claude.ai login; API keys and `claude setup-token` tokens are refused ([docs](https://code.claude.com/docs/en/remote-control)). After about 10 minutes without network it exits, and the loop restarts it.
 - **Remote Control gone after `docker compose up`:** recreating the container ends the tmux session, and systemd doesn't notice. Run `sudo systemctl restart agent-rc`.
 - **`Workspace not trusted`:** the first `claude remote-control` run in step 4 wasn't done by hand in `REPO_DIR`.
-- **pi times out or can't connect:** check the UFW rule above and `systemctl --user status unsloth-studio`, then run the `/v1/models` curl from step 2.
+- **pi times out or can't connect:** check the UFW rule above and `systemctl --user status unsloth-studio` (its log: `journalctl --user -u unsloth-studio`), then run the `/v1/models` curl from step 2.
 - **`pi` or `claude`: command not found** in `docker exec … bash -lc`: a login shell runs `/etc/profile`, which resets `PATH` and drops `/opt/npm-global/bin`. Use `bash -c`.
 - **Tool calls come back as plain text:** this is the model's chat template. Try another quant or model in Studio.
 - **pi's replies are empty or cut off:** the model spent its output on thinking. Check that the model entry has `reasoning: true` with `thinkingFormat: "qwen-chat-template"` and that `defaultThinkingLevel` is `off` (see Configuration).
