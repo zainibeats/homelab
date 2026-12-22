@@ -83,6 +83,24 @@ class TestScrub(TestCase):
         result2, counts2 = scrub(text2, ["example.com"])
         self.assertEqual(result2, text2)
 
+    def test_domain_backslash_escaped(self):
+        # A domain inside a regex, as in `grep 'git\.example\.com'`
+        result, counts = scrub(r"grep 'git\.example\.com' access.log", ["example.com"])
+        self.assertNotIn("example", result)
+        self.assertEqual(counts.get("domain"), 1)
+
+    def test_home_username(self):
+        result, counts = scrub("Read /home/alice/homelab/README.md and ~/x", [])
+        self.assertIn("/home/[REDACTED:user]/homelab/README.md", result)
+        self.assertNotIn("alice", result)
+        self.assertEqual(counts.get("user"), 1)
+
+    def test_home_agent_and_bare_home_kept(self):
+        text = "/home/agent/.ssh and /home/ and the home folder"
+        result, counts = scrub(text, ["example.com"])
+        self.assertEqual(result, text)
+        self.assertEqual(counts, {})
+
     def test_port(self):
         text = "-p 8080 and port 443 and Port 22 and --port 9000"
         result, counts = scrub(text, [])

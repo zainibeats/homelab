@@ -94,9 +94,13 @@ def scrub(text: str, domains: list[str], aliases: dict[str, str] | None = None) 
         r"|::(?:[0-9A-Fa-f]{1,4}:)?[0-9A-Fa-f]{1,4}"
         r")", "[REDACTED:ipv6]", "ipv6")
 
-    # 6. domains and their subdomains, whole-name
+    # 6. domains and their subdomains, whole-name; a dot may be backslash-escaped, as in a regex
     for domain in domains_by_len:
-        sub(rf"\b(?:[a-zA-Z0-9-]+\.)*{re.escape(domain.lower())}\b", "[REDACTED:domain]", "domain", re.IGNORECASE)
+        name = r"\\?\.".join(re.escape(label) for label in domain.lower().split("."))
+        sub(rf"\b(?:[a-zA-Z0-9-]+\\?\.)*{name}\b", "[REDACTED:domain]", "domain", re.IGNORECASE)
+
+    # 6b. usernames in home paths, except the agent user
+    sub(r"(?<![\w/])/home/(?!agent/)[a-z_][a-z0-9_.-]*(?=/)", "/home/[REDACTED:user]", "user")
 
     # 7. port numbers after specific prefixes
     sub(r"(-p\s+|--port[=\s]+|\b[Pp]ort\s+)(\d{1,5})\b", r"\1[REDACTED:port]", "port")
