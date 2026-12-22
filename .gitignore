@@ -68,6 +68,7 @@ terraform.tfvars
 **/home-assistant/*.db
 zigbee.db
 **/immich/postgres/
+**/immich/cache/
 **/neko/*/
 **/open-webui/*/
 /gaming/*/data/
