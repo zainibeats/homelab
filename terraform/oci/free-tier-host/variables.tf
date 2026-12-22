@@ -58,7 +58,7 @@ variable "ocpus" {
 variable "boot_volume_size_in_gbs" {
   type        = number
   description = "Boot volume size in Gigabytes"
-  default     = 50
+  default     = 100
 }
 
 variable "boot_volume_vpus_per_gb" {

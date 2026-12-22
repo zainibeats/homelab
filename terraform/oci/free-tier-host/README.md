@@ -29,3 +29,23 @@ default list, and its rules are set in the OCI console.
 SSH is restricted in the security list rather than in ufw, so the allowed IPs
 can be changed from the console without being locked out of the host. Docker's
 published ports bypass ufw, so only the security list filters them.
+
+## Resizing the boot volume
+
+Always Free covers 200 GB of block storage in total, boot volumes included.
+`boot_volume_size_in_gbs` can only grow, and the provider resizes it in place.
+Check that `terraform plan` shows `~ update in-place`; `prevent_destroy` stops
+any plan that would replace the instance.
+
+OCI only grows the block device. Grow the partition and filesystem on the host
+without a reboot:
+
+```sh
+sudo dd iflag=direct if=/dev/oracleoci/oraclevda of=/dev/null count=1
+echo 1 | sudo tee /sys/class/block/sda/device/rescan
+sudo growpart /dev/sda 1
+sudo resize2fs /dev/sda1
+df -h /
+```
+
+Check the device and partition names with `lsblk` first.
