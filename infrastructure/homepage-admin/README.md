@@ -2,6 +2,11 @@
 
 Homepage is an open-source, highly customizable dashboard that aggregates over 100 service APIs. This is the administrator instance, with links and widgets for internal hosts and services; the public instance is [Homepage (Public)](../homepage-public/README.md).
 
+## Prerequisites
+
+- For the `admin.${DOMAIN}` route: the Application Server's Traefik with the file-based route below.
+- For the qBittorrent widget: a qBittorrent user for `HOMEPAGE_VAR_QBIT_USER` and `HOMEPAGE_VAR_QBIT_PWD`.
+
 ## Setup
 
 ```bash
