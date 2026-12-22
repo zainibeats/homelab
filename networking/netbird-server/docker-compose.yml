@@ -2,7 +2,7 @@ name: netbird   # keeps volume/network names (netbird_netbird, netbird_netbird_d
 
 # Self-hosted NetBird (combined server, dashboard, proxy, CrowdSec) behind Traefik.
 # Rendered by getting-started.sh v0.79.0 (built-in Traefik, proxy and CrowdSec on),
-# synced with v0.83.2 (AppSec left off),
+# synced with v0.85.2 (AppSec left off),
 # then edited by hand: the "services" network, the letsencrypt-dns resolver and
 # pinned NetBird images. See README.md "Upgrading" before changing image tags.
 # Values come from .env (copy .env.example).
@@ -10,7 +10,7 @@ name: netbird   # keeps volume/network names (netbird_netbird, netbird_netbird_d
 services:
   # Traefik reverse proxy (automatic TLS via Let's Encrypt)
   traefik:
-    image: traefik:v3.7.19   # installer pins >= v3.7.13 (aliasHeadersStrategy)
+    image: traefik:v3.7.23   # installer pins >= v3.7.13 (aliasHeadersStrategy)
     container_name: netbird-traefik
     restart: unless-stopped
     networks:
@@ -72,7 +72,7 @@ services:
 
   # UI dashboard
   dashboard:
-    image: netbirdio/dashboard:v2.98.0
+    image: netbirdio/dashboard:v2.102.1
     container_name: netbird-dashboard
     restart: unless-stopped
     networks: [netbird]
@@ -96,7 +96,7 @@ services:
 
   # Combined server (Management + Signal + Relay + STUN)
   netbird-server:
-    image: netbirdio/netbird-server:0.83.2
+    image: netbirdio/netbird-server:0.85.2
     container_name: netbird-server
     restart: unless-stopped
     networks: [netbird]
@@ -135,7 +135,7 @@ services:
 
   # NetBird Proxy - exposes internal resources to the internet
   proxy:
-    image: netbirdio/reverse-proxy:0.83.2
+    image: netbirdio/reverse-proxy:0.85.2
     container_name: netbird-proxy
     ports:
     - 51820:51820/udp
@@ -168,7 +168,7 @@ services:
         max-file: "2"
 
   crowdsec:
-    image: crowdsecurity/crowdsec:v1.8.1
+    image: crowdsecurity/crowdsec:v1.8.3
     container_name: netbird-crowdsec
     restart: unless-stopped
     networks: [netbird]

@@ -67,7 +67,7 @@ Because the tags here are pinned, also do the following:
 1. Diff the installer between the synced version (compose header) and the new release, or read the file's [commit history](https://github.com/netbirdio/netbird/commits/main/infrastructure_files/getting-started.sh):
    ```sh
    base=https://raw.githubusercontent.com/netbirdio/netbird
-   diff <(curl -fsSL $base/v0.83.2/infrastructure_files/getting-started.sh) \
+   diff <(curl -fsSL $base/v0.85.2/infrastructure_files/getting-started.sh) \
         <(curl -fsSL $base/vX.Y.Z/infrastructure_files/getting-started.sh)
    ```
 2. Carry over any changes to the compose, `config.yaml` or env templates.
