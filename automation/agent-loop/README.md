@@ -119,6 +119,18 @@ sudo install -m 644 systemd/agent-rc.service /etc/systemd/system/agent-rc.servic
 sudo systemctl daemon-reload && sudo systemctl enable --now agent-rc.service
 ```
 
+The same unit keeps Remote Control running for Claude Code in another container, on another host. Put the overrides in `/etc/default/agent-rc`:
+
+```sh
+RC_CONTAINER=<container>          # default agent-supervisor
+RC_USER=agent                     # run as the container's non-root user, never root
+REPO_DIR=<absolute working dir>   # if the container doesn't set it
+RC_NAME=<name shown in the app>
+RC_SPAWN=same-dir                 # if REPO_DIR isn't a git repo
+```
+
+The user's home must hold `bin/rc-loop.sh` and `rc-settings.json`, and its `~/.claude/.credentials.json` must be readable by that user. The unit starts the container if its restart policy didn't.
+
 Then, in the container's `claude`, open `/config` and turn on **Push when actions required** and **Push when Claude decides**, and sign in to the Claude app with the same account. On the claude.ai account, turn on **Require trusted devices**: viewing or steering a session then needs an enrolled device and a sign-in under 18 hours old.
 
 **5. Forgejo PR gate**

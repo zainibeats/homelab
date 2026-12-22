@@ -1,8 +1,10 @@
-# Install as /etc/systemd/system/agent-rc.service on the agent VM.
-# Starts rc-loop.sh in a tmux session inside the running agent-supervisor container.
+# Install as /etc/systemd/system/agent-rc.service on a host that runs Claude Code in a container.
+# Starts rc-loop.sh in a tmux session inside that container.
+# Defaults fit ai-box's agent-supervisor; on another host, override them in
+# /etc/default/agent-rc (RC_CONTAINER, RC_USER, and optionally REPO_DIR, RC_NAME, RC_SPAWN).
 # After `docker compose up` recreates the container, run: sudo systemctl restart agent-rc
 [Unit]
-Description=Claude Code Remote Control in agent-supervisor
+Description=Claude Code Remote Control in a container
 After=docker.service
 Requires=docker.service
 
@@ -10,10 +12,13 @@ Requires=docker.service
 Type=oneshot
 RemainAfterExit=yes
 TimeoutStartSec=180
-# At boot Docker restarts the container a little after docker.service is up: wait for it.
-ExecStartPre=/bin/sh -c 'until /usr/bin/docker exec agent-supervisor true 2>/dev/null; do sleep 3; done'
-ExecStart=/usr/bin/docker exec -u agent agent-supervisor sh -c 'tmux has-session -t rc 2>/dev/null || tmux new-session -d -s rc /home/agent/bin/rc-loop.sh'
-ExecStop=-/usr/bin/docker exec -u agent agent-supervisor tmux kill-session -t rc
+Environment=RC_CONTAINER=agent-supervisor RC_USER=agent
+EnvironmentFile=-/etc/default/agent-rc
+# Start the container if its restart policy didn't, then wait until it answers.
+ExecStartPre=/bin/sh -c '/usr/bin/docker start "$$1" >/dev/null; until /usr/bin/docker exec "$$1" true 2>/dev/null; do sleep 3; done' sh ${RC_CONTAINER}
+# -e without a value passes a variable only when it is set here; otherwise the container's own value stays.
+ExecStart=/usr/bin/docker exec -e REPO_DIR -e RC_NAME -e RC_SPAWN -u ${RC_USER} ${RC_CONTAINER} sh -c 'tmux has-session -t rc 2>/dev/null || tmux new-session -d -s rc /home/agent/bin/rc-loop.sh'
+ExecStop=-/usr/bin/docker exec -u ${RC_USER} ${RC_CONTAINER} tmux kill-session -t rc
 
 [Install]
 WantedBy=multi-user.target
