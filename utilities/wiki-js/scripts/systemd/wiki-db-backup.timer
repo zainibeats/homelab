@@ -1,0 +1,10 @@
+[Unit]
+Description=Dump wiki-js's database daily at 07:10
+
+[Timer]
+# Pinned to a timezone, because the host's clock may run in UTC; before the NAS's 07:15 snapshots.
+OnCalendar=*-*-* 07:10:00 America/Los_Angeles
+Persistent=true
+
+[Install]
+WantedBy=timers.target

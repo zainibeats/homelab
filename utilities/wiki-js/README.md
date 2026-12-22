@@ -28,7 +28,21 @@ Variables are documented in [`.env.example`](./.env.example).
 
 ## Data & Backups
 
-- `db-data` volume → `/var/lib/postgresql/data` - All wiki content lives in PostgreSQL. Back up with `pg_dump` or configure Wiki.js Git storage.
+- `db-data` volume → `/var/lib/postgresql/data` - All wiki content lives in PostgreSQL. Dumped daily by [`scripts/wiki-db-backup.sh`](./scripts/wiki-db-backup.sh), below.
+
+### Database backup
+
+The script runs `pg_dump` inside `wiki-db` (the credentials stay in the container), checks the dump finished, gzips it into a folder on the NAS and keeps the newest 14. It refuses to write unless the folder is on an NFS mount. A [systemd timer](./scripts/systemd/) runs it daily at 07:10 Pacific, before a 07:15 snapshot of that dataset.
+
+```bash
+sudo install -m 755 scripts/wiki-db-backup.sh /usr/local/bin/
+sudo install -m 644 scripts/systemd/wiki-db-backup.{service,timer} /etc/systemd/system/
+sudo systemctl edit --full wiki-db-backup.service   # set User= and BACKUP_DIR=
+sudo systemctl daemon-reload && sudo systemctl enable --now wiki-db-backup.timer
+sudo systemctl start wiki-db-backup.service && journalctl -u wiki-db-backup -n 5
+```
+
+Restore into an empty database: `gunzip -c <dump>.sql.gz | docker exec -i wiki-db sh -c 'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"'`, with the `wiki` container stopped.
 
 ## Troubleshooting
 
