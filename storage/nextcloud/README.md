@@ -49,7 +49,7 @@ Variables are documented in [`.env.example`](./.env.example).
 
 ### Database backup
 
-The script runs `mysqldump --single-transaction` inside `nextcloud-db` (the root password stays in the container), checks the dump finished, gzips it into a folder on the NAS and keeps the newest 14. It refuses to write unless the folder is on an NFS mount. A [systemd timer](./scripts/systemd/) runs it daily at 07:05 Pacific, before a 07:15 snapshot of that dataset.
+The script runs `mysqldump --single-transaction` inside `nextcloud-db` as Nextcloud's database user (the credentials stay in the container; the root password in the environment only applies when the database is first created), checks the dump finished, gzips it into a folder on the NAS and keeps the newest 14. It refuses to write unless the folder is on an NFS mount. A [systemd timer](./scripts/systemd/) runs it daily at 07:05 Pacific, before a 07:15 snapshot of that dataset.
 
 ```bash
 sudo install -m 755 scripts/nextcloud-db-backup.sh /usr/local/bin/
@@ -59,7 +59,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now nextcloud-db-backup.
 sudo systemctl start nextcloud-db-backup.service && journalctl -u nextcloud-db-backup -n 5
 ```
 
-Restore: `gunzip -c <dump>.sql.gz | docker exec -i nextcloud-db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -u root "$MYSQL_DATABASE"'`, with Nextcloud in maintenance mode (`docker exec -u www-data nextcloud php occ maintenance:mode --on`).
+Restore: `gunzip -c <dump>.sql.gz | docker exec -i nextcloud-db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"'`, with Nextcloud in maintenance mode (`docker exec -u www-data nextcloud php occ maintenance:mode --on`).
 
 ## Troubleshooting
 

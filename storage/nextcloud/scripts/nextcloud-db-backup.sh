@@ -23,8 +23,10 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 name="nextcloud-$(date -u +%Y%m%dT%H%M%SZ).sql"
 
-# The root password stays inside the container: read from its own environment.
-docker exec "$container" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqldump --single-transaction --default-character-set=utf8mb4 -u root "$MYSQL_DATABASE"' > "$tmp/$name"
+# Dump as Nextcloud's own database user: the root password in the environment only
+# applies when the database is first created, so it can go stale. The credentials stay
+# inside the container. --no-tablespaces avoids needing the global PROCESS privilege.
+docker exec "$container" sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysqldump --single-transaction --no-tablespaces --default-character-set=utf8mb4 -u "$MYSQL_USER" "$MYSQL_DATABASE"' > "$tmp/$name"
 tail -n 5 "$tmp/$name" | grep -q '^-- Dump completed' || fail "dump is incomplete"
 gzip "$tmp/$name"
 
