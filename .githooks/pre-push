@@ -1,0 +1,46 @@
+#!/bin/sh
+# Refuse a push whose new commits hold a secret gitleaks recognizes, or anything on
+# this machine's private list. Enable once per clone: git config core.hooksPath .githooks
+# Bypass only on the owner's say-so: git push --no-verify
+PATH="$HOME/bin:$PATH"
+# One fixed string per line (an address, a hostname, a domain); "#" starts a comment line.
+list="${HOMELAB_PRIVATE_LIST:-$HOME/.config/homelab/private-list}"
+
+command -v gitleaks >/dev/null || { echo "pre-push: gitleaks not installed; refusing to push" >&2; exit 1; }
+patterns=""
+if [ -f "$list" ]; then
+  # An empty line would match everything, so drop blanks, comments and CRs.
+  patterns=$(tr -d '\r' < "$list" | grep -vE '^[[:space:]]*(#|$)')
+fi
+[ -n "$patterns" ] || echo "pre-push: no private list at $list; checking for secrets only" >&2
+
+remote="$1"
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in *[!0]*) ;; *) continue ;; esac   # deleting a branch
+  case "$remote_sha" in
+    *[!0]*) range="$remote_sha..$local_sha" ;;
+    *) range="$local_sha --not --remotes=$remote" ;;    # new branch: commits the remote doesn't have
+  esac
+
+  if ! gitleaks git --no-banner --redact --log-level warn --log-opts="$range" >&2; then
+    echo "pre-push: gitleaks found a possible secret in $local_ref; push refused" >&2
+    status=1
+  fi
+
+  [ -n "$patterns" ] || continue
+  # Added lines, file names and subjects only, so a commit that removes a match can be pushed.
+  # shellcheck disable=SC2086  # $range is several arguments on purpose
+  if ! new=$(git log -p -U0 --no-color --no-ext-diff --format='+%s' $range); then
+    echo "pre-push: can't read the new commits in $local_ref; push refused" >&2
+    status=1
+    continue
+  fi
+  hits=$(printf '%s\n%s\n' "+$remote_ref" "$new" | grep '^+' | grep -ciF -e "$patterns")
+  if [ "$hits" -gt 0 ]; then
+    # The matched text stays out of the output: agents read it.
+    echo "pre-push: $hits new line(s) in $local_ref match the private list; push refused" >&2
+    status=1
+  fi
+done
+exit $status
