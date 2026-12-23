@@ -88,6 +88,14 @@
       register: merge
       changed_when: "'Already up to date' not in merge.stdout"
 
+    # Compose's dry run fails on an image the host doesn't have yet.
+    - name: Pull missing images
+      ansible.builtin.command: env -u HOSTNAME -u TZ docker compose pull --policy missing --ignore-buildable
+      args:
+        chdir: "{{ stack_dir }}"
+      register: pull
+      changed_when: "'Pulled' in pull.stderr"
+
     # Shells that export HOSTNAME or TZ would override .env (docs/DEPLOYING.md).
     # In --check this runs against the current commit, before the fast-forward.
     - name: Dry-run compose

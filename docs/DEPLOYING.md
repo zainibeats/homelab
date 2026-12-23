@@ -14,7 +14,7 @@ Hosts run each stack straight from their clone, and the stacks bind-mount gitign
 
 ## Deploying a stack
 
-[`deploy-stack.yml`](../ansible/server-admin/playbooks/deploy-stack.yml) runs the checks above and deploys one stack. It refuses unless the clone is on `main` with no tracked changes and `main` overwrites no untracked or ignored file. Then it fast-forwards, dry-runs compose without `HOSTNAME` and `TZ`, and runs `up -d --wait`, failing if a container isn't running or healthy within 3 minutes. Set `homelab_clone` and `homelab_clone_owner` in `hosts.yml` first ([example](../ansible/server-admin/inventory/hosts.example.yml)).
+[`deploy-stack.yml`](../ansible/server-admin/playbooks/deploy-stack.yml) runs the checks above and deploys one stack. It refuses unless the clone is on `main` with no tracked changes and `main` overwrites no untracked or ignored file. Then it fast-forwards, pulls missing images, dry-runs compose without `HOSTNAME` and `TZ`, and runs `up -d --wait`, failing if a container isn't running or healthy within 3 minutes. Set `homelab_clone` and `homelab_clone_owner` in `hosts.yml` first ([example](../ansible/server-admin/inventory/hosts.example.yml)).
 
 ```bash
 cd ansible/server-admin
