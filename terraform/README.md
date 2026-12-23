@@ -7,3 +7,4 @@ Terraform configurations, grouped by provider. Run them from a workstation or a 
 - **[Ollama AWS Hybrid](./aws/ollama-aws-hybrid/README.md)** - Terraform-managed AWS EC2 host for the hybrid Ollama deployment (frozen portfolio project, not deployed)
 - **[Proxmox AI Box](./proxmox/ai-box/README.md)** - Proxmox VM with GPU passthrough for local LLMs (Unsloth Studio) and the agents
 - **[Proxmox Debian VM](./proxmox/debian-vm/README.md)** - Terraform configurations for Proxmox VM management
+- **[Proxmox k3s Lab](./proxmox/k3s-lab/README.md)** - OpenTofu for the k3s lab cluster VMs on Proxmox
