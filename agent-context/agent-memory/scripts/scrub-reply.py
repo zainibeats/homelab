@@ -77,8 +77,14 @@ def scrub(text: str, domains: list[str], aliases: dict[str, str] | None = None) 
     # NAME=value, or NAME: value with a space (YAML), on one line. Not image:tag
     # (valkey:8), not an empty NAME= followed by the next line, not public keys.
     sub(r"\b(?![A-Za-z0-9_-]*PUBLIC)([A-Za-z_][A-Za-z0-9_-]*(?:TOKEN|KEY|SECRET|PASSWORD)[A-Za-z0-9_-]*)"
-        r"(?:[ \t]*=[ \t]*|:[ \t]+)(?=\S)(\S+)",
+        r"[\"']?(?:[ \t]*=[ \t]*|:[ \t]+)(?=\S)(\S+)",
         r"\1=[REDACTED:secret]", "secret", re.IGNORECASE)
+    # The bare word too (password: x). Not a bare "key", which is common in prose.
+    sub(r"(?<![\w-])(password|passwd|passphrase|secret|token)"
+        r"[\"']?(?:[ \t]*=[ \t]*|:[ \t]+)(?=\S)(?!\[REDACTED)(\S+)",
+        r"\1=[REDACTED:secret]", "secret", re.IGNORECASE)
+    # Logins in URLs (postgres://user:password@host)
+    sub(r"(?<=://)[^\s/@:]*:[^\s/@]+@", "[REDACTED:secret]@", "secret")
 
     # 3. MAC addresses, colon- or hyphen-separated
     sub(r"\b[0-9A-Fa-f]{2}([:-])(?:[0-9A-Fa-f]{2}\1){4}[0-9A-Fa-f]{2}\b", "[REDACTED:mac]", "mac")

@@ -237,6 +237,17 @@ class TestScrub(TestCase):
         self.assertNotIn("abc123", result)
         self.assertNotIn("xyz", result)
 
+    def test_bare_and_quoted_secret_names(self):
+        for text in ("password: hunter2", "Password=hunter2", "token: hunter2", "secret = hunter2",
+                     '{"password": "hunter2"}', '"api_key": "hunter2"',
+                     "postgres://app:hunter2@db/app", "redis://:hunter2@cache"):
+            result, counts = scrub(text, [])
+            self.assertNotIn("hunter2", result, text)
+            self.assertEqual(counts.get("secret"), 1, text)
+        for text in ("prints only key: value lines", "input tokens: 692K", "the password is stale",
+                     "https://example.org/a:b", "git@host:owner/repo"):
+            self.assertEqual(scrub(text, [])[0], text)
+
     def test_host_port_and_proto_port(self):
         result, counts = scrub("curl http://influxdb:8086/ping; ->8086/tcp", ["example.com"])
         self.assertNotIn("8086", result)
