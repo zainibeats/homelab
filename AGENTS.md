@@ -13,6 +13,7 @@
   - Never run git state-changing commands (`stash`, `checkout`, `reset`, etc.) on deployed clones; see [Deploying](./docs/DEPLOYING.md).
   - For root-owned live files, write `<file>.new`, show the diff, and let the user copy it in.
   - Follow [Commits](./docs/CONVENTIONS.md#commits).
+  - **Skills are read-only:** Don't edit files under `.agents/skills/`, directly or through symlinks (e.g. `~/.hermes/skills/`), unless Cheyenne asks for that change. Local agents propose changes in their reply or a note.
 
 ## Workflow
 1. **Analyze:** Read the necessary files and gather context before suggesting any changes.
