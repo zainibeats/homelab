@@ -12,6 +12,7 @@ SearXNG is a privacy-respecting, self-hosted metasearch engine that aggregates r
 
 ```bash
 cp .env.example .env
+cp docker-compose.example.yml docker-compose.yml
 # set SEARXNG_SECRET (openssl rand -hex 16), then:
 docker compose up -d
 ```
@@ -50,7 +51,7 @@ Everything else is in `core-config/settings.yml`.
 ## Routing & Ports
 
 - `search.${DOMAIN}` - Web UI through Traefik (`websecure`, `cloudflare` resolver).
-- `8086` → `8080` - Web UI on the host. Containers on `tmdb-net` use `searxng-core:8080`.
+- `SEARXNG_HOST_PORT` (default `8080`) → `8080` - Web UI on the host. Containers on `tmdb-net` use `searxng-core:8080`.
 - Networks: `searxng-net` (internal, with Valkey), external `traefik-proxy`, external `tmdb-net`.
 
 ## Data & Backups
@@ -62,4 +63,4 @@ Everything else is in `core-config/settings.yml`.
 ## Troubleshooting
 
 - `docker compose up` fails with "network tmdb-net declared as external, but could not be found": create it with `docker network create tmdb-net`.
-- Open WebUI web search returns nothing: confirm `json` is in `search.formats` and that Open WebUI uses port `8080`, not `8086`.
+- Open WebUI web search returns nothing: confirm `json` is in `search.formats` and that Open WebUI uses port `8080`, not the host port.
