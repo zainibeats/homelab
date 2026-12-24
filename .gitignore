@@ -44,8 +44,6 @@ terraform.tfvars
 **/searxng/docker-compose.yml
 /automation/agent-loop/.env
 /automation/agent-loop/rc-settings.json
-/automation/agent-loop/pi/models.json
-/automation/agent-loop/pi/settings.json
 /automation/vault-dashboard/.env
 /automation/local-worker/.env
 

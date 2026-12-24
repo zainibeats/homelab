@@ -1,6 +1,6 @@
 #!/bin/sh
 # Lets the agent-loop network reach Forgejo (HTTPS) and the LAN DNS servers, and
-# nothing else on the LAN. The internet and the host itself (Studio) stay reachable.
+# nothing else on the LAN. The internet stays reachable; UFW decides about the host itself.
 # Usage: firewall.sh start|stop   (run as root; the systemd unit calls it)
 # Settings: /etc/default/agent-loop-firewall
 #   FORGEJO_HOST=<forgejo hostname>

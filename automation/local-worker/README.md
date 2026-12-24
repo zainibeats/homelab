@@ -115,6 +115,8 @@ A reply the workstation pi writes reaches this VM through the vault's git sync, 
 
 See [`.env.example`](./.env.example) for the container and [`local-worker.env.example`](./local-worker.env.example) for the run script. The container gets only what the compose file mounts: the private docs and the briefs folder read-only, `keys/` and pi's config read-only, and `out/` writable. It has no Docker socket and no access to the repo or the rest of the vault, so pi can't write into the vault. Its reply reaches the vault only through the run script and the scrub door.
 
+pi's model entry ([`pi/models.example.json`](./pi/models.example.json)): `reasoning: true` with `thinkingFormat: "qwen-chat-template"` makes pi send `enable_thinking: false` at thinking level `off`. Without it, Studio's default (thinking on) spends the whole output budget on reasoning. `maxTokensField: "max_tokens"` stops pi sending `max_completion_tokens`, which non-OpenAI servers may ignore. Set `contextWindow` to the `max_context_length` that Studio's `/v1/models` reports; pi assumes 128000 otherwise. A model swap is a PR to the example plus the same edit to the live file.
+
 ## Routing & Ports
 
 No published ports. The worker must have no internet access: only Studio and the homelab hosts it reads.
@@ -139,3 +141,6 @@ Docker's own resolver answers DNS for the container from the host, so names stil
 ## Troubleshooting
 
 - After changing `ALLOW` or `WORKER_SUBNET`: `sudo systemctl restart local-worker-firewall`.
+- pi times out or can't connect: check the UFW rule above and `systemctl --user status unsloth-studio` (its log: `journalctl --user -u unsloth-studio`).
+- pi's replies are empty or cut off: the model spent its output on thinking. Check the model entry (see Configuration) and that `defaultThinkingLevel` is `off`.
+- Tool calls come back as plain text: this is the model's chat template. Try another quant or model in Studio.
