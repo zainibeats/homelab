@@ -1,6 +1,6 @@
 ---
 name: reflect
-description: Use when the user asks to reflect, learn from the session, or update memory, typically at the end of a session. Turns what the conversation established into proposed edits to the agent-memory vault.
+description: Propose agent-memory updates from this session. Use when the user asks to reflect, save what was learned or update memory.
 ---
 
 # Reflect

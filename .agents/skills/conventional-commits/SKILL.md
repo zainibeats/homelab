@@ -1,6 +1,6 @@
 ---
 name: conventional-commits
-description: Write git commit messages following the Conventional Commits specification. Use this whenever creating a commit, drafting a commit message, staging and committing changes, or when the user asks to "commit this" or "write a commit message" — even if they don't say "conventional commits" explicitly.
+description: Write Conventional Commits messages. Use for every commit or drafted commit message.
 ---
 
 # Conventional Commits
