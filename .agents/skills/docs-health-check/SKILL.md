@@ -1,6 +1,6 @@
 ---
 name: docs-health-check
-description: Audit and repair project documentation (README.md, .env.example, and similar docs) so it accurately reflects the current codebase — verifying directory structures, configuration files, installation steps, and internal links against what's actually on disk. Use this skill whenever the user asks for a "documentation health check" or "docs audit," asks whether docs are "up to date," "accurate," or "in sync" with the code, or asks you to review/update a README against the real project state.
+description: Audit and repair project documentation (README.md, .env.example, and similar docs) so it accurately reflects the current codebase — verifying directory structures, configuration files, installation steps, and internal links against what's actually on disk. Use this skill whenever the user asks for a "documentation health check" or "docs audit," asks whether docs are "up to date," "accurate," or "in sync" with the code, or asks you to review/update a README against the real project state. Also covers docs that describe running hosts, such as a service catalog or host map in a private docs repo.
 ---
 
 # Documentation Health Check
@@ -18,6 +18,18 @@ Audit project documentation against the real state of the code, and fix any drif
 7. **Report findings before editing** — list every inconsistency found, with the specific mismatch (e.g., "README says port 80, docker-compose.yml uses 8080"). Ask the user before making changes, unless they've already asked you to fix issues outright.
 8. **Apply fixes** — update the documentation to match the current state of the project, preserving its existing tone and formatting.
 9. **Re-verify** — after editing, re-run the relevant checks (steps 2–6) to confirm nothing was missed and no new inconsistency was introduced.
+
+## Docs that describe running hosts
+
+A service catalog or a host map has no code beside it, so check it against the hosts. Replace steps 2 to 6 above with these:
+
+1. **List the claims.** For each host, the services the docs place there, with exact names. If you can't read the docs yourself, have an agent that can report them, describing hosts by role.
+2. **List what runs.** Use a read-only survey of each host (for example the local worker's [`container-survey`](../../../automation/local-worker/README.md#jobs) job). It shows containers only: check native services, NAS apps and hosts it doesn't reach another way, or mark them "not checked".
+3. **Compare both ways.** Match stacks to their containers (a database or a VPN sidecar belongs to its stack), then list services that are documented but not running, and running but not documented.
+4. **Search for retired names**: services, hosts and accounts that were renamed or removed.
+5. **Confirm each mismatch a second way** before you report it, such as the stack's folder in this repo or the user. A stopped service isn't proof that its entry is wrong: a catalog may keep it on purpose, so ask before you remove one.
+
+Report hosts by role, without addresses, hostnames or ports. Fix the docs on a branch in their own repo.
 
 ## Rules
 
