@@ -35,11 +35,13 @@ Both call their task file a "brief", but they are separate paths.
 | | Code work | Ops work |
 |---|---|---|
 | For | Changes to this repo | Host-side checks and changes, private-docs lookups, anything that isn't a PR to this repo |
-| Worker | pi, through `pi_dispatch` | pi by default; [Hermes Agent](https://hermes-agent.nousresearch.com) (on standby) when the job needs host access that pi, in its container, lacks |
+| Worker | pi in this container, through `pi_dispatch` | pi in the [local worker](../local-worker/README.md) container by default; [Hermes Agent](https://hermes-agent.nousresearch.com) (on standby) when the job needs the agent VM's host, which the local worker can't reach |
 | Brief | `$WORKTREES_DIR/.briefs/<task>.md`, public (it goes in the PR) | `handoff/briefs/<ID>.md` in the agent-memory vault, private |
-| Started by | Claude, from the supervisor | Me, by hand: "do `handoff/briefs/<ID>.md`". No crons |
+| Started by | Claude, from the supervisor | Local worker: Claude, with a [run request](../local-worker/README.md#running-a-brief) that a systemd path unit picks up. Hermes: me, by hand ("do `handoff/briefs/<ID>.md`"). No crons |
 | Result | A diff in a worktree; Claude checks it and opens a PR | A reply file, `handoff/replies/<ID>.md`; Claude records it |
 | Procedure | [delegate-to-pi skill](../../.agents/skills/delegate-to-pi/SKILL.md) | [Briefs and replies](../../agent-context/agent-memory/README.md#briefs-and-replies) |
+
+Fixed read-only checks on the hosts need no brief and no model: Claude requests a [job](../local-worker/README.md#jobs), a reviewed script that the local worker container runs.
 
 ## Prerequisites
 
