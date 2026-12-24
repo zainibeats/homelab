@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Forgejo pre-receive hook: refuse new commits that hold a secret gitleaks recognizes.
+# Prints no details, because the pusher sees this output. Install: ../README.md, Leak check.
+set -o pipefail
+gitleaks=/data/leak-check/gitleaks
+
+added() {   # ref name, authors, messages, and every added line with its file name
+  echo "$ref" &&
+    git log --format='%an %ae %cn %ce%n%B' "$@" -- &&
+    git log --format= -p -U0 --text --no-renames --no-ext-diff --no-textconv --diff-merges=first-parent "$@" -- |
+    sed -n 's/^+//p'
+}
+
+while read -r _ new ref; do
+  [[ $new =~ ^0+$ ]] && continue   # deleting a ref
+  range=("$new")
+  git rev-parse -q --verify refs/heads/main >/dev/null && range+=(--not refs/heads/main)
+  if ! added "${range[@]}" 2>/dev/null | "$gitleaks" stdin --ignore-gitleaks-allow >/dev/null 2>&1; then
+    echo "leak-check: $ref refused (possible secret, or the check failed)" >&2
+    exit 1
+  fi
+done
