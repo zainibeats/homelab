@@ -88,7 +88,4 @@ An agent's PR description ends with a **Tested:** line (what was run, against wh
 
 ### Push checks
 
-`main` is mirrored to public GitHub, so [`.githooks/pre-push`](../.githooks/pre-push) refuses a push whose new commits contain:
-
-- **A secret** that [gitleaks](https://github.com/gitleaks/gitleaks) recognizes. Without gitleaks installed, every push is refused.
-- **Anything on the private list**, `~/.config/homelab/private-list` on the machine that pushes: one real address, hostname or domain per line, matched as plain text in any case. Without the list, only secrets are checked. Never commit the list.
+`main` is mirrored to public GitHub, so [`.githooks/pre-push`](../.githooks/pre-push) refuses a push whose new commits contain a secret that [gitleaks](https://github.com/gitleaks/gitleaks) recognizes. Without gitleaks installed, every push is refused.
