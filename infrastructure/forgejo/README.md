@@ -61,6 +61,27 @@ sudo systemctl enable --now forgejo-db-backup.timer
 
 Restore: stop the stack, `gunzip -c <backup>.db.gz > <DB_DIR>/forgejo.db` (owned by `USER_UID:USER_GID`), restore `DATA_DIR` from the matching snapshot if needed, start the stack, then run `docker exec -u git forgejo forgejo doctor check --all`. If SSH logins fail afterwards, run the "update the SSH authorized keys" task under Site administration → Monitoring → Cron tasks.
 
+## Leak check
+
+`main` of the homelab repo is mirrored to public GitHub, so a secret has to be stopped before Forgejo accepts it. [`leak-check/pre-receive`](./leak-check/pre-receive) is a server-side Git hook that runs [gitleaks](https://github.com/gitleaks/gitleaks) on every commit that isn't in `main` yet, and refuses the push, web edit or merge on a finding or if the check itself fails. It covers one repo, and the pusher can't skip it.
+
+Install on the host running the stack, as the user that owns `DATA_DIR`:
+
+1. Download gitleaks' `linux_x64` release and check it against the release's checksums file.
+2. Copy both files in (`DATA_DIR` as in `.env`; the owner and repo folder names are lowercase):
+
+   ```bash
+   mkdir -p <DATA_DIR>/leak-check
+   install -m 755 gitleaks <DATA_DIR>/leak-check/gitleaks
+   install -m 755 leak-check/pre-receive <DATA_DIR>/git/repositories/<owner>/<repo>.git/hooks/pre-receive.d/leak-check
+   ```
+
+3. Push a throwaway branch holding a made-up token that gitleaks recognizes, and check that it's refused with `leak-check: ... refused`. Then push a clean one and check that it's accepted.
+
+No restart is needed. Forgejo silently skips a hook that is missing or not executable, so repeat step 3 after a Forgejo upgrade, a restore or a move of `DATA_DIR`.
+
+If a push is refused, scan the branch locally to see why: `gitleaks git --redact --log-opts="origin/main..HEAD"`. Remove the secret from the commit that added it; a later commit that deletes it isn't enough. The local scan misses two things the hook catches: secrets in commit messages, and lines marked `gitleaks:allow`.
+
 ## Troubleshooting
 
 - Permission errors on startup: `DATA_DIR` and `DB_DIR` must be owned by `USER_UID:USER_GID`. NFS with root squash ignores `chown` from the client, so set ownership on the NAS.
