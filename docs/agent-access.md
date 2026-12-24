@@ -42,7 +42,7 @@ The playbook creates `/srv/homelab` (`root:homelab`, `2775`) but leaves it empty
 
 ## Agent VMs (manual, not in Ansible)
 
-- Agents belong on the agent VM (ai-box): the [local worker](../automation/local-worker/README.md) (pi in its own container, started by a run request from the supervisor) and Hermes natively, started by hand. The pi inside the agent-loop supervisor container is Claude Code's own helper. **An agent running under a user that holds admin or `ansible` keys isn't limited by `agent`**, for example one installed on the admin's workstation: it has that user's keys and docker access.
+- Agents belong on the agent VM (ai-box): the [local worker](../automation/local-worker/README.md) (pi in its own container, started by a run request from the supervisor) and Hermes natively, started by hand. **An agent running under a user that holds admin or `ansible` keys isn't limited by `agent`**, for example one installed on the admin's workstation: it has that user's keys and docker access.
 - Each VM holds only its own agent key. No `ansible` key, no admin keys.
 
 ## Proxmox API (read-only token)

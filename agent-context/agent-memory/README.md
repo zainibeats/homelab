@@ -40,7 +40,6 @@ What the scripts rely on:
 | | homelab repo | agent-memory | Everything symlinked (private docs, personal vault, others) |
 |---|---|---|---|
 | **Local agents** on the host (Hermes, or pi outside a container) | full | only the brief it's given, and its reply | full |
-| **pi inside the agent-loop container** | read/write | only the brief it's given, and its reply | none |
 | **Claude Code** (in a container) | read/write | read/write | none |
 
 A local agent could read the whole vault, but by contract it doesn't (see below).
@@ -54,7 +53,7 @@ Claude Code keeps the memory. A local agent gets one self-contained brief per jo
 - IDs are `YYYYMMDD-N`, today's UTC date plus a counter, never reused.
 - On the agent VM, Claude Code starts the [local worker](../../automation/local-worker/README.md) on a brief with a run request, `handoff/runs/<ID>`. I start the others by hand ("do `handoff/briefs/<ID>.md`"): Hermes, for jobs on the agent VM's host, and pi on the workstation. Claude Code then records the result and deletes the brief and the reply.
 
-Nothing else starts a local agent on a brief: no crons or timers. Code changes to this repo take a different path: Claude Code dispatches pi into a worktree and opens a PR, with no vault brief. See [Two ways Claude delegates](../../automation/agent-loop/README.md#two-ways-claude-delegates).
+Nothing else starts a local agent on a brief: no crons or timers. Code changes to this repo take a different path: Claude Code makes them itself in a worktree and opens a PR, with no vault brief. See [Who does what](../../automation/agent-loop/README.md#who-does-what).
 
 ## Scripts
 

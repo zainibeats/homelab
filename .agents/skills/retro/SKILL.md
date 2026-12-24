@@ -24,7 +24,7 @@ Reflect and retro differ in their output: reflect saves facts and decisions to t
 - **Checks**: a mistake a test, linter, script or the reply scrubber could have caught. Check first whether such a check exists and is wired in.
 - **Conventions**: a violation of `docs/CONVENTIONS.md`, a convention it lacks, or one that is unclear. Mechanical ones become checks.
 - **Steering files**: `AGENTS.md` files and skills that are too long, repeat another file, or hold a line that changed nothing this session.
-- **Delegation**: a pi dispatch or local-agent brief that needed follow-ups, left stray files, or reported something untrue. The fix goes in `delegate-to-pi` or the vault's brief template.
+- **Delegation**: a local-agent brief that needed follow-ups, left stray files, or reported something untrue. The fix goes in the vault's brief template.
 - **Navigation**: something that took long to find. Add a pointer where the agent looked first.
 - **Vocabulary**: a term that caused confusion or two names for one thing. Fix it in the vault's `GLOSSARY.md`.
 - **Tool economy**: a slow or costly tool call, or a tool used where a cheaper one would do.
@@ -34,9 +34,9 @@ Reflect and retro differ in their output: reflect saves facts and decisions to t
 
 ```
 Retro (nothing changed yet):
-1. [Checks] pi left an untracked helper script in two dispatches.
-   Fix: delegate-to-pi step 4 fails the review if `git status` shows files the brief didn't name.
-   Where: repo PR.
+1. [Delegation] The local worker looped on an empty log search.
+   Fix: the brief template says to report an empty result and move on.
+   Where: vault.
 2. [Vocabulary] "pi" was read as the Raspberry Pi.
    Fix: GLOSSARY.md entry "the Pi" with _Avoid_: pi (for the host).
    Where: vault.
