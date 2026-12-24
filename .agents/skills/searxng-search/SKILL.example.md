@@ -1,6 +1,6 @@
 ---
 name: searxng-search
-description: Search the web via the local SearXNG instance with curl. Use when you need current information or web results.
+description: Search the web through the local SearXNG instance. Use when you need current information.
 ---
 
 # SearXNG Search

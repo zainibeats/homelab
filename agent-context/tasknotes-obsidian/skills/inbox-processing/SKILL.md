@@ -1,6 +1,6 @@
 ---
 name: inbox-processing
-description: "Parse and process notes in the 0-Inbox folder. This skill analyzes quick captures to determine if they belong to existing tasks, notes, or need to be created as new tasks/notes. It prioritizes finding existing relevant content before suggesting new creations."
+description: Turn quick captures in the vault's 0-Inbox folder into tasks and notes. Use when asked to process the inbox.
 metadata:
   version: "1.0"
 ---

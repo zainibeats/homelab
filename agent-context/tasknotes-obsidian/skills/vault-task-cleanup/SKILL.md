@@ -1,6 +1,6 @@
 ---
 name: vault-task-cleanup
-description: Use when asked to clean up, triage, tidy, or audit TaskNotes tasks. Finds tasks with missing or invalid statuses, empty open tasks, done tasks not yet archived, tasks with no tags or project links, and near-duplicate tasks, then asks the user to Update Status, Archive, Delete, or Ignore each one. Do not use for creating or editing single tasks; that belongs to the tasknotes skill.
+description: Audit TaskNotes for stale, empty, duplicate or badly tagged tasks. Use when asked to clean up or triage tasks. For single tasks, use tasknotes.
 ---
 
 # Vault Task Cleanup

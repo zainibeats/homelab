@@ -1,6 +1,6 @@
 ---
 name: service-removal
-description: Guides the agent through the complete decommissioning of a service or feature from the homelab environment. This includes identifying all references in configuration files (Docker Compose, environment variables, networking), purging them, and performing a final documentation audit to ensure no "ghost" references remain. Use this skill when a service is being retired or removed from the infrastructure.
+description: Remove a service or feature and every reference to it. Use when retiring something from the homelab.
 ---
 
 # Service Removal

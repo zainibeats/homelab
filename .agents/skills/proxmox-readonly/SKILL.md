@@ -1,6 +1,6 @@
 ---
 name: proxmox-readonly
-description: Query the Proxmox API read-only for node, VM and storage status via scripts/pve.sh. Use when you need to check host or guest health without touching anything.
+description: Query the Proxmox API read-only. Use to check node, VM or storage status.
 ---
 
 # Proxmox Read-Only Queries

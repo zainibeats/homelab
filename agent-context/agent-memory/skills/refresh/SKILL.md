@@ -1,6 +1,6 @@
 ---
 name: refresh
-description: Use when the user asks to refresh, clean up, prune or fact-check the agent-memory vault. Finds duplicated, stale and finished material, condenses it, and writes a fact-check brief for what only a local agent can verify.
+description: Prune and fact-check the agent-memory vault. Use when the user asks to refresh or clean up the vault.
 ---
 
 # Refresh

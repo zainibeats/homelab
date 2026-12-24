@@ -1,6 +1,6 @@
 ---
 name: docs-health-check
-description: Audit and repair project documentation (README.md, .env.example, and similar docs) so it accurately reflects the current codebase — verifying directory structures, configuration files, installation steps, and internal links against what's actually on disk. Use this skill whenever the user asks for a "documentation health check" or "docs audit," asks whether docs are "up to date," "accurate," or "in sync" with the code, or asks you to review/update a README against the real project state. Also covers docs that describe running hosts, such as a service catalog or host map in a private docs repo.
+description: Audit docs against the code or the running hosts, and fix drift. Use for a docs audit, or to check whether a README, service catalog or host map is up to date.
 ---
 
 # Documentation Health Check

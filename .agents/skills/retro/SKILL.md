@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Use when the user asks for a retro or retrospective on a session. Proposes changes to the agents' environment (checks, steering files, skills, briefs, access) so future sessions go better. For what was learned about the user or the homelab, use reflect instead.
+description: Propose changes to the agents' environment after a session. Use when the user asks for a retro. To save facts to memory, use reflect.
 disable-model-invocation: true
 ---
 

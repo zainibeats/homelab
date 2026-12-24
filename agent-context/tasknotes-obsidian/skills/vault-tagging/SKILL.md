@@ -1,6 +1,6 @@
 ---
 name: vault-tagging
-description: Use when adding, changing, or auditing tags on notes in the Obsidian vault, when a note needs topic tags so it clusters in Graph View, or when asked which tag to use for a topic. Do not use for task schema, statuses, or PARA filing; those belong to the tasknotes and inbox-processing skills.
+description: Add, change or audit topic tags on vault notes. Use when a note needs tags or the user asks which tag fits. Not for task statuses or filing.
 ---
 
 # Vault Tagging
