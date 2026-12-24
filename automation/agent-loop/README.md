@@ -156,9 +156,7 @@ docker exec -it -u agent agent-supervisor bash -c '
 
 The `insteadOf` line matters when the host uses an SSH remote for the shared clone: the container may only reach Forgejo's HTTPS, so it rewrites SSH URLs to HTTPS in its own git config and leaves the clone's remote alone.
 
-Last, the repo's [pre-push hook](../../docs/CONVENTIONS.md#push-checks) needs gitleaks. Download the `linux_x64` release, check it against the release's checksums file, and put the binary in the container's `~/bin`.
-
-Forgejo has no CI runner (a dedicated runner VM wasn't worth its upkeep here), so turn Actions off on the Forgejo repo.
+Pushes are checked for secrets on the server, by Forgejo's [leak check](../../infrastructure/forgejo/README.md#leak-check), so the container needs no hook of its own. Forgejo has no CI runner (a dedicated runner VM wasn't worth its upkeep here), so turn Actions off on the Forgejo repo.
 
 The host clone's `origin` stays GitHub, which is where deployed clones pull from. Worktrees start from `forgejo/main` and push to `forgejo`. Commits are authored as the repo's owner, and their metadata becomes public through the mirror. PRs go through the Forgejo API, since `gh` only talks to GitHub (see [delegate-to-pi](../../.agents/skills/delegate-to-pi/SKILL.md)).
 
