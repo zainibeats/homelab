@@ -56,8 +56,10 @@ always need an explicit `-i inventory/prod/hosts.yml`.
 - `k3s_version`: pinned k3s release; use the same one in production.
 - `api_endpoint`: the first server's address.
 - `cluster_context`: kubeconfig context name.
-- `extra_server_args`: `--cluster-init` (embedded etcd, so servers can join
-  later) and `--disable servicelb` (MetalLB replaces it).
+- `extra_server_args`: not set. One server needs only k3s's defaults: the SQLite
+  datastore and the bundled ServiceLB. To add servers later, restart the first
+  with `--cluster-init`, which
+  [converts SQLite to embedded etcd](https://docs.k3s.io/datastore/ha-embedded).
 - `token`: omitted, so the first server generates one.
 - `lab_domain`: placeholder for the wildcard cert in a later step.
 
