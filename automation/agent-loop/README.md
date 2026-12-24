@@ -156,17 +156,9 @@ docker exec -it -u agent agent-supervisor bash -c '
 
 The `insteadOf` line matters when the host uses an SSH remote for the shared clone: the container may only reach Forgejo's HTTPS, so it rewrites SSH URLs to HTTPS in its own git config and leaves the clone's remote alone.
 
-Last, a [gitleaks](https://github.com/gitleaks/gitleaks) pre-push hook, so no push from the container carries a secret gitleaks recognizes. Download the `linux_x64` release, check it against the release's checksums file, and put the binary in the container's `~/bin`. Then:
+Pushes are checked for secrets on the server, by Forgejo's [leak check](../../infrastructure/forgejo/README.md#leak-check), so the container needs no hook of its own. Forgejo has no CI runner (a dedicated runner VM wasn't worth its upkeep here), so turn Actions off on the Forgejo repo.
 
-```bash
-docker exec -it -u agent agent-supervisor bash -c '
-  install -D -m 755 "$REPO_DIR/automation/agent-loop/pre-push" ~/.config/git/hooks/pre-push
-  git config --global core.hooksPath ~/.config/git/hooks'
-```
-
-The hook scans only the commits being pushed and refuses the push on a finding. `core.hooksPath` is in the container's git config only, so it doesn't change hooks for other users of the clone. Forgejo has no CI runner (a dedicated runner VM wasn't worth its upkeep here), so turn Actions off on the Forgejo repo.
-
-The host clone's `origin` stays GitHub, which is where deployed clones pull from. Worktrees start from `forgejo/main` and push to `forgejo`. Commits keep the bot's GitHub no-reply identity, because commit metadata becomes public through the mirror. PRs go through the Forgejo API, since `gh` only talks to GitHub (see [delegate-to-pi](../../.agents/skills/delegate-to-pi/SKILL.md)).
+The host clone's `origin` stays GitHub, which is where deployed clones pull from. Worktrees start from `forgejo/main` and push to `forgejo`. Commits are authored as the repo's owner, and their metadata becomes public through the mirror. PRs go through the Forgejo API, since `gh` only talks to GitHub (see [delegate-to-pi](../../.agents/skills/delegate-to-pi/SKILL.md)).
 
 ## Configuration
 

@@ -52,9 +52,9 @@ Claude Code keeps the memory. A local agent gets one self-contained brief per jo
 - `handoff/briefs/<ID>.md`: Claude Code writes one per job, with the goal, the context for that job, rules, exact steps and the reply format. Addresses and hostnames stay out: the brief points to the private docs or a quick check instead. The template is in the vault's `AGENTS.md`.
 - `handoff/outbox/<ID>.md`: the local agent creates it once, when done or blocked, and writes nothing else in the vault. The [scrub door](../../automation/local-worker/README.md#the-scrub-door) moves it, scrubbed, to `handoff/replies/<ID>.md`. Claude Code reads only `replies/`.
 - IDs are `YYYYMMDD-N`, today's UTC date plus a counter, never reused.
-- I start the local agent by hand: "do `handoff/briefs/<ID>.md`". pi is the default. Hermes runs on the agent VM's host for jobs that the containerized pi there can't do. Claude Code then records the result and deletes the brief and the reply.
+- On the agent VM, Claude Code starts the [local worker](../../automation/local-worker/README.md) on a brief with a run request, `handoff/runs/<ID>`. I start the others by hand ("do `handoff/briefs/<ID>.md`"): Hermes, for jobs on the agent VM's host, and pi on the workstation. Claude Code then records the result and deletes the brief and the reply.
 
-There are no crons, timers or file-triggered runs for local agents. Code changes to this repo take a different path: Claude Code dispatches pi into a worktree and opens a PR, with no vault brief. See [Two ways Claude delegates](../../automation/agent-loop/README.md#two-ways-claude-delegates).
+Nothing else starts a local agent on a brief: no crons or timers. Code changes to this repo take a different path: Claude Code dispatches pi into a worktree and opens a PR, with no vault brief. See [Two ways Claude delegates](../../automation/agent-loop/README.md#two-ways-claude-delegates).
 
 ## Scripts
 
