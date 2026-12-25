@@ -9,6 +9,7 @@
 ## Setup
 
 ```bash
+cp .env.example .env   # optional: set HA_BACKUP_DIR
 docker compose up -d
 ```
 
@@ -16,12 +17,12 @@ Open `http://<host>:8123` and complete onboarding.
 
 ## Configuration
 
-There is no `.env` file. `TZ` (`America/Los_Angeles`) is set in the compose file. Everything else is configured in the web UI or in YAML under `./config`.
+`HA_BACKUP_DIR` is documented in [`.env.example`](./.env.example). `TZ` (`America/Los_Angeles`) is set in the compose file. Everything else is configured in the web UI or in YAML under `./config`.
 
 ## Routing & Ports
 
 - `network_mode: host` - Home Assistant listens directly on the host at `8123`.
-- The Application Server's Traefik routes it through the file-based config in `networking/traefik/config/dynamic/application-server.yml`.
+- The Application Server's Traefik routes it through a file-based route ([`application-server.example.yml`](../../networking/traefik/config/dynamic.example/application-server.example.yml)).
 
 ## Data & Backups
 

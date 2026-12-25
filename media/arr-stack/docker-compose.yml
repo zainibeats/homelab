@@ -7,7 +7,7 @@ services:
     cap_add:
       - NET_ADMIN
     devices:
-      - /dev/net/tun:/dev/net/tun # If running on an LXC see readme for more info.
+      - /dev/net/tun:/dev/net/tun
     networks:
       servarrnetwork:
         ipv4_address: 172.69.0.2
@@ -48,7 +48,7 @@ services:
         start_period: 20s
         timeout: 10s
 
-# See the 'qBittorrent Stalls with VPN Timeout' section for more information.
+  # Restarts qBittorrent when it turns unhealthy (README, Troubleshooting).
   deunhealth:
     image: qmcgaw/deunhealth
     container_name: deunhealth

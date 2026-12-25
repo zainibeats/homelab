@@ -44,7 +44,7 @@ Find each provider's settings in the [Gluetun wiki](https://github.com/qdm12/glu
 
 Variables are documented in [`.env.example`](./.env.example).
 
-Fixed in the compose file: Brave with an NVENC H.264 pipeline at `1920x1080@30`, multiuser auth, WebRTC ports `52000-52100`, ICE-lite.
+Fixed in the compose file: Brave on a `1920x1080` desktop, streamed with an NVENC H.264 pipeline at 25 fps, multiuser auth, WebRTC ports `52000-52100`, ICE-lite.
 
 ## Routing & Ports
 
@@ -52,7 +52,7 @@ Neko shares Gluetun's network namespace, so Gluetun publishes its ports:
 
 - `8880` → `8080` - Neko web interface.
 - `52000-52100/udp` - WebRTC media.
-- The Application Server's Traefik reaches Neko through the file-based routes in `networking/traefik/config/dynamic/application-server.yml`.
+- The Application Server's Traefik reaches Neko through a file-based route ([`application-server.example.yml`](../../networking/traefik/config/dynamic.example/application-server.example.yml)).
 
 ## Data & Backups
 

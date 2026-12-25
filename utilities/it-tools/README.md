@@ -17,7 +17,7 @@ All tools are available immediately, with no login.
 
 ## Configuration
 
-Variables are documented in [`.env.example`](./.env.example). The compose file loads `.env` (`env_file`), so the file must exist even though the app itself needs no settings.
+Variables are documented in [`.env.example`](./.env.example).
 
 ## Routing & Ports
 
@@ -31,4 +31,4 @@ None. The app is stateless.
 
 ## Troubleshooting
 
-- `docker compose up` fails with "env file not found": run `cp .env.example .env`.
+None.
