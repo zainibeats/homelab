@@ -59,7 +59,7 @@ After the merge, remove the worktree (`git worktree remove`) and delete the bran
 
 ## Prerequisites
 
-- Docker Engine with Compose and the NVIDIA Container Toolkit. Unsloth Studio must be installed for the admin user and have an API key (Studio: avatar → Settings → API).
+- Docker Engine with Compose. Unsloth Studio must be installed for the admin user and have an API key (Studio: avatar → Settings → API).
 - A [contagent](https://github.com/zainibeats/contagent) image the VM can pull or has built.
 - A clone of this repo and of the agent-memory vault on the VM. The repo clone must be on a clean `main`.
 - The repo on a Forgejo server, mirrored to GitHub, and a Forgejo account for the agent (Setup, step 5).
@@ -68,10 +68,9 @@ After the merge, remove the worktree (`git worktree remove`) and delete the bran
 
 Run these on the VM as the admin user, from this folder unless noted.
 
-**1. GPU and directories**
+**1. Directories**
 
 ```bash
-sudo docker run --rm --gpus all debian:trixie-slim nvidia-smi
 sudo mkdir -p /srv/agent/{worktrees,home/bin}
 sudo chown -R "$USER:$USER" /srv/agent
 ```
