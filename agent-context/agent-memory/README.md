@@ -49,7 +49,7 @@ A local agent could read the whole vault, but by contract it doesn't (see below)
 Claude Code keeps the memory. A local agent gets one self-contained brief per job and reports back, without reading the vault.
 
 - `handoff/briefs/<ID>.md`: Claude Code writes one per job, with the goal, the context for that job, rules, exact steps and the reply format. Addresses and hostnames stay out: the brief points to the private docs or a quick check instead. The template is in the vault's `AGENTS.md`.
-- `handoff/outbox/<ID>.md`: the local agent creates it once, when done or blocked, and writes nothing else in the vault. The [scrub door](../../automation/local-worker/README.md#the-scrub-door) moves it, scrubbed, to `handoff/replies/<ID>.md`. Claude Code reads only `replies/`.
+- `handoff/outbox/<ID>.md`: the local agent creates it once, when done or blocked, and writes nothing else in the vault. The [scrub door](../../automation/local-worker/README.md#the-scrub-door) moves it, scrubbed, to `handoff/replies/` under the same name (the local worker's end in `-local-worker.md`). Claude Code reads only `replies/`.
 - IDs are `YYYYMMDD-N`, today's UTC date plus a counter, never reused.
 - On the agent VM, Claude Code starts the [local worker](../../automation/local-worker/README.md) on a brief with a run request, `handoff/runs/<ID>`. I start the others by hand ("do `handoff/briefs/<ID>.md`"): Hermes, for jobs on the agent VM's host, and pi on the workstation. Claude Code then records the result and deletes the brief and the reply.
 
@@ -65,7 +65,7 @@ Nothing else starts a local agent on a brief: no crons or timers. Code changes t
   systemctl --user enable --now agent-memory-sync.timer
   ```
 
-- [`oci-notes-sync.sh`](./scripts/oci-notes-sync.sh): one-way copy of the OCI host's notes (the private `oci-notes` GitHub repo) into the vault's `mirrors/oci/`, with frontmatter added. It runs before the sync on the one host that mirrors them, through a [drop-in](./scripts/systemd/agent-memory-sync.service.d/oci-notes.conf), so the vault sync commits the result; a failed copy never blocks the sync. The copy is read-only: if it changed since the last run, the script skips and writes one `handoff/replies/sync-oci-<time>.md` warning. Deleting the state file (`~/.local/state/oci-notes-sync/sha256`) lets the next run overwrite the edits. Install, with a read-only deploy key on `oci-notes`:
+- [`oci-notes-sync.sh`](./scripts/oci-notes-sync.sh): one-way copy of the OCI host's notes (the private `oci-notes` GitHub repo) into the vault's `mirrors/oci/`, with frontmatter added. It runs before the sync on the one host that mirrors them, through a [drop-in](./scripts/systemd/agent-memory-sync.service.d/oci-notes.conf), so the vault sync commits the result; a failed copy never blocks the sync. The copy is read-only: if it changed since the last run, the script skips and writes one `handoff/outbox/sync-oci-<time>.md` warning, which reaches `replies/` through the scrub door. Deleting the state file (`~/.local/state/oci-notes-sync/sha256`) lets the next run overwrite the edits. Install, with a read-only deploy key on `oci-notes`:
 
   ```bash
   git clone -c core.sshCommand="ssh -i ~/.ssh/oci_notes_deploy -o IdentitiesOnly=yes" git@github.com:<owner>/oci-notes.git ~/repos/oci-notes

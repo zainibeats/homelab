@@ -2,7 +2,7 @@
 # One-way copy of the OCI host's notes (GitHub repo oci-notes, main) into the vault's
 # mirrors/oci/. Runs before agent-memory-sync.sh (ExecStartPre), which commits the result.
 # The vault copy is read-only: if it changed since the last copy, skip, and warn once
-# with a file in handoff/replies/. To discard vault edits, delete the state file.
+# with a file in handoff/outbox/ (the scrub door publishes it in replies/). To discard vault edits, delete the state file.
 set -euo pipefail
 
 src="$HOME/repos/oci-notes"   # clone using a read-only deploy key (core.sshCommand)
@@ -18,8 +18,9 @@ git -C "$src" pull -q --ff-only
 
 if [ -s "$sums" ] && ! (cd "$dst" && sha256sum --quiet -c "$sums" >/dev/null 2>&1); then
   if [ ! -e "$warned" ]; then
+    mkdir -p "$vault/handoff/outbox"
     printf '# OCI notes sync skipped\n\nThe vault copy in `mirrors/oci/` changed since the last sync, so it was not overwritten. Edit the notes in oci-notes instead. To discard the vault edits, delete `%s` and the next run overwrites them.\n' "$sums" \
-      >"$vault/handoff/replies/sync-oci-$(date -u +%Y%m%d-%H%M).md"
+      >"$vault/handoff/outbox/sync-oci-$(date -u +%Y%m%d-%H%M).md"
     touch "$warned"
   fi
   exit 0
