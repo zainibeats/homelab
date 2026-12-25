@@ -1,74 +1,90 @@
 variable "proxmox_endpoint" {
-  type = string
+  type        = string
+  description = "Proxmox VE API endpoint, e.g. https://pve.example.lan:8006/."
 }
 
 variable "proxmox_api_token" {
-  type      = string
-  sensitive = true
+  type        = string
+  description = "Proxmox API token in the form user@realm!tokenid=secret."
+  sensitive   = true
 }
 
 variable "proxmox_insecure" {
-  type    = bool
-  default = true
+  type        = bool
+  description = "Skip TLS verification for self-signed Proxmox certificates."
+  default     = true
 }
 
 variable "node_name" {
-  type = string
+  type        = string
+  description = "Proxmox node that hosts the lab VMs."
 }
 
 variable "template_vm_id" {
-  type = number
+  type        = number
+  description = "VM ID of the cloud-init ready Debian 13 (generic image) template to clone."
 }
 
 variable "disk_interface" {
-  type    = string
-  default = "scsi0"
+  type        = string
+  description = "Boot disk interface. Must match the template's disk (e.g. scsi0 or virtio0)."
+  default     = "scsi0"
 }
 
 variable "vm_datastore_id" {
-  type    = string
-  default = "local-lvm"
+  type        = string
+  description = "Datastore for VM disks and cloud-init drives."
+  default     = "local-lvm"
 }
 
 variable "network_bridge" {
-  type    = string
-  default = "vmbr0"
+  type        = string
+  description = "Network bridge for the VM NICs."
+  default     = "vmbr0"
 }
 
 variable "vlan_id" {
-  type    = number
-  default = null
+  type        = number
+  description = "VLAN tag for the VM NICs. Leave null if the bridge is already on the homelab VLAN."
+  default     = null
 }
 
 variable "ipv4_gateway" {
-  type = string
+  type        = string
+  description = "IPv4 default gateway."
 }
 
 variable "dns_servers" {
-  type = list(string)
+  type        = list(string)
+  description = "DNS servers configured via cloud-init."
 }
 
 variable "admin_username" {
-  type    = string
-  default = "debian"
+  type        = string
+  description = "User created by cloud-init; Ansible connects as this user."
+  default     = "debian"
 }
 
 variable "public_key_path" {
-  type    = string
-  default = "~/.ssh/id_ed25519.pub"
+  type        = string
+  description = "SSH public key injected via cloud-init."
+  default     = "~/.ssh/id_ed25519.pub"
 }
 
 variable "qemu_agent_enabled" {
-  type    = bool
-  default = false
+  type        = bool
+  description = "Enable the QEMU guest agent. Set true only if the template has qemu-guest-agent installed or after the Ansible base playbook has installed it, otherwise apply waits for the agent until it times out."
+  default     = false
 }
 
 variable "start_on_boot" {
-  type    = bool
-  default = false
+  type        = bool
+  description = "Start the lab VMs when the Proxmox host boots."
+  default     = false
 }
 
 variable "nodes" {
+  description = "Lab cluster nodes, keyed by VM name (also the hostname)."
   type = map(object({
     vm_id     = number
     role      = string

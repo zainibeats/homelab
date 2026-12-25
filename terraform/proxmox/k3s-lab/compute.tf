@@ -43,8 +43,11 @@ resource "proxmox_virtual_environment_vm" "node" {
     vlan_id = var.vlan_id
   }
 
+  # Debian cloud images log their console to the serial port.
   serial_device {}
 
+  # Native Proxmox cloud-init only (no custom snippet), so the provider
+  # needs just the API token, not SSH access to the Proxmox host.
   initialization {
     datastore_id = var.vm_datastore_id
 
