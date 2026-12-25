@@ -18,8 +18,8 @@ Hosts run each stack straight from their clone, and the stacks bind-mount gitign
 
 ```bash
 cd ansible/server-admin
-ansible-playbook playbooks/deploy-stack.yml -l <host> -e stack=storage/immich --check --ask-become-pass   # checks and dry run, no changes
-ansible-playbook playbooks/deploy-stack.yml -l <host> -e stack=storage/immich --ask-become-pass
+ansible-playbook playbooks/deploy-stack.yml -l <host> -e stack=storage/immich --check   # checks and dry run, no changes
+ansible-playbook playbooks/deploy-stack.yml -l <host> -e stack=storage/immich
 ```
 
 `--check` fetches `main` but leaves the clone where it is, so its dry run shows the current commit. Steps a release needs first (a database dump, a live `.env` edit) stay manual: see the stack's README and PR.

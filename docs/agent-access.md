@@ -28,8 +28,8 @@ Run it (after filling the vars in `hosts.yml`, see [hosts.example.yml](../ansibl
 
 ```bash
 cd ansible/server-admin
-ansible-playbook playbooks/agent-access.yml --limit <host> --check --diff --ask-become-pass
-ansible-playbook playbooks/agent-access.yml --limit <host> --ask-become-pass
+ansible-playbook playbooks/agent-access.yml --limit <host> --check --diff
+ansible-playbook playbooks/agent-access.yml --limit <host>
 ```
 
 Revoke an agent: remove its entry from `agent_ssh_keys` and re-run.
