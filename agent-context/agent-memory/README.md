@@ -22,6 +22,8 @@ active/<name>.md   in-flight work, one per effort: the agents' only task system
 handoff/briefs/    one job for a local agent each, written by Claude Code
 handoff/outbox/    one answer per brief, written by the local agent
 handoff/replies/   the same answers, scrubbed by the scrub door
+handoff/runs/      requests to start the local worker on a brief (never synced)
+handoff/jobs/      requests for a fixed check (never synced)
 ```
 
 What the scripts rely on:

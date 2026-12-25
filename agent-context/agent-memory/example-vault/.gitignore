@@ -1,0 +1,6 @@
+# Run and job requests: only the machine that makes one may act on it, so never sync them
+handoff/runs/
+handoff/jobs/
+
+# Viewer config (Obsidian): local to each machine, and plugin settings can hold API keys
+.obsidian/
