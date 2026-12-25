@@ -20,7 +20,7 @@ Rules for adding or changing anything in this repo. Stacks run straight from a c
 
 ## Where information goes
 
-Three stores, each with one job. Write a fact in one place only and link to it from the others. This repo may point to the private stores by name (e.g. "the address is in the private docs") but never copies from them.
+Three stores, each with one job. Write a fact in one place only and link to it from the others. Docs change in the same PR as the thing they describe. This repo may point to the private stores by name (e.g. "the address is in the private docs") but never copies from them.
 
 | Store | Visibility | Holds |
 | --- | --- | --- |
