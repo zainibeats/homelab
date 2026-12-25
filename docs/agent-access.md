@@ -1,6 +1,6 @@
 # Agent Access
 
-How local AI agents (pi, Hermes) get their own restricted identity on homelab hosts, instead of the `ansible` SSH key. Agents can inspect hosts (files, logs, container state) but can't change running services; changes reach hosts only through merged PRs that the admin deploys. Each agent has its own key, so it can be audited and revoked alone.
+How local AI agents get their own restricted identity on homelab hosts, instead of the `ansible` SSH key. Today only the [local worker](../automation/local-worker/README.md) has one: Hermes has no key to any host. Agents can inspect hosts (files, logs, container state) but can't change running services; changes reach hosts only through merged PRs that the admin deploys. Each agent has its own key, so it can be audited and revoked alone.
 
 Scope: `homelab_servers` only. Cloud hosts get no `agent` user. The Proxmox host gets a read-only API token instead (see below).
 
