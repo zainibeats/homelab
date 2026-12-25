@@ -9,7 +9,7 @@ Turn this session into proposed edits to the `agent-memory` vault, show them to 
 
 The vault's `AGENTS.md` is the contract: it decides what belongs in memory and where it goes. This skill adds only the procedure.
 
-Local agents (e.g. pi) don't read or write the vault. Run steps 2, 3 and 5 from the conversation alone, then put the approved items in a note reply, `handoff/outbox/note-<YYYYMMDD-HHMM>.md` (UTC), starting with "Cheyenne approved directly:", for Claude Code to file.
+Local agents (e.g. pi) don't read or write the vault. Run steps 2, 3 and 5 from the conversation alone, then put only the approved items in one note, `handoff/outbox/note-<YYYYMMDD-HHMM>.md` (UTC), written once and starting with "Cheyenne told me directly: …", for Claude Code to file.
 
 ## Procedure
 
