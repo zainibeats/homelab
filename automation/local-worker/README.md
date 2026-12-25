@@ -57,7 +57,6 @@ It refuses a brief that already ran or while another is running, runs pi with a 
 To run briefs without starting each one by hand, the supervisor writes an empty run request `handoff/runs/<ID>` next to the brief (dotfile first, then renamed). Like job requests, the vault ignores `handoff/runs/`, so requests never sync and only this VM can make one: a brief that arrives from another clone still waits for you. [`run-briefs.sh`](./run-briefs.sh) consumes each request and runs `local-worker-run-brief <ID>`, waiting for a running brief or job instead of failing. Install it and its path unit:
 
 ```bash
-sudo install -m 755 run-brief.sh /usr/local/sbin/local-worker-run-brief   # again: it now waits on the lock when asked
 sudo install -m 755 run-briefs.sh /usr/local/sbin/local-worker-run-briefs
 mkdir -p ~/repos/agent-memory/handoff/runs
 sed "s#/home/<admin-user>/repos/agent-memory#$HOME/repos/agent-memory#" systemd/local-worker-briefs.path | sudo tee /etc/systemd/system/local-worker-briefs.path
@@ -83,7 +82,7 @@ Install the runner and the path unit that starts it whenever a request waits:
 
 ```bash
 sudo install -m 755 run-job.sh /usr/local/sbin/local-worker-run-job
-sudoedit /etc/default/local-worker   # add JOB_DOMAIN (see local-worker.env.example)
+sudoedit /etc/default/local-worker   # set JOB_DOMAIN (see local-worker.env.example)
 sed "s#/home/<admin-user>/repos/agent-memory#$HOME/repos/agent-memory#" systemd/local-worker-jobs.path | sudo tee /etc/systemd/system/local-worker-jobs.path
 sudo install -m 644 systemd/local-worker-jobs.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now local-worker-jobs.path
@@ -99,8 +98,6 @@ Install it with the path unit that starts it whenever a file waits:
 
 ```bash
 sudo install -m 755 scrub-outbox.sh /usr/local/sbin/local-worker-scrub-outbox
-sudo install -m 755 run-brief.sh /usr/local/sbin/local-worker-run-brief   # again: both now write to the outbox
-sudo install -m 755 run-job.sh /usr/local/sbin/local-worker-run-job
 mkdir -p ~/repos/agent-memory/handoff/outbox
 sed "s#/home/<admin-user>/repos/agent-memory#$HOME/repos/agent-memory#" systemd/local-worker-outbox.path | sudo tee /etc/systemd/system/local-worker-outbox.path
 sudo install -m 644 systemd/local-worker-outbox.service /etc/systemd/system/
