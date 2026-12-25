@@ -6,6 +6,8 @@ Claude Code plans and writes changes to this repo, hands host work to the [local
 
 ## How it works
 
+![Overview of the agent setup](https://assets.czaini.net/images/agent-supervisor-worker_overview.svg)
+
 | Layer | Component |
 | --- | --- |
 | Trigger | Me, from the Claude app (phone or web), through [Remote Control](https://code.claude.com/docs/en/remote-control) |
@@ -31,9 +33,13 @@ Design rules:
 | Investigations on the hosts, private-docs lookups | pi in the [local worker](../local-worker/README.md) container, on a brief | Claude, with a [run request](../local-worker/README.md#running-a-brief) that a systemd path unit picks up | `handoff/replies/<ID>-local-worker.md` |
 | Work on the agent VM's host, which the local worker can't reach | [Hermes Agent](https://hermes-agent.nousresearch.com), on a brief | Me, by hand ("do `handoff/briefs/<ID>.md`") | `handoff/replies/<ID>.md` |
 
+![Host work: briefs, jobs and replies](https://assets.czaini.net/images/agent-supervisor-worker_host-work.svg)
+
 No brief starts on a cron. Briefs are private files in the vault: see [Briefs and replies](../../agent-context/agent-memory/README.md#briefs-and-replies).
 
 ### Changing the repo
+
+![Repo changes, from task to deploy](https://assets.czaini.net/images/agent-supervisor-worker_repo-changes.svg)
 
 `$REPO_DIR` is a deployed clone: never check out, reset or stash in it. `<task>` is a short kebab-case slug.
 

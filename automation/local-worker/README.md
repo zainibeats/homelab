@@ -1,6 +1,6 @@
 # Local Worker
 
-pi in a locked-down container that does the host-side jobs the [agent loop](../agent-loop/README.md)'s supervisor can't: it holds the read-only host keys and the private docs, so the supervisor never does. It runs one brief at a time from the agent-memory vault, on the local model in Unsloth Studio, and its reply goes through the scrub door before the supervisor can read it.
+pi in a locked-down container that does the host-side jobs the [agent loop](../agent-loop/README.md)'s supervisor can't: it holds the read-only host keys and the private docs, so the supervisor never does. It runs one brief at a time from the agent-memory vault, on the local model in Unsloth Studio, and its reply goes through the scrub door before the supervisor can read it ([diagram](https://assets.czaini.net/images/agent-supervisor-worker_host-work.svg)).
 
 **Runs on:** the agent VM, next to the supervisor container (see the [ai-box README](../../terraform/proxmox/ai-box/README.md)).
 
