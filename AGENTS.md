@@ -6,7 +6,7 @@
 - **Context First:** Prioritize project files and the External Knowledge & Resources section over general knowledge.
 - **Ambiguity:** Ask for clarification immediately if user intent is unclear.
 - **Safety:** Do not perform destructive operations (deleting files, overwriting large configs) without confirming the current state first.
-- **Principles:** Weigh every change against [`docs/PRINCIPLES.md`](./docs/PRINCIPLES.md), in its order: control, privacy, less to maintain (remove before adding), automation, documentation. Only Cheyenne edits it.
+- **Principles:** Weigh every change against [`docs/PRINCIPLES.md`](./docs/PRINCIPLES.md), in its order: control, privacy, remove before adding, common over custom, automate with care. Only Cheyenne edits it.
 - **Incremental Changes:** Always make smaller, iterative changes instead of large sweeping edits, writes, or tool calls in one pass.
 - **Standards:**
   - Follow [`docs/CONVENTIONS.md`](./docs/CONVENTIONS.md) for stack layout, naming, and documentation.
@@ -17,7 +17,7 @@
 
 ## Workflow
 1. **Analyze:** Read the necessary files and gather context before suggesting any changes.
-2. **Plan:** Provide a high-level plan of the changes you intend to make. Wait for user approval if the change is significant.
+2. **Plan:** Provide a high-level plan of the changes you intend to make. Say what could be removed or simplified instead, and why anything new is needed. Wait for user approval if the change is significant.
 3. **Execute:** Perform changes in small, logical increments.
 4. **Verify:** After each major step, run a command (lint, test, or grep) to confirm the change worked as expected. Run `git diff` after modifying tracked files.
 
