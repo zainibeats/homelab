@@ -17,7 +17,7 @@ cp docker-compose.example.yml docker-compose.yml
 docker compose up -d
 ```
 
-For Open WebUI, SearXNG must return JSON. Add this to `core-config/settings.yml` and restart:
+For Open WebUI, SearXNG must return JSON. Add this to `settings.yml` in the config share and restart ([full example](./core-config/settings.example.yml)):
 
 ```yaml
 search:
@@ -26,27 +26,11 @@ search:
     - json
 ```
 
-Alternatively, you can use this command to start the container and automatically append the configuration. The end result should match the [settings.example.yml](./core-config/settings.example.yml):
-
-```bash
-docker compose up -d && \
-sudo chown -R $USER /path/to/core-config && \
-sudo echo "
-search:
-  formats:
-    - html
-    - json" >> /path/to/core-config/settings.yml
-```
-
 Then point Open WebUI's `SEARXNG_QUERY_URL` at `http://searxng-core:8080/search?q=<query>` (see the [AI stack](../../automation/ai-stack/README.md) configuration).
 
 ## Configuration
 
-Variables are documented in [`.env.example`](./.env.example), plus one it lacks:
-
-- `SEARXNG_SECRET` - Secret key used by SearXNG. Generate with `openssl rand -hex 16`.
-
-Everything else is in `core-config/settings.yml`.
+Variables are documented in [`.env.example`](./.env.example). Everything else is in `settings.yml`.
 
 ## Routing & Ports
 
