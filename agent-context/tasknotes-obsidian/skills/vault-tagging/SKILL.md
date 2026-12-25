@@ -10,7 +10,7 @@ Tags make Graph View show thematic clusters and cross-cutting links that folders
 ## Steps
 
 1. **Read the note.** Read its frontmatter and body. Don't rewrite the body.
-2. **Collect existing tags.** Run this from the vault root and skim the output for topics that match the note. It reads the inline `tags: [a, b]` form that AGENTS.md specifies:
+2. **Collect existing tags.** Run this from the vault root and skim the output for topics that match the note. It only finds tags in the inline `tags: [a, b]` form:
    ```bash
    rg --no-filename '^tags:' --glob '*.md' . | rg -o '[a-z0-9][a-z0-9-]*' | grep -vx 'tags' | sort | uniq -c | sort -rn | head -80
    ```
@@ -21,7 +21,7 @@ Tags make Graph View show thematic clusters and cross-cutting links that folders
    - Reuse an existing tag whenever one fits. Propose a new tag only when the user agrees.
    - Tag only topics. Don't tag people or specific devices as entities.
    - Shopping tasks get `shopping` plus one domain tag: `hardware` (peripherals, adapters, computing gear), `homelab` or `networking` (servers, switches, patch panels), `security`, or `home` or `personal` (household and everyday items).
-4. **Write the tags to frontmatter** as a YAML list, using the method AGENTS.md allows (`printf`):
+4. **Write the tags to frontmatter** as an inline YAML list. Change only the `tags:` line:
    ```yaml
    tags: [homelab, networking]
    ```
