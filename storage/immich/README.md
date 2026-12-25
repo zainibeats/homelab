@@ -37,7 +37,7 @@ Variables are documented in [`.env.example`](./.env.example). Hardware accelerat
 
 ## Data & Backups
 
-- `/mnt/nfs/immich/library` - Media files (NFS share). Covered by the NAS backup.
+- `/mnt/nfs/immich/library` - Media files (NFS share). Back them up with a TrueNAS periodic snapshot task on their dataset.
 - `./postgres` - Database (local). Back it up regularly:
 
   ```bash

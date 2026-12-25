@@ -1,6 +1,6 @@
 # NetBird Client
 
-NetBird Client connects the host to the NetBird mesh network, giving secure remote access to the homelab and game servers.
+NetBird Client connects the host to the NetBird mesh network. I use it for the cloud services only (Matrix, game servers, Neko): the home network isn't on NetBird.
 
 It is also the routing peer for the `services` Docker network. Containers with a static IP on it are reachable by NetBird peers once the subnet is a [network resource](https://docs.netbird.io/manage/networks) routed by this client.
 

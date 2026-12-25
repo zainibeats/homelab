@@ -50,14 +50,8 @@ The VM comes up with SSH only. The software is installed by hand inside the VM a
    ```
 
 3. **NVIDIA driver:** first `sudo apt full-upgrade -y` and reboot, so the module is built for the newest kernel. Then `sudo apt install -y linux-headers-cloud-amd64 nvidia-driver firmware-misc-nonfree` and reboot again. `nvidia-smi` should list the GPU.
-4. **Docker + NVIDIA Container Toolkit:** install [Docker Engine](https://docs.docker.com/engine/install/debian/) and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html), then `sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker`. Check with `sudo docker run --rm --gpus all debian:trixie-slim nvidia-smi`.
-5. **Unsloth Studio:** install it natively — it's llama.cpp under the hood: `curl -fsSL https://unsloth.ai/install.sh | sh`. It runs by hand, with no service unit:
-
-   ```bash
-   unsloth studio -H 0.0.0.0 -p 8888
-   ```
-
-   It binds to `127.0.0.1:8888` by default; `-H 0.0.0.0` exposes it on the LAN, so use that only on trusted networks (the API docs recommend `--disable-tools` when exposed). The API is OpenAI-compatible at `http://localhost:8888/v1`, keyed with a Bearer token you make in Studio (avatar → Settings → API), shown once.
+4. **Docker:** install [Docker Engine](https://docs.docker.com/engine/install/debian/). No container uses the GPU, so the NVIDIA Container Toolkit isn't needed.
+5. **Unsloth Studio:** install it natively — it's llama.cpp under the hood: `curl -fsSL https://unsloth.ai/install.sh | sh`. Run it with the user unit from the [agent loop](../../../automation/agent-loop/README.md#setup) (step 2), which listens on all interfaces, port `8888`. The API docs recommend `--disable-tools` when it's exposed. The API is OpenAI-compatible at `http://localhost:8888/v1`, keyed with a Bearer token you make in Studio (avatar → Settings → API), shown once.
 
    Models download to the Hugging Face cache, `~/.cache/huggingface/hub` by default (`HF_HOME`/`HF_HUB_CACHE` override it). Keep them on the models disk:
 
@@ -82,7 +76,7 @@ The VM comes up with SSH only. The software is installed by hand inside the VM a
 
    ```yaml
    model:
-     default: <model>          # e.g. hermes3:8b; smaller models fit 64k in 8 GB VRAM
+     default: <model>          # the id Studio's /v1/models reports
      provider: custom
      base_url: http://localhost:8888/v1
      context_length: <Studio's loaded context>   # must match the context Studio loads the model with
@@ -92,30 +86,7 @@ The VM comes up with SSH only. The software is installed by hand inside the VM a
 
 ## Configuration
 
-| Variable | Description |
-| --- | --- |
-| `proxmox_endpoint` | Proxmox VE API URL. |
-| `proxmox_api_token` | API token, `user@realm!tokenid=secret`. |
-| `proxmox_insecure` | Skip TLS verification (default `true`). |
-| `node_name` | Node that holds the GPU. |
-| `vm_name` | VM name (default `ai-box`). |
-| `vm_id` | VM ID. |
-| `cloud_image_url` | Debian cloud image to import (default: trixie genericcloud). |
-| `cloud_image_file_name` | File name for the image on the image datastore. |
-| `image_datastore_id` | Directory datastore with `import` content (default `local`). |
-| `cpu_cores` | vCPU cores. The CPU type is `host`. |
-| `memory_mb` | Dedicated RAM in MiB. Ballooning is off. |
-| `datastore_id` | Datastore for the boot, EFI and cloud-init disks (default `local-lvm`). |
-| `disk_size_gb` | Boot disk size in GiB. |
-| `models_datastore_id` | Datastore for the models disk. |
-| `models_disk_size_gb` | Models disk size in GiB. |
-| `models_disk_backup` | Include the models disk in vzdump backups (default `false`). |
-| `gpu_mapping` | Name of the GPU's PCI resource mapping. |
-| `network_bridge` | Bridge for the NIC (default `vmbr0`). |
-| `ipv4_cidr` / `ipv4_gateway` / `dns_servers` | Static network settings set through cloud-init. |
-| `admin_username` | User created by cloud-init (default `debian`). |
-| `public_key_path` / `private_key_path` | SSH key pair. The public key goes into the VM, and the private key path is only used in the `ssh_command` output. |
-| `qemu_agent_enabled` | Enable the guest agent. Only set this after installing `qemu-guest-agent` (default `false`). |
+Variables are documented in [`variables.tf`](./variables.tf), and [`terraform.tfvars.example`](./terraform.tfvars.example) shows which ones to set. The CPU type is `host` and ballooning is off.
 
 ## Routing & Ports
 

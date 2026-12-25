@@ -27,7 +27,7 @@ Monitors, notifications, and status pages are configured in the web UI.
 
 ## Data & Backups
 
-- `./data` → `/app/data` - Monitors, settings, and history (SQLite). Back this up.
+- `./data` → `/app/data` - Monitors, settings, and history, in SQLite or the embedded MariaDB (chosen at first setup). Back up the whole folder.
 - `/var/run/docker.sock` (read-only) - Docker container monitoring.
 
 ## Troubleshooting

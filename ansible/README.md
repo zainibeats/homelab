@@ -2,7 +2,7 @@
 
 Shared Ansible automation for homelab and cloud servers, one subdirectory per job:
 
-- **`server-admin/`**: General server administration (e.g., package updates).
+- **`server-admin/`**: General server administration: package updates, agent access and stack deploys.
 - **`gaming/`**: Deploys one game stack from `gaming/` onto the OCI game host.
 - **`ollama-aws-hybrid/`**: Prepares and deploys the [Ollama AWS Hybrid](../automation/ollama-aws-hybrid/README.md) stack on its EC2 host (frozen portfolio project, not deployed).
 
@@ -20,6 +20,7 @@ Hosts are grouped as `debian_servers`, `homelab_servers`, and `cloud_servers`. T
 
 - **`server-admin/playbooks/update-packages.yml`**: Updates the package cache, dist-upgrades Debian-based hosts (it asserts this first), and reboots only when `/var/run/reboot-required` exists.
 - **`server-admin/playbooks/agent-access.yml`**: Creates the restricted `agent` user for AI agents, its SSH keys and read-only sudo, and the shared `/srv/homelab` directory. See [Agent Access](../docs/agent-access.md).
+- **`server-admin/playbooks/deploy-stack.yml`**: Deploys one Compose stack from a host's clone, with checks and a dry run. See [Deploying a stack](../docs/DEPLOYING.md#deploying-a-stack).
 
 ```bash
 cd ansible/server-admin

@@ -12,6 +12,7 @@
 
 ```bash
 cp .env.example .env
+cp docker-compose.example.yml docker-compose.yml   # the live file is gitignored
 # set HOSTNAME and SYNCTHING_DATA, then:
 docker compose up -d
 ```
@@ -37,8 +38,8 @@ Allow `22000/tcp`, `22000/udp` and `21027/udp` through the host firewall. See th
 
 ## Data & Backups
 
-- `${SYNCTHING_DATA}` → `/var/syncthing` - Synced folders.
-- `./config` → `/var/syncthing/config` - Device keys, certificate, and folder settings (gitignored). Back this up; losing it changes the device ID. The separate mount keeps the config local even when `SYNCTHING_DATA` is on an external drive.
+- `${SYNCTHING_DATA}` → `/var/syncthing` - Synced folders, plus `config/` with the device keys, certificate and folder settings. Back up `config/`; losing it changes the device ID.
+- `./config` → `/var/syncthing/config` (optional, commented out in the compose file) - Keeps the config on local disk when `SYNCTHING_DATA` is on an external drive.
 
 ## Troubleshooting
 

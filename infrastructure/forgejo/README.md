@@ -1,6 +1,6 @@
 # Forgejo
 
-Forgejo is a self-hosted Git service with a web UI, SSH, a package registry and Actions. This stack runs the Forgejo LTS line with SQLite.
+Forgejo is a self-hosted Git service with a web UI and SSH. This stack runs the Forgejo LTS line with SQLite.
 
 ## Prerequisites
 
@@ -16,12 +16,7 @@ cp .env.example .env
 docker compose up -d
 ```
 
-Open the web UI and finish the installer. The database is pre-set to SQLite at `/db/forgejo.db`; create the admin account on that page. Then push the repo with its history:
-
-```shell
-git remote set-url origin ssh://git@<host>:2224/<user>/homelab.git
-git push --mirror origin
-```
+Open the web UI and finish the installer. The database is pre-set to SQLite at `/db/forgejo.db`; create the admin account on that page. To move this repo in and mirror it to GitHub, follow the [Agent Loop setup](../../automation/agent-loop/README.md#setup), step 5.
 
 ## Configuration
 
