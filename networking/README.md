@@ -9,6 +9,5 @@ Reverse proxy, dynamic DNS, and remote access stacks.
 - **[DDClient](./ddclient/README.md)** - Dynamic DNS updater for Cloudflare
 
 ### Remote Access
-- **[WireGuard](./wireguard/README.md)** - WireGuard VPN for secure remote access to homelab and services
 - **[NetBird Server](./netbird-server/README.md)** - Self-hosted NetBird control plane (management, dashboard, proxy) behind Traefik, pinned to a known installer version
 - **[NetBird Client](./netbird-client/README.md)** - NetBird client that joins a host to the mesh, and routing peer for the `services` network

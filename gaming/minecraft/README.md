@@ -43,7 +43,6 @@ The whitelist is enabled (`ENABLE_WHITELIST=true`). To add more players, add var
 
 - No published ports. The container joins the external `services` network at `MINECRAFT_IP`.
 - Players connect through NetBird to `MINECRAFT_IP:25565` (e.g. `10.110.2.40:25565`). See the [Gaming README](../README.md#remote-access).
-- WireGuard fallback: the [WireGuard README](../../networking/wireguard/README.md) and the [Minecraft WireGuard template](../../networking/wireguard/templates/minecraft-server.conf). The template forwards TCP `25565` from the tunnel to `<MC_SERVER_IP>`, so clients connect to `MINECRAFT_IP:25565` through the tunnel.
 
 ## Data & Backups
 
@@ -57,5 +56,3 @@ The whitelist is enabled (`ENABLE_WHITELIST=true`). To add more players, add var
 | Server never starts | Missing EULA acceptance | Set `EULA=TRUE`. |
 | Mods not loading | Incorrect CurseForge API key or URL | Verify `CF_API_KEY` and `CF_PAGE_URL`. |
 | Can't reach the server over NetBird | `services` not routed, or port not allowed | Check `docker exec netbird-client netbird status` and that the NetBird policy allows TCP 25565 to the `services` resource. |
-| WireGuard traffic blocked | Firewall rules missing | Re-run `wg-quick up wg0` and check `iptables -L FORWARD`. |
-| Player cannot connect over WireGuard | Port forwarding issue on router | Ensure UDP 51820, or your custom port, is forwarded to the host. |
