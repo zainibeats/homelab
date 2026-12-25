@@ -33,7 +33,7 @@ Compose stacks are grouped by job, one folder per stack. Provisioning code (run 
 - **[Infrastructure](./infrastructure/README.md)** - Dashboards, version control, and container management
 - **[Media](./media/README.md)** - Media automation, management, and streaming services
 - **[Monitoring](./monitoring/README.md)** - Metrics, logs, and uptime monitoring for home and OCI hosts
-- **[Networking](./networking/README.md)** - Reverse proxy, dynamic DNS, and remote access (WireGuard, NetBird)
+- **[Networking](./networking/README.md)** - Reverse proxy, dynamic DNS, and remote access (NetBird)
 - **[Storage](./storage/README.md)** - Data storage, backup, and security services
 - **[Utilities](./utilities/README.md)** - General-purpose tools and Matrix chat
 

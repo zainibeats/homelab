@@ -20,4 +20,4 @@ This needs [NetBird Server](../networking/netbird-server/README.md) (mine runs o
 | Palworld | `PALWORLD_IP` | `10.110.2.41` | UDP 8211, 27015 |
 | Valheim | `VALHEIM_IP` | `10.110.2.42` | UDP 2456-2458 |
 
-Players connect through NetBird to `<address>:<port>`. [WireGuard](../networking/wireguard/README.md) works as an alternative.
+Players connect through NetBird to `<address>:<port>`.
