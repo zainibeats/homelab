@@ -20,6 +20,7 @@ An example of the contract a real vault keeps here. The real one is longer and p
 - `areas/`: ongoing projects. `topics/`: durable facts by domain. One subject per file.
 - `active/`: in-flight work, one file per effort. The agents' only task system.
 - `handoff/briefs/<ID>.md` and `handoff/replies/<ID>-<agent>.md`: one job for a local agent, and its answer. The agent writes the answer to `handoff/outbox/`; only the scrub door writes `handoff/replies/`, and the supervisor never reads the outbox.
+- `handoff/runs/<ID>` and `handoff/jobs/<ID>`: the supervisor's requests to start a brief or a fixed check. Ignored by git, so they never leave the machine that made them.
 
 ## Active work
 
@@ -35,4 +36,4 @@ Every file starts with frontmatter: `name` (the filename stem), `description` (o
 ## Briefs and replies
 
 - IDs are `YYYYMMDD-N` (UTC date plus a counter), never reused.
-- The owner starts the local agent by hand on a brief. The scrub door scrubs each reply on its way from the outbox. The supervisor records the result, then deletes the brief and the reply.
+- The supervisor starts the local worker on a brief with an empty run request, `handoff/runs/<ID>`. The owner starts any other local agent by hand. The scrub door scrubs each reply on its way from the outbox. The supervisor records the result, then deletes the brief and the reply.
