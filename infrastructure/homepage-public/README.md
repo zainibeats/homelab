@@ -1,12 +1,12 @@
 # Homepage (Public)
 
-Homepage is an open-source, highly customizable dashboard that aggregates over 100 service APIs. This is the public instance; the admin instance is [Homepage (Admin)](../homepage-admin/README.md).
+Homepage is an open-source, highly customizable dashboard that aggregates over 100 service APIs. This is the everyday instance for everyone on the LAN or VPN: "public" means it holds no admin links or credentials, not that the internet can reach it. The admin instance is [Homepage (Admin)](../homepage-admin/README.md).
 
 <img src="https://assets.czaini.net/images/homepage-clip.jpg" height="75%" width="75%" />
 
 ## Prerequisites
 
-- An [OpenWeatherMap](https://openweathermap.org/api) API key for the weather widget.
+- An [OpenWeatherMap](https://openweathermap.org/api) API key for the weather widget. A [Finnhub](https://finnhub.io/) key for the stock widget.
 
 ## Setup
 
@@ -32,7 +32,7 @@ Variables are documented in [`.env.example`](./.env.example).
 ## Data & Backups
 
 - `./config` → `/app/config` - All Homepage YAML, CSS, and JS configuration (tracked in git).
-- `.env` - Holds the API key; back it up.
+- `.env` - Holds the API keys; back it up.
 
 ## Troubleshooting
 

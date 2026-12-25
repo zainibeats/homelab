@@ -5,7 +5,7 @@ Platform services: dashboards, version control, and container management.
 ## Services Overview
 
 ### Dashboard
-- **[Homepage (Public)](./homepage-public/README.md)** - Public dashboard of service status
+- **[Homepage (Public)](./homepage-public/README.md)** - Everyday dashboard for LAN and VPN users
 - **[Homepage (Admin)](./homepage-admin/README.md)** - Administrator dashboard for internal services
 - **[Homepage (OCI)](./homepage-oci/README.md)** - Landing page for family and friends on NetBird: chat, watch parties, game server status
 
