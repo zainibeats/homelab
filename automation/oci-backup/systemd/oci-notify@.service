@@ -1,0 +1,8 @@
+[Unit]
+Description=Post "%i" to the alerts room
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/oci-notify.sh %i

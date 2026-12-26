@@ -1,0 +1,13 @@
+[Unit]
+Description=Back up this host's stacks with restic
+After=docker.service network-online.target
+Wants=network-online.target
+OnFailure=oci-notify@backup-failed.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/oci-backup.sh
+CacheDirectory=oci-backup
+Environment=RESTIC_CACHE_DIR=/var/cache/oci-backup
+TimeoutStartSec=2h
+Nice=10
