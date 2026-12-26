@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up this host daily at 06:30
+
+[Timer]
+# Pinned to a timezone, because the host's clock may run in UTC.
+# The NAS snapshot task on the backup dataset runs at 07:15 in the same zone.
+OnCalendar=*-*-* 06:30:00 America/Los_Angeles
+Persistent=true
+
+[Install]
+WantedBy=timers.target
