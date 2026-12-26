@@ -52,6 +52,8 @@ services:
       gluetun:
         condition: service_healthy
     shm_size: 2gb
+    tmpfs:
+      - /tmp:mode=1777 # emptied on every start: a leftover X lock stops the X server
     cap_add:
       - SYS_ADMIN # Brave's sandbox
     cpus: 3 # leave a core for the other OCI stacks
