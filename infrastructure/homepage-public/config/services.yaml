@@ -10,11 +10,6 @@
         icon: seerr.png
         siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:5055"
 - Storage and Backups:
-    - Nextcloud:
-        href: "https://nextcloud.{{HOMEPAGE_VAR_DOMAIN}}"
-        description: File Sync & Share
-        icon: nextcloud.png
-        siteMonitor: "http://{{HOMEPAGE_VAR_APP_HOST}}:8080"
     - Immich:
         href: "https://immich.{{HOMEPAGE_VAR_DOMAIN}}"
         description: Photo & Video Backup
