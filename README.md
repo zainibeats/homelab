@@ -39,7 +39,7 @@ Compose stacks are grouped by job, one folder per stack. Provisioning code (run 
 
 **Provisioning**
 - **[Terraform](./terraform/README.md)** - Terraform configurations for cloud and Proxmox hosts
-- **[Ansible](./ansible/README.md)** - Playbooks for server administration, game hosts, and the Ollama AWS hybrid host
+- **[Ansible](./ansible/README.md)** - Playbooks for server administration, game hosts, k3s nodes, and the Ollama AWS hybrid host
 
 **[Docs](./docs/README.md)** - Conventions, deploying, and guides
 
