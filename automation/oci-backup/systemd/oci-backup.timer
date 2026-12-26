@@ -1,0 +1,10 @@
+[Unit]
+Description=Back up this host daily at 04:00
+
+[Timer]
+# Before Watchtower's 05:00 updates, in the same zone.
+OnCalendar=*-*-* 04:00:00 America/Los_Angeles
+Persistent=true
+
+[Install]
+WantedBy=timers.target
