@@ -55,12 +55,13 @@ None. The host writes to the NFS share and calls the push monitor.
 
 ### Test a restore
 
-Do this after the first run and after changing what is archived. It puts the private key on the host for a moment, in memory only.
+Do this after the first run and after changing what is archived. It puts the private key on the host for a moment, in memory only. The prompt hides the key and keeps it out of shell history.
 
 ```bash
 sudo -i
 umask 077
-cat > /dev/shm/age.key                       # paste the key, then Ctrl-D
+read -rsp 'Paste the secret key, then Enter: ' K; echo    # run this line on its own
+printf '%s\n' "$K" > /dev/shm/age.key; unset K
 mkdir /var/tmp/restore
 age -d -i /dev/shm/age.key /mnt/nfs/host-backups/<name>/<archive> | tar -xzpf - -C /var/tmp/restore
 rm /dev/shm/age.key
