@@ -65,9 +65,9 @@ The VM comes up with SSH only. The software is installed by hand inside the VM a
 
    ```bash
    sudo apt install -y ufw
-   sudo ufw allow from <lan-subnet> to any port 22 proto tcp     # e.g. 172.20.50.0/24
+   sudo ufw allow from <lan-subnet> to any port 22 proto tcp     # e.g. 192.168.1.0/24
    sudo ufw allow from <vpn-subnet> to any port 22 proto tcp     # WireGuard clients, arriving via the router
-   sudo ufw allow from <lan-subnet> to any port 8888 proto tcp   # e.g. 172.20.50.0/24
+   sudo ufw allow from <lan-subnet> to any port 8888 proto tcp   # e.g. 192.168.1.0/24
    sudo ufw enable
    sudo ufw status verbose
    ```
