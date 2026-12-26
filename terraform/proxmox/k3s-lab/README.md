@@ -29,7 +29,7 @@ bare-metal production nodes.
 cp terraform.tfvars.example terraform.tfvars   # fill in IPs, node name, token
 terraform init
 terraform plan
-terraform apply
+terraform apply    # first apply: keep qemu_agent_enabled = false
 terraform output -raw ansible_inventory > ../../../ansible/k3s/inventory/lab/hosts.yml
 ```
 
@@ -39,13 +39,21 @@ the VMs restart to pick up the agent device.
 
 ## Rebuild
 
+New VMs have no guest agent, so first set `qemu_agent_enabled = false` in
+`terraform.tfvars`. Then:
+
 ```bash
 terraform destroy
 terraform apply
+ssh-keygen -R <ip>   # once per node: the new VMs have new SSH host keys
 ```
 
-The VMs get new SSH host keys, so remove the old ones first:
-`ssh-keygen -R <ip>` for each node.
+Run the playbooks in `ansible/k3s`, then set `qemu_agent_enabled = true` and run
+`terraform apply` again. The VMs restart and the agent starts.
+
+If `apply` or `plan` hangs because it was left `true`, press Ctrl+C, run the
+playbooks, run `sudo systemctl start qemu-guest-agent` on each node, then
+`terraform plan` again.
 
 ## Notes
 
