@@ -7,6 +7,16 @@ http:
       tls:
         certResolver: cloudflare
       service: homepage-public-instance
+    # One service can be reached from several hostnames. Services are global
+    # by name across routers, so this second router just points at the same
+    # service as homepage-public above. Certs are issued per hostname.
+    homepage-root:
+      rule: "Host(`domain.tld`)"
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: homepage-public-instance
     homepage-admin:
       rule: "Host(`admin.domain.tld`)"
       entryPoints:
