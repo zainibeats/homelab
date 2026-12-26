@@ -12,4 +12,4 @@ http:
     truenas-server:
       loadBalancer:
         servers:
-          - url: "http://172.20.50.32:80"
+          - url: "http://192.168.1.100:80"

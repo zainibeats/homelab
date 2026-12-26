@@ -8,9 +8,9 @@ disk_size_gb        = 80
 models_datastore_id = "evoplusthin"
 models_disk_size_gb = 300
 gpu_mapping         = "GPU"
-ipv4_cidr           = "172.20.50.140/24"
-ipv4_gateway        = "172.20.50.1"
-dns_servers         = ["172.20.50.1"]
+ipv4_cidr           = "192.168.1.140/24"
+ipv4_gateway        = "192.168.1.1"
+dns_servers         = ["192.168.1.1"]
 
 # Optional overrides. Defaults are in variables.tf.
 # proxmox_insecure      = true

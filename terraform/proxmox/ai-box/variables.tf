@@ -108,7 +108,7 @@ variable "ipv4_cidr" {
 
   validation {
     condition     = can(cidrnetmask(var.ipv4_cidr))
-    error_message = "ipv4_cidr must be in CIDR notation, e.g. 172.20.50.140/24."
+    error_message = "ipv4_cidr must be in CIDR notation, e.g. 192.168.1.140/24."
   }
 }
 
