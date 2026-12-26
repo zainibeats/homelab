@@ -7,6 +7,16 @@ http:
       tls:
         certResolver: cloudflare
       service: homepage-public-instance
+    # One service can be reached from several hostnames. Services are global
+    # by name across routers, so this second router just points at the same
+    # service as homepage-public above. Certs are issued per hostname.
+    homepage-root:
+      rule: "Host(`domain.tld`)"
+      entryPoints:
+        - websecure
+      tls:
+        certResolver: cloudflare
+      service: homepage-public-instance
     homepage-admin:
       rule: "Host(`admin.domain.tld`)"
       entryPoints:
@@ -40,21 +50,21 @@ http:
     homepage-public-instance:
       loadBalancer:
         servers:
-          - url: "http://172.20.20.31:7575"
+          - url: "http://192.168.1.20:7575"
     homepage-admin-instance:
       loadBalancer:
         servers:
-          - url: "http://172.20.20.31:3330"
+          - url: "http://192.168.1.20:3330"
     grafana-server:
       loadBalancer:
         servers:
-          - url: "http://172.20.20.31:3000"
+          - url: "http://192.168.1.20:3000"
     uptime-kuma-server:
       loadBalancer:
         servers:
-          - url: "http://172.20.20.31:3001"
+          - url: "http://192.168.1.20:3001"
     pihole-server:
       loadBalancer:
         serversTransport: insecure-backend  # defined in proxmox.yml
         servers:
-          - url: "https://172.20.20.31:4438"
+          - url: "https://192.168.1.20:4438"

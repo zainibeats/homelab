@@ -27,6 +27,7 @@ Variables are documented in [`.env.example`](./.env.example).
 ## Routing & Ports
 
 - `homepage.${DOMAIN}` - Dashboard through the Application Server's Traefik (file-based route in [`pi5.example.yml`](../../networking/traefik/config/dynamic.example/pi5.example.yml)).
+- `${DOMAIN}` - The same dashboard on the root domain, through a second router in that file. Needs its own `HOMEPAGE_ALLOWED_HOSTS` entry.
 - `7575` → `3000` - Dashboard (`http://<host>:7575`).
 
 ## Data & Backups
