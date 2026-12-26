@@ -1,0 +1,5 @@
+- name: Import base playbook
+  ansible.builtin.import_playbook: base.yml
+
+- name: Installs the k3s cluster
+  ansible.builtin.import_playbook: k3s.orchestration.site
