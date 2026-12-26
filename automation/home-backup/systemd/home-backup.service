@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up this host's settings and small databases to the NAS
+After=docker.service network-online.target remote-fs.target
+Wants=network-online.target
+RequiresMountsFor=/mnt/nfs/host-backups
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/home-backup.sh
+TimeoutStartSec=1h
+Nice=10
