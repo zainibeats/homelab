@@ -69,6 +69,8 @@ trap 'rm -f "$tmp"' EXIT
 } >"$tmp"
 if [ -s "$out" ]; then mv "$out" "$WORKER_DIR/raw/$id.md"; fi
 
+# git drops an empty outbox/, so recreate it.
+[ -d "$VAULT_DIR/handoff/outbox" ] || install -d -o "$VAULT_OWNER" -g "$VAULT_OWNER" "$VAULT_DIR/handoff/outbox"
 # Dotfile first, so the scrub door never reads half a reply.
 install -o "$VAULT_OWNER" -g "$VAULT_OWNER" -m 600 "$tmp" "$(dirname "$outbox")/.$id-local-worker.md"
 mv "$(dirname "$outbox")/.$id-local-worker.md" "$outbox"

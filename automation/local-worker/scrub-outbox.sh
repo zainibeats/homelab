@@ -40,6 +40,8 @@ for f in "$outbox"/*; do
   if [ $rc -eq 2 ]; then
     echo "scrub-outbox: scrubber error on $name: nothing published; kept in $kept" >&2
   else
+    # git drops an empty replies/, so recreate it.
+    [ -d "$replies" ] || install -d -o "$VAULT_OWNER" -g "$VAULT_OWNER" "$replies"
     install -o "$VAULT_OWNER" -g "$VAULT_OWNER" -m 644 "$tmp" "$replies/$name"
     echo "scrub-outbox: published $name"
   fi

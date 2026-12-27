@@ -31,6 +31,8 @@ reply() { # <id> <request> <status> <body file or empty>
       "$id" "$request" "$status" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     if [ -n "$body" ]; then cat "$body"; fi
   } >"$tmp"
+  # git drops an empty outbox/, so recreate it.
+  [ -d "$VAULT_DIR/handoff/outbox" ] || install -d -o "$VAULT_OWNER" -g "$VAULT_OWNER" "$VAULT_DIR/handoff/outbox"
   # Dotfile first, so the scrub door never reads half a reply.
   install -o "$VAULT_OWNER" -g "$VAULT_OWNER" -m 600 "$tmp" "$VAULT_DIR/handoff/outbox/.$id-job.md"
   mv "$VAULT_DIR/handoff/outbox/.$id-job.md" "$VAULT_DIR/handoff/outbox/$id-job.md"
